@@ -27,12 +27,12 @@ function layout(width, height, monitor, pixelRatio = 1) {
   return result;
 }
 
-test('monitor character scale is another 40% smaller than the first v4 framing', () => {
+test('monitor character scale is 28% smaller than the first v4 framing (40% zoom-out, then 20% closer)', () => {
   for (const [width, height, oldZoom] of [[1440, 900, 2], [1920, 1080, 2], [1000, 700, 1.5]]) {
     const result = layout(width, height, true);
     const oldWidth = Math.max(720, Math.min(1200, worldHeight * width / height)) * oldZoom;
     const oldScale = width / oldWidth;
-    assert.ok(Math.abs(result.S / oldScale - .6) < 1e-12);
+    assert.ok(Math.abs(result.S / oldScale - .72) < 1e-12);
     assert.ok(Math.abs(result.PX * result.S / width - .45) < 1e-12);
     assert.ok(result.TS >= 1 && result.TS <= 1.8);
   }

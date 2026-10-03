@@ -2,6 +2,8 @@
 
 *Two leaves. One shared adventure.* A single-file trip companion that opens on the roameo brand splash and hands off to the Seoul ⇄ Busan trail.
 
+**Version 1.18.1** — Completes the monitor-framing follow-up: game characters are 20% larger than v1.18 on mouse/trackpad monitors. Phone and touch-tablet framing is unchanged. Includes all prior game v4, map/3D smoothness, Discover, sandbox and comfort integrations.
+
 **Version 1.18** — Integrates game v4: six levels including the Azores, moped pickups, more work obstacles, readable slow-motion notifications and step-based invites. Monitor framing is another 40% smaller than the first v4 view; phone and touch-tablet framing is unchanged. Retains the sandbox, Discover, map smoothness and cinematic integrations.
 
 **Version 1.17** — Smoother map and 3D world: map open/close and day "unfold" animations, the 3D world rests while the map covers it; flick inertia, rubber-band tilt/zoom, trackpad pinch and double-tap reset in the 3D scene; idle shader/stage warm-up for the next stop.
@@ -79,7 +81,7 @@ Site: `https://<your-github-user>.github.io/seoul-busan/` · her link adds `?as=
   - **Obstacles:** escalations, the truck waiting for sign-off, weekend guests and the parents' paperwork, plus more work life: a colleague on vacation, an all-day "quick sync", the system stuck at loading 99%, and overdue trainings.
   - **Moped power-up:** collect 3 🛵 tokens (HUD shows ●●○) to ride faster for 8 s. Hitting something while riding costs the moped, not a heart.
   - **Phone notifications:** they wait until the level banner has gone, then the game slows to 30% while the message is on screen (about 5 s) so it can be read comfortably.
-  - **Big screens:** mouse/trackpad monitors show characters another 40% smaller than the first v4 framing: 30% of the original scale at ≥1100×640, 40% at ≥900×560. Touch tablets keep the half/two-thirds framing, and phones keep the original close-up view. World labels remain readable and the canvas backing store stays near 2.6 MP.
+  - **Big screens:** mouse/trackpad monitors show characters 28% smaller than the first v4 framing (a 40% zoom-out, then 20% closer at the user's request): 36% of the original scale at ≥1100×640 and 48% at ≥900×560, so she is about 85 px tall on a 1440×900 laptop. Touch tablets keep the half/two-thirds framing, and phones keep the original close-up view. World labels remain readable and the canvas backing store stays near 2.6 MP.
   - **Invite:** pops up automatically after a random 3–7 steps through the trip (counted from the app's navigation events), only in her role and never over dialogs, overlays or typing.
 - **Game pop-ups and interactions:** cards spring in and out over a dimmed scrim, their content appears in a staggered sequence, and on desktop they tilt toward the pointer with a soft glare. Buttons ripple, and the main button shimmers.
   - **Start and resume:** a 3-2-1 / READY? countdown, then GO, after which she eases back up to speed.

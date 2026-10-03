@@ -1185,9 +1185,9 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     W = dlg.clientWidth || innerWidth; H = dlg.clientHeight || innerHeight; dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(2.6e6 / Math.max(1, W * H)));
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     // big screens show the world at half scale (zoomed out), phones keep the close-up framing
-    // monitors (mouse) show her about 40% smaller than touch tablets, so the world reads as a wide landscape
-    const monitor = matchMedia("(hover: hover) and (pointer: fine)").matches;
-    ZOOM = W >= 1100 && H >= 640 ? (monitor ? 2 / .6 : 2) : W >= 900 && H >= 560 ? (monitor ? 1.5 / .6 : 1.5) : 1;
+    // monitors (mouse) show her about 28% smaller than touch tablets, so the world reads as a wide landscape
+    const monitor = matchMedia("(hover: hover) and (pointer: fine)").matches, MON = .72;
+    ZOOM = W >= 1100 && H >= 640 ? (monitor ? 2 / MON : 2) : W >= 900 && H >= 560 ? (monitor ? 1.5 / MON : 1.5) : 1;
     VW = clamp(VH * W / H, W > H ? 720 : 500, 1200) * ZOOM; S = W / VW; TOP = (H - VH * S) * (ZOOM > 2.4 ? .8 : ZOOM > 1 ? .72 : .6); PX = VW * (W > H ? .45 : .34);
     TS = clamp(1 / S, 1, 1.8); // labels, score pops and splashes keep a readable on-screen size when zoomed out
     VK = clamp((VW - PX) / 396, .8, 1); // narrow screens see less road ahead: run a little slower so reaction time stays the same
