@@ -4,7 +4,7 @@ const { resolve } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8');
+const html = readFileSync(resolve(__dirname, '../korea.html'), 'utf8');
 const start = html.indexOf('let placeSearchSeq=0, placeSearchController=null;');
 const end = html.indexOf('function openComposer(', start);
 assert.ok(start > 0 && end > start);

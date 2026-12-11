@@ -1,7 +1,7 @@
 {
-  "name": "roameo · Seoul ⇄ Busan",
+  "name": "roameo · our trips",
   "short_name": "roameo",
-  "description": "Two leaves. One shared adventure. Seoul ⇄ Busan, 28 Oct – 7 Nov 2026 — eleven days, two cities, one trail for two.",
+  "description": "Two leaves. One shared adventure. Our trips for two — next up Japan (29 Apr – 13 May 2027); before that Seoul ⇄ Busan (28 Oct – 7 Nov 2026).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

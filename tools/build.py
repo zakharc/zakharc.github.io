@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Inject trip data, version the scene module and review URL, and write the KML."""
+"""Inject trip data into korea.html, version its assets and the review URL, stamp the build
+into korea.html, the hub (index.html) and japan/index.html (if present), and write the KML."""
 import json, os, re, html, hashlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,12 +16,12 @@ explore_path = os.path.join(DATA, "explore.json")
 explore = json.load(open(explore_path)) if os.path.exists(explore_path) else []
 trip = dict(meta, days=days, commutes=commutes, quiz=quiz, explore=explore)
 
-# ---- inject into index.html
-idx_path = os.path.join(ROOT, "index.html")
+# ---- inject into korea.html (the Korea app; the root index.html is the trip hub)
+idx_path = os.path.join(ROOT, "korea.html")
 src = open(idx_path, encoding="utf-8").read()
 blob = json.dumps(trip, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 new = re.sub(r'(<script type="application/json" id="trip-data">).*?(</script>)', lambda m: m.group(1) + blob + m.group(2), src, count=1, flags=re.S)
-assert new != src or blob in src, "trip-data block not found in index.html"
+assert new != src or blob in src, "trip-data block not found in korea.html"
 import datetime as _dt
 stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
 new = re.sub(r'<meta name="build" content="[^"]*">', f'<meta name="build" content="{stamp}">', new, count=1)
@@ -29,29 +30,44 @@ scene_version = hashlib.sha256(open(scene_path, "rb").read()).hexdigest()[:12]
 new, imports = re.subn(
     r"(import \{createPlaceScenes\} from '\./place-scenes\.js)(?:\?v=[^']*)?(';)",
     lambda m: m.group(1) + "?v=" + scene_version + m.group(2), new, count=1)
-assert imports == 1, "place-scenes import not found in index.html"
+assert imports == 1, "place-scenes import not found in korea.html"
 for asset, attr in (("experience.css", "href"), ("experience.js", "src"), ("novartis-game.js", "src"), ("trip-map.js", "src")):
     version = hashlib.sha256(open(os.path.join(ROOT, asset), "rb").read()).hexdigest()[:12]
     new, tags = re.subn(
         r'(' + attr + r'="' + re.escape(asset) + r')(?:\?v=[^"]*)?(")',
         lambda m: m.group(1) + "?v=" + version + m.group(2), new, count=1)
-    assert tags == 1, asset + " tag not found in index.html"
+    assert tags == 1, asset + " tag not found in korea.html"
 motion_path = os.path.join(ROOT, "scene-motion.js")
 motion_version = hashlib.sha256(open(motion_path, "rb").read()).hexdigest()[:12]
 new, motion_imports = re.subn(
     r"(from '\./scene-motion\.js)(?:\?v=[^']*)?(';)",
     lambda m: m.group(1) + "?v=" + motion_version + m.group(2), new, count=1)
-assert motion_imports == 1, "scene-motion import not found in index.html"
+assert motion_imports == 1, "scene-motion import not found in korea.html"
 open(idx_path, "w", encoding="utf-8").write(new)
+# ---- same build stamp in the hub and (once it exists) the Japan app; deploy.sh waits for the hub's stamp
+# ROAMEO_SKIP_JAPAN_STAMP=1 leaves japan/index.html alone (e.g. while another session is editing it)
+stamped = [("index.html", True)] + ([] if os.environ.get("ROAMEO_SKIP_JAPAN_STAMP") else [(os.path.join("japan", "index.html"), False)])
+for rel, required in stamped:
+    page_path = os.path.join(ROOT, rel)
+    if not os.path.exists(page_path):
+        assert not required, rel + " is missing"
+        continue
+    page = open(page_path, encoding="utf-8").read()
+    page, stamps = re.subn(r'<meta name="build" content="[^"]*">', f'<meta name="build" content="{stamp}">', page, count=1)
+    if stamps:
+        open(page_path, "w", encoding="utf-8").write(page)
+    else:
+        assert not required, 'build meta tag not found in ' + rel
+        print("note:", rel, "has no <meta name=\"build\"> yet — not stamped")
 review_path = os.path.join(ROOT, "visual-review", "index.html")
 review = open(review_path, encoding="utf-8").read()
 review, frames = re.subn(
-    r'(\.\./index\.html\?visual-preview=1)(?:&v=[^"]*)?',
+    r'(\.\./korea\.html\?visual-preview=1)(?:&v=[^"]*)?',
     lambda m: m.group(1) + "&v=" + stamp, review, count=1)
 assert frames == 1, "visual review iframe not found"
 open(review_path, "w", encoding="utf-8").write(review)
 open(os.path.join(ROOT, ".build-stamp"), "w").write(stamp)
-print("index.html:", len(new), "bytes · build", stamp)
+print("korea.html:", len(new), "bytes · build", stamp)
 
 # ---- KML
 hotels = meta["hotels"]

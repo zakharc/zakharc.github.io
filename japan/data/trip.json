@@ -1,0 +1,4253 @@
+{
+ "$schema_note": "See README section 'Japan 2027' for the schema. Public site: never add booking codes, PINs, prices paid or full names.",
+ "id": "japan-2027",
+ "title": "Japan",
+ "titleJa": "日本",
+ "subtitle": "Tokyo · Osaka · Kyoto · Tokyo",
+ "start": "2027-04-29",
+ "end": "2027-05-13",
+ "tz": "Asia/Tokyo",
+ "travellers": {
+  "me": "Mykola",
+  "her": "Киця"
+ },
+ "flights": [
+  {
+   "id": "fl-out",
+   "no": "NH218",
+   "airline": "ANA (All Nippon Airways)",
+   "aircraft": "Boeing 787-9",
+   "from": {
+    "code": "MUC",
+    "city": "Munich",
+    "terminal": "Terminal 2",
+    "time": "2027-04-29T11:15+02:00"
+   },
+   "to": {
+    "code": "HND",
+    "city": "Tokyo Haneda",
+    "time": "2027-04-30T06:55+09:00"
+   },
+   "cabin": "Economy",
+   "bags": "1 personal item, 1 carry-on, 1 checked bag"
+  },
+  {
+   "id": "fl-back",
+   "no": "LH715",
+   "airline": "Lufthansa",
+   "aircraft": "Airbus A350-900",
+   "from": {
+    "code": "HND",
+    "city": "Tokyo Haneda",
+    "terminal": "Terminal 3",
+    "time": "2027-05-13T09:25+09:00"
+   },
+   "to": {
+    "code": "MUC",
+    "city": "Munich",
+    "terminal": "Terminal 2",
+    "time": "2027-05-13T16:45+02:00"
+   },
+   "cabin": "Economy",
+   "bags": "1 personal item, 1 carry-on, 1 checked bag"
+  }
+ ],
+ "stays": [
+  {
+   "id": "stay-tokyo-1",
+   "city": "Tokyo",
+   "name": "Tokyo hotel — not booked yet",
+   "ja": "東京のホテル（未予約）",
+   "booked": false,
+   "checkin": "2027-04-30",
+   "checkout": "2027-05-03",
+   "nights": 3,
+   "todo": "Book a hotel for 30 Apr – 3 May (Golden Week: book early). Arrival at Haneda 06:55 — ask for luggage storage before check-in.",
+   "areaOptions": [
+    {
+     "title": "Ginza / Nihombashi / Tokyo Station (recommended)",
+     "why": "Direct one-seat Keikyu/Asakusa Line train from Haneda (Higashi-Ginza, Nihombashi), a 10–15 min walk to the Shinkansen on 3 May, central for every day of the plan, calm and safe at night. Mid-to-high prices.",
+     "lat": 35.6717,
+     "lng": 139.765
+    },
+    {
+     "title": "Asakusa / Ueno",
+     "why": "Also direct from Haneda on the Keikyu/Asakusa Line, old-Tokyo atmosphere, walk to Sensō-ji at dawn, generally cheaper rooms. ≈30–35 min to Shibuya/Shinjuku; Ueno has JR to Tokyo Station (≈7 min) for the Shinkansen.",
+     "lat": 35.7111,
+     "lng": 139.7964
+    },
+    {
+     "title": "Shinjuku",
+     "why": "Biggest choice of hotels, Golden Gai and Omoide Yokochō on the doorstep, JR Yamanote hub. But Haneda needs a transfer (or the limousine bus), Golden Week crowds are intense, and it's ≈15 min on the Chūō Line to Tokyo Station.",
+     "lat": 35.6905,
+     "lng": 139.7003
+    }
+   ]
+  },
+  {
+   "id": "stay-osaka",
+   "city": "Osaka",
+   "name": "Hotel Forza Osaka Kitahama",
+   "ja": "ホテルフォルツァ大阪北浜",
+   "booked": true,
+   "address": "2-2-21 Imabashi, Chūō-ku, Osaka 541-0042 (1 min from Kitahama Stn, Sakaisuji/Keihan lines)",
+   "lat": 34.69024,
+   "lng": 135.50617,
+   "checkin": "2027-05-03",
+   "checkinFrom": "14:00",
+   "checkout": "2027-05-07",
+   "checkoutBy": "11:00",
+   "nights": 4,
+   "room": "Standard Double Room",
+   "freeCancelUntil": "2027-05-01T23:59+09:00",
+   "phone": "+81 6-6233-3311",
+   "pay": "Pay at the property"
+  },
+  {
+   "id": "stay-kyoto",
+   "city": "Kyoto",
+   "name": "Hotel SUI Kyoto Kiyomizu",
+   "ja": "ホテル SUI 京都清水",
+   "booked": true,
+   "address": "423 Sujakuchō (朱雀町), Higashiyama-ku, Kyoto 605-0901 — by the Kamo River, 1 min from Keihan Kiyomizu-Gojō Stn exit 2 (formerly Hotel Abest Grande Kyoto Kiyomizu); Kiyomizu-dera is ≈20–25 min uphill on foot",
+   "lat": 34.9952,
+   "lng": 135.76901,
+   "checkin": "2027-05-07",
+   "checkinFrom": "15:00",
+   "checkout": "2027-05-11",
+   "checkoutBy": "11:00",
+   "nights": 4,
+   "room": "Double Room",
+   "freeCancelUntil": "2027-05-05T23:59+09:00",
+   "phone": "+81 75-532-3131",
+   "pay": "Booking.com charges the card automatically"
+  },
+  {
+   "id": "stay-tokyo-2",
+   "city": "Tokyo",
+   "name": "Hotel JAL City Tokyo Toyosu",
+   "ja": "ホテルJALシティ東京 豊洲",
+   "booked": true,
+   "address": "6-4-20 Toyosu, Kōtō-ku, Tokyo 135-0061 (between Shijō-mae and Shin-Toyosu Yurikamome stations)",
+   "lat": 35.64701,
+   "lng": 139.78686,
+   "checkin": "2027-05-11",
+   "checkinFrom": "14:00",
+   "checkout": "2027-05-13",
+   "checkoutBy": "11:00",
+   "nights": 2,
+   "room": "Moderate Queen Plus Room, 16–17th floor, non-smoking",
+   "freeCancelUntil": "2027-05-09T23:59+09:00",
+   "phone": "+81 3-5962-4000",
+   "pay": "Booking.com charges the card automatically"
+  }
+ ],
+ "days": [
+  {
+   "id": "j0",
+   "date": "2027-04-29",
+   "city": "Munich",
+   "title": "Off to Japan",
+   "ja": "いざ、日本へ",
+   "kanji": "旅",
+   "kanjiMeaning": "journey",
+   "holiday": "Shōwa Day (昭和の日) · Golden Week starts",
+   "stay": null,
+   "weather": "Munich ≈8–18 °C; Tokyo on arrival ≈14–22 °C",
+   "summary": "A daytime flight east on ANA's 787. Sleep as much as you can on board — you land in Tokyo at breakfast time.",
+   "items": [
+    {
+     "id": "j0-01",
+     "t": "08:15",
+     "kind": "transit",
+     "title": "To Munich Airport, Terminal 2",
+     "ja": "ミュンヘン空港へ",
+     "area": "Munich",
+     "about": "ANA (Star Alliance) checks in at Terminal 2. Aim to be at the desks about 2.5–3 h before departure.",
+     "cool": "Last pretzel and Weißwurst for two weeks.",
+     "need": "≈45 min from the city",
+     "tips": [
+      "S1/S8 from the Hauptbahnhof take ≈40 min; check for S-Bahn works the night before.",
+      "Before you leave home: Visit Japan Web filled in (QR codes saved in Wallet/screenshot), eSIM installed but not yet activated, Suica added to Apple Wallet.",
+      "Pack a light layer, slippers, eye mask and a refillable bottle in the cabin bag."
+     ],
+     "transit": {
+      "mode": "train",
+      "line": "S-Bahn S1 / S8",
+      "from": "München Hbf",
+      "to": "Munich Airport (MUC)",
+      "duration": "≈40 min",
+      "cost": "≈13–15 EUR pp (check MVV)"
+     }
+    },
+    {
+     "id": "j0-02",
+     "t": "11:15",
+     "end": "06:55",
+     "kind": "flight",
+     "title": "NH218 Munich → Tokyo Haneda",
+     "ja": "全日空218便 ミュンヘン→羽田",
+     "area": "MUC → HND",
+     "about": "ANA Boeing 787-9, ≈12 h 40 min. Arrives Haneda on Fri 30 Apr at 06:55 local time (+7 h vs Munich).",
+     "cool": "ANA's Japanese meal option is a gentle first taste of Japan; look for Siberia and the Sea of Japan coast at dawn.",
+     "need": "≈12 h 40 min",
+     "tips": [
+      "Switch your watch to Tokyo time at boarding and sleep in the 'Japanese night' part of the flight.",
+      "Drink lots of water, skip the second wine — day 1 is a walking day.",
+      "You will NOT get a paper disembarkation card if Visit Japan Web is done; keep both QR codes (immigration + customs) ready offline."
+     ],
+     "fixed": true,
+     "transit": {
+      "mode": "flight",
+      "line": "ANA NH218",
+      "from": "Munich T2",
+      "to": "Tokyo Haneda T3",
+      "duration": "≈12 h 40 min",
+      "cost": "—",
+      "note": "Arrival next day (30 Apr) at 06:55 JST"
+     }
+    }
+   ]
+  },
+  {
+   "id": "j1",
+   "date": "2027-04-30",
+   "city": "Tokyo",
+   "title": "Hello, Tokyo — a gentle first day",
+   "ja": "こんにちは東京",
+   "kanji": "初",
+   "kanjiMeaning": "first steps",
+   "holiday": null,
+   "stay": "stay-tokyo-1",
+   "weather": "≈14–22 °C, often sunny; light jacket for the evening",
+   "summary": "Land at dawn, drop bags, graze through Tsukiji's outer market and sip matcha in a tidal garden. Nap, then the lit-up Tokyo Station and yakitori under the train tracks — and an early night.",
+   "items": [
+    {
+     "id": "j1-01",
+     "t": "06:55",
+     "end": "08:00",
+     "kind": "transit",
+     "title": "Land at Haneda T3 → immigration & customs",
+     "ja": "羽田空港 到着・入国審査",
+     "area": "Haneda Airport T3",
+     "lat": 35.54492,
+     "lng": 139.76789,
+     "about": "Terminal 3 is the international terminal. Immigration + baggage + customs usually take 45–75 min in the morning wave.",
+     "cool": "Haneda is one of the calmest, cleanest big airports on earth — your first taste of Japanese order.",
+     "need": "≈1 h",
+     "tips": [
+      "Show the Visit Japan Web QR codes at the immigration kiosks and at the customs e-gates.",
+      "Activate your eSIM as soon as you land; T3 has free Wi-Fi as a backup.",
+      "Withdraw ¥20,000–30,000 at a Seven Bank or JP Post ATM in arrivals for small shops and temples.",
+      "If Suica isn't set up yet, add it now in Apple Wallet (or the Welcome Suica Mobile app)."
+     ],
+     "url": "https://tokyo-haneda.com/en/",
+     "fixed": true
+    },
+    {
+     "id": "j1-02",
+     "t": "08:10",
+     "kind": "transit",
+     "title": "Haneda → Higashi-Ginza (direct train)",
+     "ja": "羽田空港 → 東銀座",
+     "area": "Haneda → Ginza",
+     "lat": 35.67019,
+     "lng": 139.76739,
+     "about": "Keikyu Airport Line trains run straight through onto the Toei Asakusa Line — no change needed to Higashi-Ginza, Nihombashi or Asakusa.",
+     "cool": "One seat from the runway to Ginza in half an hour.",
+     "need": "≈30–40 min",
+     "tips": [
+      "Board a train bound for Aoto, Narita Airport, Inba-Nihon-Idai or Oshiage; check the platform screen says it runs through to the Asakusa Line.",
+      "If your hotel ends up in Asakusa, stay on to Asakusa (≈45 min, same line).",
+      "Taxi alternative to Chūō-ku is metered (≈¥7,000–9,000 + tolls)."
+     ],
+     "transit": {
+      "mode": "train",
+      "line": "Keikyu Airport Line → Toei Asakusa Line (through service)",
+      "from": "Haneda Airport T3",
+      "to": "Higashi-Ginza",
+      "duration": "≈30–40 min",
+      "cost": "≈¥550 pp",
+      "note": "Tap in with Suica; luggage space is limited at rush hour — stand near the doors with cases."
+     }
+    },
+    {
+     "id": "j1-03",
+     "t": "08:50",
+     "kind": "stay",
+     "title": "Drop the bags at the hotel",
+     "ja": "ホテルに荷物を預ける",
+     "area": "Ginza / Nihombashi (suggested base)",
+     "lat": 35.67124,
+     "lng": 139.76503,
+     "about": "Hotels in Japan happily hold luggage before check-in (usually 15:00). Freshen up in the lobby restroom.",
+     "cool": "Hands free for the rest of the day.",
+     "need": "15 min",
+     "tips": [
+      "Hotel not booked yet — see the Tokyo area advice in Stays. The plan assumes Ginza/Nihombashi; times shift ±15 min elsewhere.",
+      "Ask the desk whether early check-in is possible — sometimes free, sometimes a small fee."
+     ]
+    },
+    {
+     "id": "j1-04",
+     "t": "09:30",
+     "end": "11:00",
+     "kind": "food",
+     "title": "Brunch grazing at Tsukiji Outer Market",
+     "ja": "築地場外市場で食べ歩き",
+     "area": "Tsukiji",
+     "lat": 35.66139,
+     "lng": 139.76972,
+     "about": "The old fish market moved to Toyosu in 2018, but the 400-odd stalls of the outer market stayed: tamagoyaki on a stick, tuna and uni bowls, grilled scallops, strawberry daifuku, knives and tea.",
+     "cool": "Breakfast that is also a first lesson in Japanese food culture — and Friday is a normal market day.",
+     "price": "≈¥2,000–4,000 pp",
+     "hours": "Roughly 05:00–14:00; most shops 07:00–14:00",
+     "closed": "Sundays, national holidays and most Toyosu market holidays (many shops)",
+     "need": "1–1.5 h",
+     "tips": [
+      "Eat at the stall or in its little standing area — walking while eating is frowned upon here and some lanes forbid it.",
+      "Start with Yamachō's sweet tamagoyaki, then a kaisendon (seafood rice bowl).",
+      "Carry coins and ¥1,000 notes; many stalls are cash-only."
+     ],
+     "url": "https://www.tsukiji.or.jp/english/",
+     "options": [
+      {
+       "id": "j1-04-a",
+       "title": "Turret Coffee",
+       "ja": "ターレットコーヒー",
+       "lat": 35.66805,
+       "lng": 139.77199,
+       "about": "Tiny espresso bar named after the market's three-wheeled turret trucks.",
+       "cool": "Thick latte in a cup with the turret logo; good jet-lag rescue.",
+       "price": "≈¥600–900",
+       "hours": "07:00–17:00 (Sun 08:00–16:00); closed Wednesdays",
+       "url": "https://www.google.com/maps/search/?api=1&query=Turret+Coffee+Tsukiji"
+      },
+      {
+       "id": "j1-04-b",
+       "title": "Tsujihan — kaisendon",
+       "ja": "日本橋 海鮮丼 つじ半",
+       "lat": 35.68076,
+       "lng": 139.7716,
+       "about": "Counter shop famous for its 'zeitaku-don' tower of chopped seafood, finished with sea-bream broth.",
+       "cool": "The broth poured over your last spoonfuls of rice is pure joy.",
+       "price": "≈¥1,500–3,800",
+       "hours": "≈10:00–22:00 (queue; no reservations)",
+       "url": "https://www.tsujihan-jp.com/",
+       "tips": [
+        "10 min walk from Nihombashi station; expect a 20–40 min queue."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j1-05",
+     "t": "11:15",
+     "end": "12:45",
+     "kind": "nature",
+     "title": "Hama-rikyu Gardens & tea on the pond",
+     "ja": "浜離宮恩賜庭園・中島の御茶屋",
+     "area": "Shiodome",
+     "lat": 35.6602,
+     "lng": 139.7637,
+     "about": "A former shogun's duck-hunting garden with a seawater pond that rises and falls with Tokyo Bay's tide, framed by Shiodome's skyscrapers.",
+     "cool": "Matcha and a seasonal sweet in the Nakajima teahouse on an island in the tidal pond — calm, beautiful and perfect for jet-lagged brains.",
+     "price": "¥300 entry; matcha + sweet ≈¥1,000",
+     "hours": "09:00–17:00 (last entry 16:30)",
+     "closed": "29 Dec–1 Jan",
+     "need": "1–1.5 h",
+     "tips": [
+      "Enter by the Ōtemon Gate (10 min walk from Tsukiji) or the Nakanogomon Gate from Shiodome.",
+      "Peonies and early azaleas may still be out in late April.",
+      "The water-bus to Asakusa leaves from the garden pier — a fun alternative some other day."
+     ],
+     "url": "https://www.tokyo-park.or.jp/teien/en/hama-rikyu/",
+     "options": [
+      {
+       "id": "j1-05-a",
+       "title": "Café de l'Ambre (Ginza)",
+       "ja": "カフェ・ド・ランブル",
+       "lat": 35.66793,
+       "lng": 139.76229,
+       "about": "Legendary 'coffee only' kissaten opened in 1948, serving aged beans in tiny copper pots.",
+       "cool": "Time-capsule Ginza: dark wood counter, careful pours, no Wi-Fi.",
+       "price": "≈¥900–1,500",
+       "hours": "≈12:00–22:00 (Sun to 19:00; check)",
+       "url": "https://cafedelambre.com/"
+      }
+     ]
+    },
+    {
+     "id": "j1-06",
+     "t": "13:00",
+     "end": "14:30",
+     "kind": "shop",
+     "title": "Ginza depachika & a slow wander",
+     "ja": "銀座のデパ地下散歩",
+     "area": "Ginza",
+     "lat": 35.67119,
+     "lng": 139.76589,
+     "about": "The basement food halls of Ginza Mitsukoshi are a cathedral of perfect fruit, bento and wagashi. Pick a light lunch and dessert, then stroll Chūō-dōri.",
+     "cool": "¥10,000 melons, jewel-like sweets and free tastings — a very Japanese spectacle.",
+     "price": "Free to browse; bento ≈¥1,200–2,500",
+     "hours": "Mitsukoshi ≈10:00–20:00",
+     "need": "1–1.5 h",
+     "tips": [
+      "Mitsukoshi's 9th-floor terrace garden is a free place to sit and eat.",
+      "Chūō-dōri becomes a pedestrian zone on weekend afternoons (not today — Friday).",
+      "Keep it gentle: the goal is to stay awake until the evening."
+     ],
+     "url": "https://www.mistore.jp/store/ginza.html"
+    },
+    {
+     "id": "j1-07",
+     "t": "15:00",
+     "kind": "stay",
+     "title": "Check in & a short nap (max 90 min)",
+     "ja": "チェックイン・仮眠",
+     "area": "Hotel",
+     "lat": 35.67124,
+     "lng": 139.76503,
+     "about": "Shower, unpack the essentials, set an alarm.",
+     "cool": "The 90-minute nap is the secret to beating jet lag without ruining the night.",
+     "need": "1.5–2 h",
+     "tips": [
+      "Set two alarms. Seriously.",
+      "Plug in power banks; Japan uses 100 V Type A plugs (bring an adapter)."
+     ]
+    },
+    {
+     "id": "j1-08",
+     "t": "17:30",
+     "end": "18:45",
+     "kind": "sight",
+     "title": "Tokyo Station & the KITTE rooftop garden",
+     "ja": "東京駅丸の内駅舎・KITTEガーデン",
+     "area": "Marunouchi",
+     "lat": 35.67975,
+     "lng": 139.76458,
+     "about": "The red-brick 1914 Marunouchi station building, restored to its original domes, glows at dusk. The free 6th-floor KITTE Garden looks straight down on it and the train tracks.",
+     "cool": "Watching Shinkansen glide out under a pink sky, with the domed station lit up below you.",
+     "price": "Free",
+     "hours": "KITTE Garden ≈11:00–23:00 (Sun/holidays to 22:00; closes in bad weather — check)",
+     "need": "1 h",
+     "tips": [
+      "Look up inside the station's domes: the plaster eagles and zodiac reliefs are original designs.",
+      "Tokyo Station is a 10–15 min walk from Ginza."
+     ],
+     "url": "https://marunouchi.jp-kitte.jp/"
+    },
+    {
+     "id": "j1-09",
+     "t": "19:00",
+     "end": "20:30",
+     "kind": "food",
+     "title": "Yakitori under the tracks at Yūrakuchō",
+     "ja": "有楽町ガード下で焼き鳥",
+     "area": "Yūrakuchō",
+     "lat": 35.67506,
+     "lng": 139.76333,
+     "about": "Smoky little izakaya tucked into the brick arches beneath the Yamanote Line between Yūrakuchō and Shimbashi.",
+     "cool": "Trains rumble overhead while salarymen toast with highballs — the quintessential Tokyo evening.",
+     "price": "≈¥3,000–5,000 pp",
+     "hours": "Most open ≈17:00–23:00",
+     "need": "1–1.5 h",
+     "tips": [
+      "Point at what others are eating — 'kore, onegai shimasu' works wonders.",
+      "A small 'otōshi' starter appears automatically and is charged (≈¥300–500) — that's normal, not a scam."
+     ],
+     "options": [
+      {
+       "id": "j1-09-a",
+       "title": "Yūrakuchō Sanchoku Yokochō",
+       "ja": "有楽町産直横丁",
+       "lat": 35.67213,
+       "lng": 139.76033,
+       "about": "A food hall under the tracks with stalls from all over Japan's regions; easy for first-timers.",
+       "cool": "Regional dishes and sake from prefectures you won't visit this trip.",
+       "price": "≈¥2,500–4,000",
+       "hours": "From 11:00 until very late; hours vary by stall",
+       "url": "https://www.hamakura-style.com/works/yurakuchosanchokuyokocho/"
+      },
+      {
+       "id": "j1-09-b",
+       "title": "Ginza Kagari — chicken paitan ramen",
+       "ja": "銀座 篝",
+       "lat": 35.67227,
+       "lng": 139.76521,
+       "about": "Creamy chicken-broth ramen that became a Ginza cult classic.",
+       "cool": "Silky, rich, unlike any ramen in Europe.",
+       "price": "≈¥1,300–1,800",
+       "hours": "11:00–22:00 (Sat–Sun to 21:30); queue, online waitlist",
+       "url": "https://www.google.com/maps/search/?api=1&query=Ginza+Kagari+Honten"
+      }
+     ]
+    },
+    {
+     "id": "j1-10",
+     "t": "21:00",
+     "kind": "stay",
+     "title": "Early night",
+     "ja": "早めに就寝",
+     "area": "Hotel",
+     "lat": 35.67124,
+     "lng": 139.76503,
+     "about": "Konbini stop for tomorrow's water and onigiri, then sleep. Tomorrow starts at dawn in Asakusa.",
+     "cool": "Your first konbini run: egg sandwich, Pocari Sweat, melon pan.",
+     "need": "—",
+     "tips": [
+      "You will probably wake at 4–5 am — that's what the Asakusa sunrise plan is for."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j2",
+   "date": "2027-05-01",
+   "city": "Tokyo",
+   "title": "Lanterns, parks & neon alleys",
+   "ja": "浅草・上野・新宿",
+   "kanji": "灯",
+   "kanjiMeaning": "lantern light",
+   "holiday": null,
+   "stay": "stay-tokyo-1",
+   "weather": "≈14–22 °C, often sunny; layers for the dawn start",
+   "summary": "Use the jet-lag wake-up for an empty Sensō-ji at sunrise, wander Ueno's parks and Ameyoko market, then spend golden hour in Shinjuku Gyoen and the evening in Shinjuku's tiny smoky alleys.",
+   "items": [
+    {
+     "id": "j2-01",
+     "t": "06:00",
+     "kind": "transit",
+     "title": "To Asakusa",
+     "ja": "浅草へ",
+     "area": "Ginza → Asakusa",
+     "lat": 35.71111,
+     "lng": 139.79639,
+     "about": "The orange Ginza Line runs straight from Ginza to Asakusa.",
+     "cool": "Tokyo's oldest subway line (1927).",
+     "need": "≈20 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Tokyo Metro Ginza Line",
+      "from": "Ginza",
+      "to": "Asakusa",
+      "duration": "≈17 min",
+      "cost": "≈¥180–210 pp"
+     }
+    },
+    {
+     "id": "j2-02",
+     "t": "06:20",
+     "end": "07:45",
+     "kind": "sight",
+     "title": "Sensō-ji & Kaminarimon at dawn",
+     "ja": "浅草寺・雷門（早朝）",
+     "area": "Asakusa",
+     "lat": 35.71472,
+     "lng": 139.79675,
+     "about": "Tokyo's oldest temple (founded 628) behind the giant red Kaminarimon 'Thunder Gate' lantern. The grounds never close; the main hall opens at 06:00 (Apr–Sep).",
+     "cool": "At 6 am the lanterns, pagoda and incense cauldron are yours alone — locals praying on their way to work, no Golden Week crowds.",
+     "price": "Free",
+     "hours": "Grounds 24 h; Main Hall 06:00–17:00 (Apr–Sep)",
+     "need": "1–1.5 h",
+     "tips": [
+      "Draw an omikuji fortune (¥100): if it's bad, tie it to the rack and leave the bad luck behind.",
+      "Waft the incense smoke from the jōkōro over yourselves — it's said to heal.",
+      "Hōzōmon gate and the five-storey pagoda look best in the low morning sun."
+     ],
+     "url": "https://www.senso-ji.jp/",
+     "warn": "By 10:00 on Golden Week Saturdays Nakamise is shoulder-to-shoulder — that's why we go at dawn.",
+     "options": [
+      {
+       "id": "j2-02-a",
+       "title": "Swap the day: Kamakura day trip",
+       "ja": "鎌倉日帰り",
+       "lat": 35.31672,
+       "lng": 139.53615,
+       "about": "Seaside temple town 1 h south of Tokyo: the 13 m bronze Great Buddha, Hase-dera's views and Tsurugaoka Hachimangū.",
+       "cool": "Bamboo groves, hydrangea temples and the sea in one day.",
+       "price": "JR ≈¥900–1,000 each way; Great Buddha ¥300 (+¥50 inside the statue)",
+       "hours": "Kōtoku-in 08:00–17:30 (Apr–Sep)",
+       "url": "https://www.kotoku-in.jp/en/",
+       "tips": [
+        "Golden Week makes Kamakura's Enoden line painfully crowded — much better on Wed 12 May if you want it."
+       ]
+      },
+      {
+       "id": "j2-02-b",
+       "title": "Swap the day: Nikkō day trip",
+       "ja": "日光日帰り",
+       "lat": 36.75806,
+       "lng": 139.59894,
+       "about": "Lavishly carved Tōshōgū shrine of the first shogun in cedar forests, ≈2 h north by Tobu limited express from Asakusa.",
+       "cool": "Gold-leaf carvings, the 'see no evil' monkeys and mossy forest paths.",
+       "price": "Tobu limited express from Asakusa ≈¥3,000+ each way (check); Tōshōgū ¥1,600",
+       "hours": "Tōshōgū 09:00–17:00 (Apr–Oct; last entry 16:30)",
+       "url": "https://toshogu.jp/",
+       "tips": [
+        "Golden Week traffic jams on the Irohazaka road are legendary — only do Nikkō by train and start very early."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j2-03",
+     "t": "08:00",
+     "end": "08:45",
+     "kind": "cafe",
+     "title": "Breakfast: waffles & coffee at Fuglen Asakusa",
+     "ja": "フグレン浅草で朝ごはん",
+     "area": "Asakusa",
+     "lat": 35.71443,
+     "lng": 139.79391,
+     "about": "The Tokyo outpost of Oslo's famous coffee bar, in a quiet side street — Nordic design meets old Asakusa.",
+     "cool": "Light-roast pour-overs and waffles, opening at 08:00 exactly when you need them.",
+     "price": "≈¥1,200–2,000 pp",
+     "hours": "Fri–Sun & holidays 08:00–23:00; Mon–Thu 08:00–21:00",
+     "need": "45 min",
+     "url": "https://fuglencoffee.jp/",
+     "options": [
+      {
+       "id": "j2-03-a",
+       "title": "Konbini breakfast picnic by the Sumida river",
+       "ja": "コンビニ朝ごはん",
+       "lat": 35.71293,
+       "lng": 139.80029,
+       "about": "Onigiri, egg sandwiches and a hot can of coffee on a bench in Sumida Park with the Skytree across the river.",
+       "cool": "Cheap, fast and very Japanese.",
+       "price": "≈¥600–1,000 pp",
+       "hours": "24 h",
+       "url": "https://www.city.taito.lg.jp/"
+      }
+     ]
+    },
+    {
+     "id": "j2-04",
+     "t": "08:50",
+     "end": "10:00",
+     "kind": "sight",
+     "title": "Nakamise-dōri & the Skytree view from Azuma Bridge",
+     "ja": "仲見世通り・吾妻橋",
+     "area": "Asakusa",
+     "lat": 35.71,
+     "lng": 139.79889,
+     "about": "Nakamise's snack stalls open around 9–10 am (ningyō-yaki cakes, kibi-dango, rice crackers). Then walk 5 minutes to Azuma Bridge for the classic view of the Skytree and the golden 'flame' of the Asahi building.",
+     "cool": "Fresh-from-the-mould ningyō-yaki shaped like pagodas and lanterns.",
+     "price": "Free; snacks ≈¥300–600",
+     "hours": "Shops ≈09:00/10:00–19:00",
+     "need": "1 h",
+     "tips": [
+      "Eat snacks at the stall where you bought them (Nakamise asks visitors not to eat while walking).",
+      "Kappabashi kitchen-tools street is 10 min west if you love cooking (most shops open ≈10:00)."
+     ]
+    },
+    {
+     "id": "j2-05",
+     "t": "10:15",
+     "kind": "transit",
+     "title": "Asakusa → Ueno",
+     "ja": "浅草 → 上野",
+     "area": "Asakusa → Ueno",
+     "lat": 35.71222,
+     "lng": 139.77111,
+     "about": "Three stops on the Ginza Line.",
+     "cool": "—",
+     "need": "≈10 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Tokyo Metro Ginza Line",
+      "from": "Asakusa",
+      "to": "Ueno",
+      "duration": "≈5 min",
+      "cost": "≈¥180 pp"
+     }
+    },
+    {
+     "id": "j2-06",
+     "t": "10:30",
+     "end": "12:15",
+     "kind": "nature",
+     "title": "Ueno Park: Shinobazu Pond, Tōshōgū & peonies",
+     "ja": "上野恩賜公園・不忍池・上野東照宮",
+     "area": "Ueno",
+     "lat": 35.71222,
+     "lng": 139.77111,
+     "about": "Tokyo's great public park: lotus-filled Shinobazu Pond with Benten-dō on its island, the gold-leaf Ueno Tōshōgū shrine (1651) and the little Kiyomizu Kannon-dō temple.",
+     "cool": "Ueno Tōshōgū's spring peony festival (2026: 4 Apr–6 May) — 500+ giant blossoms under little straw parasols.",
+     "price": "Park free; Tōshōgū inner shrine ≈¥500; peony garden ¥1,000 (09:00–17:00, seasonal; check 2027 dates)",
+     "hours": "Park 05:00–23:00",
+     "need": "1.5 h",
+     "tips": [
+      "Rowing and swan boats on Shinobazu Pond are a sweet 30 minutes (≈¥700–800).",
+      "Saturday buskers and families make the park lively in Golden Week — the north end near the museums is calmer."
+     ],
+     "url": "https://www.uenotoshogu.com/",
+     "options": [
+      {
+       "id": "j2-06-a",
+       "title": "Tokyo National Museum",
+       "ja": "東京国立博物館",
+       "lat": 35.71906,
+       "lng": 139.77667,
+       "about": "Japan's oldest and largest museum: samurai armour, ukiyo-e, kimono, national treasures.",
+       "cool": "The Hōryū-ji treasures gallery is a hushed, modernist jewel.",
+       "price": "¥1,000",
+       "hours": "09:30–17:00 (Fri & Sat to 20:00); closed Mon",
+       "url": "https://www.tnm.jp/?lang=en"
+      }
+     ]
+    },
+    {
+     "id": "j2-07",
+     "t": "12:15",
+     "end": "13:30",
+     "kind": "food",
+     "title": "Lunch & bustle at Ameyoko market",
+     "ja": "アメ横でランチ",
+     "area": "Ueno",
+     "lat": 35.71002,
+     "lng": 139.77454,
+     "about": "A loud, cheerful post-war market street under the JR tracks: fruit on sticks, seafood bowls, dried fish, sneakers, izakaya.",
+     "cool": "The anti-Ginza: fishmongers shouting prices, yakitori smoke, ¥500 pineapple sticks.",
+     "price": "≈¥1,500–2,500 pp",
+     "hours": "Shops ≈10:00–20:00",
+     "need": "1–1.5 h",
+     "url": "https://www.ameyoko.net/",
+     "options": [
+      {
+       "id": "j2-07-a",
+       "title": "Inshōtei — kaiseki lunch in Ueno Park",
+       "ja": "韻松亭",
+       "lat": 35.7158,
+       "lng": 139.7718,
+       "about": "A restaurant founded in 1875 inside Ueno Park, serving tofu and seasonal 'hanakago' basket lunches.",
+       "cool": "Tatami rooms, tea-house garden, Meiji-era atmosphere right in the park.",
+       "price": "≈¥2,500–5,000",
+       "hours": "Lunch ≈11:00–15:00 (check)",
+       "url": "https://www.innsyoutei.jp/",
+       "tips": [
+        "Book lunch online a few days ahead in Golden Week."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j2-08",
+     "t": "13:45",
+     "end": "15:30",
+     "kind": "stay",
+     "title": "Back to the hotel for a rest",
+     "ja": "ホテルで休憩",
+     "area": "Hotel",
+     "lat": 35.67124,
+     "lng": 139.76503,
+     "about": "It's been a long morning — siesta, shower, feet up.",
+     "cool": "Pacing is the luxury of a two-week trip.",
+     "need": "1.5 h",
+     "transit": {
+      "mode": "metro",
+      "line": "Ginza Line",
+      "from": "Ueno-hirokoji",
+      "to": "Ginza",
+      "duration": "≈12 min",
+      "cost": "≈¥180 pp"
+     }
+    },
+    {
+     "id": "j2-09",
+     "t": "15:40",
+     "kind": "transit",
+     "title": "Ginza → Shinjuku-gyoemmae",
+     "ja": "銀座 → 新宿御苑前",
+     "area": "Ginza → Shinjuku",
+     "lat": 35.68528,
+     "lng": 139.70972,
+     "about": "The red Marunouchi Line runs directly from Ginza to Shinjuku-gyoemmae (garden's Ōkido Gate is 5 min walk).",
+     "cool": "—",
+     "need": "≈20 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Tokyo Metro Marunouchi Line",
+      "from": "Ginza",
+      "to": "Shinjuku-gyoemmae",
+      "duration": "≈16 min",
+      "cost": "≈¥210 pp"
+     }
+    },
+    {
+     "id": "j2-10",
+     "t": "16:00",
+     "end": "17:30",
+     "kind": "nature",
+     "title": "Shinjuku Gyoen in the golden hour",
+     "ja": "新宿御苑",
+     "area": "Shinjuku",
+     "lat": 35.68528,
+     "lng": 139.70972,
+     "about": "Former imperial garden mixing a French formal garden, an English landscape lawn and a Japanese pond garden, ringed by skyscrapers.",
+     "cool": "Lying on the great lawn as the Docomo Tower glows orange — and a cup of tea at the Rakuu-tei teahouse if it's open.",
+     "price": "¥500",
+     "hours": "09:00–18:00 (last entry 17:30) from 15 Mar to 10 Jun",
+     "closed": "Mondays (open daily only 25 Mar–24 Apr & 1–15 Nov)",
+     "need": "1.5 h",
+     "tips": [
+      "Alcohol and playground equipment are banned at the gates (bag check).",
+      "Enter via the Shinjuku Gate or Ōkido Gate; exit via Shinjuku Gate towards the station."
+     ],
+     "url": "https://policies.env.go.jp/national-garden/shinjukugyoen/index.html",
+     "warn": "Golden Week Saturdays are busy but the garden is huge; last entry 17:30 sharp."
+    },
+    {
+     "id": "j2-11",
+     "t": "18:00",
+     "end": "19:00",
+     "kind": "sight",
+     "title": "Sunset from the free Tokyo Metropolitan Government observatory",
+     "ja": "東京都庁展望室",
+     "area": "Nishi-Shinjuku",
+     "lat": 35.6895,
+     "lng": 139.69175,
+     "about": "Twin-tower city hall by Kenzō Tange with free 45th-floor observation rooms, 202 m up. Sunset in early May is ≈18:25.",
+     "cool": "On clear evenings Mt Fuji's silhouette appears west against the sunset; afterwards a projection-mapping show plays on the building's façade.",
+     "price": "Free",
+     "hours": "South observatory 09:30–22:00 (last entry 21:30); North to 17:30",
+     "closed": "South: 1st & 3rd Tuesdays; North: 2nd & 4th Mondays",
+     "need": "45 min–1 h",
+     "tips": [
+      "Queue for the dedicated elevator on the 1st floor of the No. 1 Main Building (bag check).",
+      "Taxi from the garden ≈10 min (≈¥1,200) or a 25-min walk through Shinjuku's west side."
+     ],
+     "url": "https://www.yokoso.metro.tokyo.lg.jp/en/tenbou/index.html"
+    },
+    {
+     "id": "j2-12",
+     "t": "19:15",
+     "end": "20:45",
+     "kind": "food",
+     "title": "Dinner in Omoide Yokochō ('Memory Lane')",
+     "ja": "思い出横丁で夕食",
+     "area": "Nishi-Shinjuku",
+     "lat": 35.69308,
+     "lng": 139.6995,
+     "about": "Two narrow post-war alleys by Shinjuku Station's west exit packed with eight-seat yakitori and offal grills, red lanterns and steam.",
+     "cool": "Elbow-to-elbow at a counter with smoke curling under lanterns — Blade Runner, but cosy.",
+     "price": "≈¥3,000–5,000 pp",
+     "hours": "Most stalls ≈17:00–24:00",
+     "need": "1–1.5 h",
+     "tips": [
+      "Many places charge a seat/otōshi fee; some are cash-only.",
+      "If a place is full or says 'Japanese only', simply try the next — there are ~60."
+     ],
+     "url": "https://shinjuku-omoide.com/",
+     "options": [
+      {
+       "id": "j2-12-a",
+       "title": "Fūunji — tsukemen",
+       "ja": "風雲児",
+       "lat": 35.68689,
+       "lng": 139.69669,
+       "about": "Cult dipping-noodle shop with a thick chicken-and-fish broth; buy a ticket from the machine.",
+       "cool": "Arguably Tokyo's best tsukemen for ≈¥1,000.",
+       "price": "≈¥1,000–1,300",
+       "hours": "≈11:00–15:00 & 17:00–21:00; closed Sundays (check)",
+       "url": "https://fu-unji.com/",
+       "tips": [
+        "Expect a 20–40 min queue; it's ≈10 min walk south of the station."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j2-13",
+     "t": "21:00",
+     "end": "22:30",
+     "kind": "night",
+     "title": "A nightcap in Golden Gai",
+     "ja": "新宿ゴールデン街で一杯",
+     "area": "Kabukichō",
+     "lat": 35.69389,
+     "lng": 139.70472,
+     "about": "Six tiny lanes with ~200 bars, most seating 5–8 people, each with its own theme (jazz, punk, film, horror…).",
+     "cool": "Every door is a different world; the barkeeper often becomes your new friend.",
+     "price": "Cover ≈¥500–1,500 pp + drinks ≈¥700–1,200",
+     "hours": "Bars ≈19:00–late",
+     "need": "1–1.5 h",
+     "tips": [
+      "Look for signs saying 'Welcome' / 'No cover charge' in English.",
+      "Photography in the lanes is often unwelcome — ask first.",
+      "Last trains back towards Ginza leave around 00:00; a taxi is ≈¥3,500–4,500."
+     ],
+     "url": "https://goldengai.jp/"
+    }
+   ]
+  },
+  {
+   "id": "j3",
+   "date": "2027-05-02",
+   "city": "Tokyo",
+   "title": "Sacred forest to Shibuya Sky",
+   "ja": "明治神宮から渋谷スカイへ",
+   "kanji": "森",
+   "kanjiMeaning": "sacred forest",
+   "holiday": null,
+   "stay": "stay-tokyo-1",
+   "weather": "≈14–22 °C, sunny spells; breezy on the Shibuya Sky roof",
+   "summary": "Start in the hush of Meiji Jingū's forest, drift through Harajuku and Omotesandō to Shibuya, then watch the sun set from the Shibuya Sky rooftop above the famous crossing.",
+   "items": [
+    {
+     "id": "j3-01",
+     "t": "07:15",
+     "kind": "transit",
+     "title": "To Meiji-jingūmae (Harajuku)",
+     "ja": "明治神宮前へ",
+     "area": "Ginza → Harajuku",
+     "lat": 35.67611,
+     "lng": 139.69917,
+     "about": "From Ginza: Hibiya → Chiyoda Line, or Ginza Line to Omotesandō + 1 stop on the Chiyoda Line.",
+     "cool": "—",
+     "need": "≈25 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Tokyo Metro Chiyoda Line",
+      "from": "Hibiya",
+      "to": "Meiji-jingūmae 〈Harajuku〉",
+      "duration": "≈15 min",
+      "cost": "≈¥180–210 pp",
+      "note": "JR Harajuku station is next door if you come on the Yamanote Line."
+     }
+    },
+    {
+     "id": "j3-02",
+     "t": "07:40",
+     "end": "09:00",
+     "kind": "sight",
+     "title": "Meiji Jingū in the morning forest",
+     "ja": "明治神宮",
+     "area": "Harajuku",
+     "lat": 35.67611,
+     "lng": 139.69917,
+     "about": "Shrine (1920) to Emperor Meiji and Empress Shōken, set in a 70-ha forest planted with 100,000 trees donated from all over Japan.",
+     "cool": "The gravel crunches, crows call, giant cypress torii loom — and at 8 am on a Sunday you may see a Shinto wedding procession.",
+     "price": "Free",
+     "hours": "May: 05:00–18:10 (gates follow sunrise/sunset)",
+     "need": "1–1.5 h",
+     "tips": [
+      "Bow once at each torii, walk on the sides of the path (the centre is for the gods).",
+      "At the main hall: two bows, two claps, one bow.",
+      "Write a wish on an ema plaque (≈¥1,000).",
+      "The barrels of sake and Burgundy wine along the approach make a great photo."
+     ],
+     "url": "https://www.meijijingu.or.jp/en/"
+    },
+    {
+     "id": "j3-03",
+     "t": "09:15",
+     "end": "10:15",
+     "kind": "cafe",
+     "title": "Brunch in Omotesandō",
+     "ja": "表参道でブランチ",
+     "area": "Omotesandō",
+     "lat": 35.66871,
+     "lng": 139.70598,
+     "about": "Sydney chef Bill Granger's café made ricotta hotcakes a Tokyo obsession; tables overlook the Omotesandō/Meiji-dōri crossing.",
+     "cool": "Fluffy hotcakes with honeycomb butter after a forest walk.",
+     "price": "≈¥2,000–3,000 pp",
+     "hours": "≈08:30–21:00 (check)",
+     "need": "1 h",
+     "tips": [
+      "Weekend queues build after 10:00 — go early or put your name down."
+     ],
+     "url": "https://www.billsjapan.com/en",
+     "options": [
+      {
+       "id": "j3-03-a",
+       "title": "AFURI Harajuku — yuzu shio ramen",
+       "ja": "AFURI 原宿",
+       "lat": 35.67299,
+       "lng": 139.70381,
+       "about": "Light, citrusy yuzu-salt ramen from a chain born near Mt Ōyama.",
+       "cool": "Proof ramen can be fresh and delicate.",
+       "price": "≈¥1,200–1,600",
+       "hours": "≈10:00–23:00 (check)",
+       "url": "https://afuri.com/"
+      }
+     ]
+    },
+    {
+     "id": "j3-04",
+     "t": "10:15",
+     "end": "12:30",
+     "kind": "shop",
+     "title": "Takeshita-dōri, Omotesandō & Cat Street",
+     "ja": "竹下通り・表参道・キャットストリート",
+     "area": "Harajuku → Shibuya",
+     "lat": 35.66592,
+     "lng": 139.70548,
+     "about": "Teen-pop Takeshita-dōri (crêpes, kawaii fashion), then Tokyo's 'Champs-Élysées' Omotesandō with its starchitect boutiques, then the laid-back backstreet Cat Street down to Shibuya.",
+     "cool": "Architecture walk: Tod's by Toyo Ito, Dior by SANAA, Prada Aoyama by Herzog & de Meuron — all on one avenue.",
+     "price": "Free to browse",
+     "hours": "Shops ≈11:00–20:00",
+     "need": "2 h",
+     "tips": [
+      "Do Takeshita-dōri first, before 11:00 — it becomes a solid crowd on Golden Week Sundays.",
+      "Omotesandō Hills has clean restrooms and a spiral ramp worth seeing."
+     ],
+     "warn": "Sunday + Golden Week = peak Harajuku. Skip Takeshita-dōri entirely if it's too much."
+    },
+    {
+     "id": "j3-05",
+     "t": "12:30",
+     "end": "13:30",
+     "kind": "food",
+     "title": "Lunch: tonkatsu at Maisen Aoyama",
+     "ja": "とんかつ まい泉 青山本店",
+     "area": "Omotesandō",
+     "lat": 35.66797,
+     "lng": 139.71153,
+     "about": "Famous tonkatsu house in a converted 1920s public bathhouse; the Kurobuta pork cutlets are so tender they're called 'cut-with-chopsticks'.",
+     "cool": "Eating in the old bathhouse hall with its high ceilings.",
+     "price": "≈¥2,000–4,500 pp",
+     "hours": "≈11:00–21:00 (check)",
+     "need": "1 h (+ queue)",
+     "url": "https://mai-sen.com/",
+     "options": [
+      {
+       "id": "j3-05-a",
+       "title": "Uobei Shibuya Dōgenzaka — bullet-train sushi",
+       "ja": "魚べい 渋谷道玄坂店",
+       "lat": 35.65946,
+       "lng": 139.6978,
+       "about": "Order on a touchscreen and your sushi arrives on a little express track straight to your seat.",
+       "cool": "Cheap, fast, fun — plates from ≈¥110.",
+       "price": "≈¥1,500–2,500",
+       "hours": "≈11:00–22:00 (check)",
+       "url": "https://www.uobei.info/"
+      }
+     ]
+    },
+    {
+     "id": "j3-06",
+     "t": "14:00",
+     "end": "15:15",
+     "kind": "sight",
+     "title": "Shibuya Crossing, Hachikō & Miyashita Park",
+     "ja": "渋谷スクランブル交差点・ハチ公・宮下公園",
+     "area": "Shibuya",
+     "lat": 35.6595,
+     "lng": 139.70055,
+     "about": "The world's busiest pedestrian scramble — up to ~3,000 people per green light. Say hi to Hachikō, the loyal dog, then wander up to the rooftop park of Miyashita Park.",
+     "cool": "Crossing it diagonally yourselves, then watching from above.",
+     "price": "Free",
+     "hours": "Always",
+     "need": "1–1.5 h",
+     "tips": [
+      "Free viewpoints: the window of the Shibuya Station Mark City walkway or Magnet by Shibuya 109's rooftop (paid).",
+      "Shibuya Yokochō under Miyashita Park is an option for dinner later."
+     ]
+    },
+    {
+     "id": "j3-07",
+     "t": "15:15",
+     "end": "17:15",
+     "kind": "cafe",
+     "title": "Afternoon wander & coffee",
+     "ja": "午後の散歩とコーヒー",
+     "area": "Shibuya area",
+     "lat": 35.6443,
+     "lng": 139.6992,
+     "about": "A slower couple of hours before sunset. Default: canal-side cafés and boutiques of Naka-Meguro (2 stops on the Tōkyū Tōyoko Line).",
+     "cool": "Naka-Meguro's Meguro River is lined with cherry trees — in May it's a green tunnel with cafés underneath.",
+     "price": "≈¥800–1,500 pp",
+     "hours": "Shops ≈11:00–20:00",
+     "need": "2 h",
+     "tips": [
+      "Or simply go back to the hotel for a nap — Shibuya Sky is better rested."
+     ],
+     "options": [
+      {
+       "id": "j3-07-a",
+       "title": "Shimokitazawa — vintage & coffee",
+       "ja": "下北沢",
+       "lat": 35.66153,
+       "lng": 139.66736,
+       "about": "Bohemian neighbourhood of vintage shops, record stores and tiny cafés; the new Reload/Bonus Track strips are lovely.",
+       "cool": "Tokyo's most relaxed creative district.",
+       "price": "Free to browse",
+       "hours": "Shops ≈12:00–20:00",
+       "url": "https://www.city.setagaya.lg.jp/"
+      }
+     ]
+    },
+    {
+     "id": "j3-08",
+     "t": "17:40",
+     "end": "19:00",
+     "kind": "sight",
+     "title": "Shibuya Sky at sunset",
+     "ja": "渋谷スカイ",
+     "area": "Shibuya",
+     "lat": 35.65837,
+     "lng": 139.70222,
+     "about": "Open-air rooftop 229 m above Shibuya Scramble Square with a glass edge, hammocks and 360° views over the crossing, Tokyo Tower, Skytree and (with luck) Mt Fuji.",
+     "cool": "Lying in the sky-hammocks as the city lights switch on below — the photo of the trip.",
+     "price": "¥3,400 pp online for entry from 15:00 (¥2,700 before 15:00); counter price higher",
+     "hours": "10:00–22:30 (last entry 21:20)",
+     "need": "1–1.5 h",
+     "booking": "Timed tickets go on sale online at 00:00 JST, 14 days ahead → for 2 May: 18 Apr 00:00 JST (= 17 Apr 17:00 Munich time). Sunset slots sell out fast, especially in Golden Week. Book the ≈17:40 slot.",
+     "tips": [
+      "Bags, tripods and hats must go in lockers before the rooftop (wind).",
+      "Sunset ≈18:25 — arrive 40 min before to see daylight, golden hour and night.",
+      "Rules and prices may change by 2027 — check before going."
+     ],
+     "url": "https://www.shibuya-scramble-square.com/sky/",
+     "warn": "If it rains or is very windy the rooftop may close (indoor deck stays open)."
+    },
+    {
+     "id": "j3-09",
+     "t": "19:15",
+     "end": "20:45",
+     "kind": "food",
+     "title": "Dinner in Shibuya's alleys",
+     "ja": "渋谷の横丁で夕食",
+     "area": "Shibuya",
+     "lat": 35.6609,
+     "lng": 139.70181,
+     "about": "Shibuya Yokochō: a 100 m indoor 'alley' of regional izakaya under Miyashita Park — from Hokkaidō seafood to Okinawan dishes — loud and fun.",
+     "cool": "Pick a region, sit at a counter, share small plates.",
+     "price": "≈¥3,000–5,000 pp",
+     "hours": "Many stalls open late (check)",
+     "need": "1.5 h",
+     "url": "https://www.miyashita-park.tokyo/",
+     "options": [
+      {
+       "id": "j3-09-a",
+       "title": "Nonbei Yokochō",
+       "ja": "のんべい横丁",
+       "lat": 35.65999,
+       "lng": 139.70154,
+       "about": "A lantern-lit lane of ~40 tiny bars and eateries by the JR tracks, survivors of post-war Shibuya.",
+       "cool": "Six-seat bars where you're instantly a regular.",
+       "price": "≈¥2,500–4,000 + cover",
+       "hours": "≈18:00–late",
+       "url": "https://www.nonbei.tokyo/"
+      }
+     ]
+    },
+    {
+     "id": "j3-10",
+     "t": "21:00",
+     "kind": "stay",
+     "title": "Pack for Osaka",
+     "ja": "大阪への荷造り",
+     "area": "Hotel",
+     "lat": 35.67124,
+     "lng": 139.76503,
+     "about": "Tomorrow is a Golden Week Shinkansen day: pack tonight, keep tickets in the smartEX app.",
+     "cool": "—",
+     "need": "30 min",
+     "tips": [
+      "Suitcases with height+width+depth ≤160 cm can go on the overhead rack — no special seat needed.",
+      "Optional: hotel desks can send a suitcase ahead by takkyūbin (≈¥2,500–3,500, usually next-day; Golden Week may add a day)."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j4",
+   "date": "2027-05-03",
+   "city": "Osaka",
+   "title": "Bullet train to Osaka's neon",
+   "ja": "新幹線で大阪へ",
+   "kanji": "速",
+   "kanjiMeaning": "speed",
+   "holiday": "Constitution Day (憲法記念日) · Golden Week",
+   "stay": "stay-osaka",
+   "weather": "Osaka ≈15–23 °C, mostly sunny; Mt Fuji visible on ~1 in 3 May mornings",
+   "summary": "Ride the Nozomi past Mt Fuji (seat E!), settle into Kitahama by the river, stroll Nakanoshima's rose garden and dive into Dōtonbori's glowing canal at night.",
+   "items": [
+    {
+     "id": "j4-01",
+     "t": "08:30",
+     "kind": "transit",
+     "title": "Check out & walk to Tokyo Station",
+     "ja": "チェックアウト・東京駅へ",
+     "area": "Ginza → Tokyo Station",
+     "lat": 35.68111,
+     "lng": 139.76667,
+     "about": "Tokyo Station is a 10–15 min walk or 1 stop on the Marunouchi Line from Ginza; follow signs to the Tōkaidō Shinkansen gates (Yaesu side).",
+     "cool": "—",
+     "need": "≈20 min",
+     "tips": [
+      "Allow extra time: on Constitution Day (Golden Week peak) the station is packed with families."
+     ],
+     "transit": {
+      "mode": "walk",
+      "line": "On foot / Marunouchi Line",
+      "from": "Ginza",
+      "to": "Tokyo Station (Tōkaidō Shinkansen)",
+      "duration": "≈15 min",
+      "cost": "Free / ¥180"
+     }
+    },
+    {
+     "id": "j4-02",
+     "t": "08:50",
+     "kind": "food",
+     "title": "Pick an ekiben for the train",
+     "ja": "駅弁を選ぶ",
+     "area": "Tokyo Station",
+     "lat": 35.68134,
+     "lng": 139.76684,
+     "about": "Ekibenya Matsuri inside the gates sells ≈150–200 kinds of regional train bento from all over Japan.",
+     "cool": "Choosing lunch from Hokkaidō crab to Kobe beef — eating it at 285 km/h.",
+     "price": "≈¥1,200–2,500 per bento",
+     "hours": "≈05:30–22:00",
+     "need": "15 min",
+     "tips": [
+      "Eating on the Shinkansen is completely normal (unlike on local trains).",
+      "Grab hot tea in a PET bottle and a sweet for Fuji-time."
+     ]
+    },
+    {
+     "id": "j4-03",
+     "t": "09:30",
+     "end": "12:00",
+     "kind": "transit",
+     "title": "Nozomi Shinkansen Tokyo → Shin-Osaka",
+     "ja": "のぞみ 東京 → 新大阪",
+     "area": "Tōkaidō Shinkansen",
+     "lat": 34.73348,
+     "lng": 135.50011,
+     "about": "Reserved seats on any Nozomi leaving around 09:00–10:00 (several per hour). Fastest trains take ≈2 h 21–30 min.",
+     "cool": "Mt Fuji appears on the right ≈40–45 min after Tokyo, around Shin-Fuji — sit in seat E (window, 2-seat side).",
+     "price": "≈¥14,520 pp reserved (smartEX, regular season) + up to ¥400 Golden Week peak surcharge",
+     "need": "≈2 h 30 min",
+     "booking": "Book on smartEX: requests open up to 1 year ahead (seats confirmed from 08:00 one month before travel, i.e. 3 Apr 2027). In 2026 JR Central ran all Nozomi as all-reserved over Golden Week — no unreserved cars. Book E seats as soon as you can.",
+     "tips": [
+      "Seat E = Fuji side in both directions on the Tōkaidō line.",
+      "Bags >160 cm (H+W+D) need an 'oversized baggage area' seat (no extra fee, but ¥1,000 charge if you board without it).",
+      "Board only at your car number marked on the platform; trains stop for about a minute."
+     ],
+     "url": "https://smart-ex.jp/en/",
+     "fixed": true,
+     "transit": {
+      "mode": "shinkansen",
+      "line": "Tōkaidō Shinkansen Nozomi",
+      "from": "Tokyo",
+      "to": "Shin-Osaka",
+      "duration": "≈2 h 30 min",
+      "cost": "≈¥14,520–14,920 pp",
+      "note": "Golden Week: reserve seat E (Fuji side). Book through smartEX, ride with the QR/IC-linked ticket."
+     }
+    },
+    {
+     "id": "j4-04",
+     "t": "12:10",
+     "kind": "transit",
+     "title": "Shin-Osaka → Yodoyabashi → hotel",
+     "ja": "新大阪 → 淀屋橋 → ホテル",
+     "area": "Osaka",
+     "lat": 34.69235,
+     "lng": 135.50099,
+     "about": "The red Midōsuji Line runs straight from Shin-Osaka to Yodoyabashi; the hotel is ≈8 min walk east (or 1 min from Kitahama station on the Sakaisuji/Keihan lines).",
+     "cool": "—",
+     "need": "≈25 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Osaka Metro Midōsuji Line",
+      "from": "Shin-Osaka",
+      "to": "Yodoyabashi",
+      "duration": "≈10 min",
+      "cost": "≈¥240–290 pp",
+      "note": "Taxi from Shin-Osaka ≈15–20 min, ≈¥2,500–3,000."
+     }
+    },
+    {
+     "id": "j4-05",
+     "t": "12:40",
+     "kind": "stay",
+     "title": "Drop bags at Hotel Forza Osaka Kitahama",
+     "ja": "ホテルフォルツァ大阪北浜",
+     "area": "Kitahama",
+     "lat": 34.69024,
+     "lng": 135.50617,
+     "about": "Check-in from 14:00 — leave the luggage at the front desk.",
+     "cool": "Kitahama is Osaka's old merchant quarter: stone banks, riverside terraces, quiet at night.",
+     "need": "10 min",
+     "fixed": true
+    },
+    {
+     "id": "j4-06",
+     "t": "13:00",
+     "end": "14:00",
+     "kind": "cafe",
+     "title": "Lunch by the river at Kitahama Retro",
+     "ja": "北浜レトロでランチ",
+     "area": "Kitahama",
+     "lat": 34.69172,
+     "lng": 135.50749,
+     "about": "A British-style tea room in a tiny 1912 brick building — a registered cultural property — facing the Tosabori River.",
+     "cool": "Scones and sandwiches on fine china in a century-old merchant's office.",
+     "price": "≈¥1,500–3,000 pp",
+     "hours": "Weekdays 11:00–19:00; weekends & holidays 10:30–19:00",
+     "need": "1 h",
+     "tips": [
+      "Weekend/holiday queues — put your name down and walk the riverbank."
+     ],
+     "url": "https://www.kitahama-retro.com/",
+     "options": [
+      {
+       "id": "j4-06-a",
+       "title": "MOTO COFFEE — riverside terrace",
+       "ja": "モトコーヒー",
+       "lat": 34.69207,
+       "lng": 135.50648,
+       "about": "Café with a tiny terrace right over the water, looking at Nakanoshima's Central Public Hall.",
+       "cool": "The best river view in Kitahama with a latte.",
+       "price": "≈¥800–1,500",
+       "hours": "≈12:00–19:00 (check)",
+       "url": "https://shelf-keybridge.com/"
+      }
+     ]
+    },
+    {
+     "id": "j4-07",
+     "t": "14:00",
+     "end": "15:15",
+     "kind": "nature",
+     "title": "Nakanoshima stroll & rose garden",
+     "ja": "中之島公園・バラ園散歩",
+     "area": "Nakanoshima",
+     "lat": 34.69353,
+     "lng": 135.504,
+     "about": "A river island of neo-Renaissance landmarks: the red-brick Central Public Hall (1918), the domed Nakanoshima Library and the riverside rose garden at its eastern tip.",
+     "cool": "The rose garden (≈310 varieties) starts blooming in early-mid May — early roses against the river and old bridges.",
+     "price": "Free",
+     "hours": "Park always open",
+     "need": "1–1.5 h",
+     "tips": [
+      "Peak bloom is usually mid-May; early May you'll catch the first flush."
+     ],
+     "url": "https://osaka-chuokokaido.com/en"
+    },
+    {
+     "id": "j4-08",
+     "t": "15:15",
+     "kind": "stay",
+     "title": "Check in & rest",
+     "ja": "チェックイン・休憩",
+     "area": "Kitahama",
+     "lat": 34.69024,
+     "lng": 135.50617,
+     "about": "Unpack for four nights.",
+     "cool": "—",
+     "need": "1.5 h",
+     "fixed": true
+    },
+    {
+     "id": "j4-09",
+     "t": "17:00",
+     "kind": "transit",
+     "title": "Kitahama → Nippombashi",
+     "ja": "北浜 → 日本橋",
+     "area": "Osaka",
+     "lat": 34.66708,
+     "lng": 135.50641,
+     "about": "Sakaisuji Line, two stops south; Dōtonbori is 5 min walk.",
+     "cool": "—",
+     "need": "≈15 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Osaka Metro Sakaisuji Line",
+      "from": "Kitahama",
+      "to": "Nippombashi",
+      "duration": "≈4 min",
+      "cost": "≈¥190–240 pp"
+     }
+    },
+    {
+     "id": "j4-10",
+     "t": "17:15",
+     "end": "18:30",
+     "kind": "sight",
+     "title": "Dōtonbori, the Glico runner & Hōzen-ji",
+     "ja": "道頓堀・グリコサイン・法善寺",
+     "area": "Namba",
+     "lat": 34.66881,
+     "lng": 135.50129,
+     "about": "Osaka's neon canal: giant mechanical crabs and pufferfish, the 1935-born Glico running man on Ebisu Bridge, and in a quiet stone alley the moss-covered Mizukake Fudō statue at Hōzen-ji.",
+     "cool": "Splash water on the moss-furred Fudō and make a wish, then walk the canal as the neon comes on.",
+     "price": "Free",
+     "hours": "Always; Hōzen-ji always open",
+     "need": "1–1.5 h",
+     "tips": [
+      "The Ebisu Bridge view of the Glico sign is best right after sunset (≈18:45).",
+      "Tombori River Cruise (≈20 min) runs along the canal in the evening — check current price/times."
+     ],
+     "url": "https://osaka-info.jp/en/spot/dotonbori/",
+     "warn": "Golden Week evening = very crowded on Ebisu Bridge; mind bags."
+    },
+    {
+     "id": "j4-11",
+     "t": "18:45",
+     "end": "20:00",
+     "kind": "food",
+     "title": "Okonomiyaki at Mizuno",
+     "ja": "美津の",
+     "area": "Dōtonbori",
+     "lat": 34.66837,
+     "lng": 135.50322,
+     "about": "Family-run since 1945 and a Michelin Bib Gourmand: fluffy yam-based okonomiyaki cooked on the griddle in front of you.",
+     "cool": "The 'Yamaimo-yaki' — made with grated yam instead of flour — is melt-in-your-mouth.",
+     "price": "≈¥1,500–2,500 pp",
+     "hours": "11:00–22:00 (last order 21:00); no weekly closing day since 2026",
+     "need": "1 h (+ queue)",
+     "tips": [
+      "The queue is shortest at opening and after ~20:30.",
+      "Takoyaki snacks while you wait: Wanaka in Sennichimae or Kukuru by the canal."
+     ],
+     "url": "https://www.mizuno-osaka.com/",
+     "options": [
+      {
+       "id": "j4-11-a",
+       "title": "Takoyaki crawl: Wanaka & Kukuru",
+       "ja": "たこ焼き食べ比べ（わなか・くくる）",
+       "lat": 34.66521,
+       "lng": 135.5034,
+       "about": "Compare crispy-shelled Wanaka with Kukuru's big-octopus balls; eat standing at the shop.",
+       "cool": "Osaka's soul food, ≈¥600–900 per plate.",
+       "price": "≈¥600–900 per box",
+       "hours": "≈10:30–21:30 (check)",
+       "url": "https://takoyaki-wanaka.com/"
+      },
+      {
+       "id": "j4-11-b",
+       "title": "Hōzenji Yokochō izakaya",
+       "ja": "法善寺横丁",
+       "lat": 34.66786,
+       "lng": 135.50264,
+       "about": "A stone-paved lantern alley of ~60 small kappō, kushikatsu and izakaya behind Hōzen-ji.",
+       "cool": "Old-Osaka atmosphere one minute from the neon.",
+       "price": "≈¥3,000–6,000",
+       "hours": "≈17:00–23:00",
+       "url": "https://osaka-info.jp/spot/gastronomy-hozenjiyokocho/"
+      }
+     ]
+    },
+    {
+     "id": "j4-12",
+     "t": "20:15",
+     "end": "21:15",
+     "kind": "night",
+     "title": "Night walk along the canal",
+     "ja": "道頓堀川の夜散歩",
+     "area": "Dōtonbori",
+     "lat": 34.66881,
+     "lng": 135.50129,
+     "about": "Walk the Tombori riverside promenade under the lights, maybe drift into Ura-Namba's backstreets for a highball.",
+     "cool": "Osaka is louder and friendlier than Tokyo — 'kuidaore' means 'eat till you drop'.",
+     "need": "1 h",
+     "tips": [
+      "Back to Kitahama: Sakaisuji Line from Nippombashi (≈4 min) or taxi ≈¥1,500."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j5",
+   "date": "2027-05-04",
+   "city": "Osaka",
+   "title": "Castle, markets & a floating garden",
+   "ja": "大阪城と食い倒れ",
+   "kanji": "城",
+   "kanjiMeaning": "castle",
+   "holiday": "Greenery Day (みどりの日) · Golden Week",
+   "stay": "stay-osaka",
+   "weather": "≈15–23 °C, mostly sunny",
+   "summary": "Beat the Golden Week crowds to Osaka Castle, graze Kuromon market, browse kitchen-street Dōguyasuji, eat kushikatsu in retro Shinsekai and catch sunset from the Umeda Sky Building.",
+   "items": [
+    {
+     "id": "j5-01",
+     "t": "08:00",
+     "kind": "transit",
+     "title": "Kitahama → Osaka Castle Park",
+     "ja": "北浜 → 大阪城公園",
+     "area": "Osaka",
+     "lat": 34.68737,
+     "lng": 135.52585,
+     "about": "Keihan one stop to Temmabashi, then a 20-min walk through the park via the Ōtemon gate. Or taxi ≈10 min (≈¥1,300).",
+     "cool": "Approaching over the moats and huge stone walls is half the magic.",
+     "need": "≈30 min",
+     "transit": {
+      "mode": "train",
+      "line": "Keihan Main Line",
+      "from": "Kitahama",
+      "to": "Temmabashi",
+      "duration": "≈2 min",
+      "cost": "≈¥170 pp",
+      "note": "Then walk ≈20 min via Ōtemon gate"
+     }
+    },
+    {
+     "id": "j5-02",
+     "t": "08:30",
+     "end": "10:45",
+     "kind": "sight",
+     "title": "Osaka Castle",
+     "ja": "大阪城天守閣",
+     "area": "Osaka Castle Park",
+     "lat": 34.68737,
+     "lng": 135.52585,
+     "about": "Hideyoshi's 1583 castle, rebuilt in 1931 in concrete; inside is a museum on the unification of Japan, and an open-air deck on the 8th floor.",
+     "cool": "The giant 'Takoishi' octopus stone in the Sakuramon gate (≈130 tonnes) and gold tigers glinting on the roofs.",
+     "price": "Main tower ¥1,200; Nishinomaru Garden extra (check)",
+     "hours": "Main tower 09:00–18:00 (last entry 17:30)",
+     "closed": "28 Dec–1 Jan",
+     "need": "2 h",
+     "tips": [
+      "Be at the ticket booth by 08:45 — Greenery Day queues build fast.",
+      "Buy tickets online in advance via the official site link to skip the ticket queue (entry queue remains).",
+      "The 8th-floor deck is small; the views from the stone walls outside are as good.",
+      "Children's Day koinobori carp streamers often fly in Osaka parks this week."
+     ],
+     "url": "https://www.osakacastle.net/",
+     "warn": "Golden Week: expect 30–60+ min entry queues after 10:00."
+    },
+    {
+     "id": "j5-03",
+     "t": "11:00",
+     "kind": "transit",
+     "title": "Osaka Castle → Nippombashi",
+     "ja": "大阪城 → 日本橋",
+     "area": "Osaka",
+     "lat": 34.66708,
+     "lng": 135.50641,
+     "about": "Tanimachi 4-chōme → Sakaisuji-Hommachi (Chūō Line) → Nippombashi (Sakaisuji Line), or taxi ≈15 min.",
+     "cool": "—",
+     "need": "≈20 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Chūō Line + Sakaisuji Line",
+      "from": "Tanimachi 4-chōme",
+      "to": "Nippombashi",
+      "duration": "≈15 min",
+      "cost": "≈¥240 pp"
+     }
+    },
+    {
+     "id": "j5-04",
+     "t": "11:30",
+     "end": "12:45",
+     "kind": "food",
+     "title": "Lunch-grazing at Kuromon Market",
+     "ja": "黒門市場で食べ歩き",
+     "area": "Nippombashi",
+     "lat": 34.66528,
+     "lng": 135.50694,
+     "about": "'Osaka's kitchen' since the Edo period: 600 m of covered stalls with grilled scallops, tuna sashimi, Kobe beef skewers, fugu, fruit.",
+     "cool": "Sitting at a stall counter with a grilled scallop dripping butter-soy.",
+     "price": "≈¥2,500–5,000 pp (tourist prices)",
+     "hours": "≈09:00–18:00 (varies by shop)",
+     "need": "1–1.5 h",
+     "tips": [
+      "Prices are high for wagyu skewers — check before ordering.",
+      "Eat in the shop's seating or the market's rest areas, not while walking."
+     ],
+     "url": "https://kuromon.com/"
+    },
+    {
+     "id": "j5-05",
+     "t": "12:50",
+     "end": "13:40",
+     "kind": "shop",
+     "title": "Sennichimae Dōguyasuji kitchen street",
+     "ja": "千日前道具屋筋商店街",
+     "area": "Namba",
+     "lat": 34.66398,
+     "lng": 135.50349,
+     "about": "A covered arcade of professional kitchen shops: knives, copper takoyaki pans, noren curtains, plastic food samples, lacquer.",
+     "cool": "Hyper-realistic plastic sushi and ramen fridge magnets — the best souvenir nobody expects.",
+     "price": "Free to browse",
+     "hours": "≈10:00–18:00",
+     "need": "45 min",
+     "tips": [
+      "Many knife shops engrave your name in kanji for free.",
+      "Tax-free (now a refund at the airport) from ¥5,000 per shop per day — keep receipts and goods."
+     ],
+     "url": "https://www.doguyasuji.or.jp/"
+    },
+    {
+     "id": "j5-06",
+     "t": "13:45",
+     "kind": "transit",
+     "title": "Nippombashi → Ebisuchō (Shinsekai)",
+     "ja": "日本橋 → 恵美須町",
+     "area": "Osaka",
+     "lat": 34.65222,
+     "lng": 135.50611,
+     "about": "One stop south on the Sakaisuji Line, or a 20-min walk through Den Den Town's anime/electronics shops.",
+     "cool": "—",
+     "need": "≈10 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Osaka Metro Sakaisuji Line",
+      "from": "Nippombashi",
+      "to": "Ebisuchō",
+      "duration": "≈2 min",
+      "cost": "≈¥190 pp"
+     }
+    },
+    {
+     "id": "j5-07",
+     "t": "14:00",
+     "end": "15:15",
+     "kind": "sight",
+     "title": "Shinsekai & Tsūtenkaku Tower",
+     "ja": "新世界・通天閣",
+     "area": "Shinsekai",
+     "lat": 34.65254,
+     "lng": 135.50631,
+     "about": "A 1912 'New World' district modelled on Paris and Coney Island, now a gloriously kitsch strip of giant fugu lanterns, kushikatsu shops and retro arcades around Tsūtenkaku Tower.",
+     "cool": "Rub the soles of Billiken, the god of 'things as they ought to be', on the observation deck for luck.",
+     "price": "Tsūtenkaku observatory ¥1,500 (Tower Slider +¥1,100)",
+     "hours": "09:00–21:45",
+     "need": "1–1.5 h",
+     "tips": [
+      "The Tower Slider is a 60 m tube slide down the outside of the tower — 10 seconds of joy."
+     ],
+     "url": "https://www.tsutenkaku.co.jp/"
+    },
+    {
+     "id": "j5-08",
+     "t": "15:15",
+     "end": "16:00",
+     "kind": "food",
+     "title": "Kushikatsu at Daruma (snack)",
+     "ja": "串かつだるま 新世界総本店",
+     "area": "Shinsekai",
+     "lat": 34.65162,
+     "lng": 135.50624,
+     "about": "Founded 1929 — the shop that made Shinsekai famous for deep-fried skewers dipped in a communal sauce pot.",
+     "cool": "The golden rule on the angry chef statue: 'No double-dipping!'",
+     "price": "≈¥1,500–2,500 pp",
+     "hours": "≈11:00–22:30 (weekends from 10:30)",
+     "need": "45 min",
+     "tips": [
+      "Use the free raw cabbage to scoop extra sauce — that's allowed."
+     ],
+     "url": "https://www.kushikatu-daruma.com/location/shinsekai"
+    },
+    {
+     "id": "j5-09",
+     "t": "16:15",
+     "end": "17:45",
+     "kind": "stay",
+     "title": "Back to the hotel to rest",
+     "ja": "ホテルで休憩",
+     "area": "Kitahama",
+     "lat": 34.69024,
+     "lng": 135.50617,
+     "about": "Sakaisuji Line from Ebisuchō to Kitahama runs direct.",
+     "cool": "—",
+     "need": "1.5 h",
+     "transit": {
+      "mode": "metro",
+      "line": "Osaka Metro Sakaisuji Line",
+      "from": "Ebisuchō",
+      "to": "Kitahama",
+      "duration": "≈8 min",
+      "cost": "≈¥240 pp"
+     }
+    },
+    {
+     "id": "j5-10",
+     "t": "18:00",
+     "end": "19:30",
+     "kind": "sight",
+     "title": "Sunset at the Umeda Sky Building's Floating Garden",
+     "ja": "梅田スカイビル 空中庭園展望台",
+     "area": "Umeda",
+     "lat": 34.7053,
+     "lng": 135.49014,
+     "about": "Two towers joined at the top by a ring-shaped open-air deck 173 m up; ride the glass escalator across the void to get there.",
+     "cool": "The open-air 'Lumi-Sky Walk' with glowing floor at night, and sunset over the Yodo River (≈18:50).",
+     "price": "¥2,000 (≈¥1,800 with advance e-ticket)",
+     "hours": "09:30–22:30 (last entry 22:00)",
+     "need": "1–1.5 h",
+     "tips": [
+      "From Kitahama: Midōsuji Line Yodoyabashi → Umeda, then 10 min walk through the underpass.",
+      "Arrive by 18:15 to see daylight → dusk → night."
+     ],
+     "url": "https://www.skybldg.co.jp/en/"
+    },
+    {
+     "id": "j5-11",
+     "t": "19:30",
+     "end": "21:00",
+     "kind": "food",
+     "title": "Dinner in Takimi Kōji Shōwa alley",
+     "ja": "滝見小路で夕食",
+     "area": "Umeda Sky Building B1",
+     "lat": 34.70455,
+     "lng": 135.49064,
+     "about": "The basement of the Sky Building recreates a 1920s–60s Shōwa-era street with old signs and post boxes, lined with okonomiyaki, kushikatsu and izakaya.",
+     "cool": "Retro lamps, enamel signs, Showa jazz — dinner in a movie set right under the observatory.",
+     "price": "≈¥2,000–4,000 pp",
+     "hours": "≈11:00–22:00 (shops vary)",
+     "need": "1–1.5 h",
+     "url": "https://www.skybldg.co.jp/en/",
+     "options": [
+      {
+       "id": "j5-11-a",
+       "title": "Fukushima izakaya district",
+       "ja": "福島の居酒屋街",
+       "lat": 34.69717,
+       "lng": 135.48664,
+       "about": "One stop west of Osaka Station: a dense, local izakaya neighbourhood under the JR tracks — yakitori, oden, natural wine.",
+       "cool": "Where Osaka's office workers actually drink.",
+       "price": "≈¥3,000–5,000",
+       "hours": "≈17:00–24:00",
+       "url": "https://osaka-info.jp/en/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j6",
+   "date": "2027-05-05",
+   "city": "Osaka",
+   "title": "White Heron Castle & Kobe nights",
+   "ja": "姫路城と神戸の夜",
+   "kanji": "鷺",
+   "kanjiMeaning": "white heron",
+   "holiday": "Children's Day (こどもの日) · koinobori everywhere",
+   "stay": "stay-osaka",
+   "weather": "≈15–23 °C, mostly sunny; harbour breeze in Kobe",
+   "summary": "Children's Day: carp streamers everywhere. Japan's most beautiful original castle in the morning, then cosmopolitan Kobe — hillside merchant houses, Chinatown, the harbour at sunset and a Kobe beef dinner.",
+   "items": [
+    {
+     "id": "j6-01",
+     "t": "07:30",
+     "kind": "transit",
+     "title": "Osaka → Himeji",
+     "ja": "大阪 → 姫路",
+     "area": "Osaka → Himeji",
+     "lat": 34.82675,
+     "lng": 134.69092,
+     "about": "JR Special Rapid from Osaka Station is cheap and frequent; the Shinkansen from Shin-Osaka is twice as fast.",
+     "cool": "Watch for koinobori (carp streamers) flying over gardens along the line.",
+     "need": "≈1 h 15 min door to door",
+     "tips": [
+      "From Kitahama: Midōsuji Line Yodoyabashi → Umeda (2 stops), walk to JR Osaka."
+     ],
+     "transit": {
+      "mode": "train",
+      "line": "JR Kobe Line Special Rapid (新快速)",
+      "from": "Osaka",
+      "to": "Himeji",
+      "duration": "≈62 min",
+      "cost": "≈¥1,520 pp",
+      "note": "Shinkansen Shin-Osaka → Himeji ≈30 min, ≈¥3,000–3,500 (unreserved/Kodama-Hikari)."
+     }
+    },
+    {
+     "id": "j6-02",
+     "t": "09:00",
+     "end": "11:15",
+     "kind": "sight",
+     "title": "Himeji Castle",
+     "ja": "姫路城",
+     "area": "Himeji",
+     "lat": 34.83938,
+     "lng": 134.6941,
+     "about": "Japan's finest original castle (1609) and a UNESCO site — the brilliant white 'White Heron' with a six-storey wooden keep you climb in socks.",
+     "cool": "Climbing the steep original wooden stairs inside a 400-year-old keep, and the maze-like gates designed to confuse attackers.",
+     "price": "¥2,500 (non-residents of Himeji, since 1 Mar 2026); combo with Kōko-en ¥2,600",
+     "hours": "09:00–17:00 (last entry 16:00); may be extended in Golden Week",
+     "closed": "29–30 Dec",
+     "need": "2–2.5 h",
+     "booking": "No timed booking. On Golden Week holidays the keep can be capped with numbered tickets — be at the gate at 08:45.",
+     "tips": [
+      "Under-18s free; buy the ¥2,600 combo if you'll visit Kōko-en.",
+      "Shoes off inside the keep — wear easy shoes and socks without holes.",
+      "The 1 km walk from the station along Ōtemae-dōri gives the classic straight-on view."
+     ],
+     "url": "https://www.city.himeji.lg.jp/castle/",
+     "warn": "Children's Day is one of the busiest days of the year — waiting times for the keep can exceed 1 h after 10:00.",
+     "options": [
+      {
+       "id": "j6-02-a",
+       "title": "Swap the day: Universal Studios Japan",
+       "ja": "ユニバーサル・スタジオ・ジャパン",
+       "lat": 34.66472,
+       "lng": 135.43306,
+       "about": "Super Nintendo World (Mario Kart, Donkey Kong), Harry Potter's Hogsmeade, Jurassic Park — 15 min from Osaka Station.",
+       "cool": "Punching question blocks with power-up bands in Super Nintendo World.",
+       "price": "1-day studio pass from ≈¥8,600 (dynamic pricing); Express Pass extra",
+       "hours": "≈08:30/09:00–20:00/21:00 (varies by date)",
+       "url": "https://www.usj.co.jp/web/en/us",
+       "tips": [
+        "Golden Week is peak season: buy dated tickets + an Express Pass (includes Nintendo World entry) weeks ahead.",
+        "Without Express Pass, get the free Area Timed Entry ticket in the app right after entering."
+       ]
+      },
+      {
+       "id": "j6-02-b",
+       "title": "Swap the day: slow Osaka — Sumiyoshi Taisha & Nakazakichō",
+       "ja": "住吉大社・中崎町",
+       "lat": 34.61239,
+       "lng": 135.49378,
+       "about": "One of Japan's oldest shrines with its arched red Sorihashi bridge, then the retro café lanes of Nakazakichō.",
+       "cool": "A calm local day in the middle of Golden Week.",
+       "price": "Free (shrine)",
+       "hours": "Shrine ≈06:00–17:00 (Apr–Sep)",
+       "url": "https://www.sumiyoshitaisha.net/"
+      }
+     ]
+    },
+    {
+     "id": "j6-03",
+     "t": "11:20",
+     "end": "12:20",
+     "kind": "nature",
+     "title": "Kōko-en Garden",
+     "ja": "好古園",
+     "area": "Himeji",
+     "lat": 34.83814,
+     "lng": 134.68964,
+     "about": "Nine connected Edo-style gardens built in 1992 on the site of samurai residences west of the castle — waterfalls, koi ponds, bamboo and a tea house.",
+     "cool": "The castle keep peeking over the garden walls, and koi the size of your forearm.",
+     "price": "¥400 (or the ¥2,600 combo)",
+     "hours": "09:00–17:00 (last entry 16:30)",
+     "need": "1 h",
+     "tips": [
+      "Matcha with a sweet in the Sōjuan teahouse (small fee) is a lovely pause."
+     ],
+     "url": "https://www.himeji-machishin.jp/ryokka/kokoen/en/index.php"
+    },
+    {
+     "id": "j6-04",
+     "t": "12:30",
+     "end": "13:30",
+     "kind": "food",
+     "title": "Lunch on Miyuki-dōri",
+     "ja": "みゆき通りでランチ",
+     "area": "Himeji",
+     "lat": 34.83115,
+     "lng": 134.69232,
+     "about": "The covered shopping street between the station and the castle has plenty of lunch spots: try Himeji oden, eaten with grated-ginger soy sauce, or anago (conger eel) from the nearby Seto Inland Sea.",
+     "cool": "'Himeji oden' — the ginger-soy dip is the local twist.",
+     "price": "≈¥1,200–2,500 pp",
+     "hours": "Most restaurants ≈11:00–14:30",
+     "need": "1 h",
+     "url": "https://www.himeji-kanko.jp/",
+     "options": [
+      {
+       "id": "j6-04-a",
+       "title": "Kassui-ken — lunch inside Kōko-en",
+       "ja": "活水軒",
+       "lat": 34.83814,
+       "lng": 134.68964,
+       "about": "The garden's own restaurant, with seasonal Japanese sets served beside the pond.",
+       "cool": "Lunch with a garden view, steps from the castle.",
+       "price": "≈¥1,500–3,000",
+       "hours": "Lunch hours (check)",
+       "url": "https://www.himeji-machishin.jp/ryokka/kokoen/en/index.php"
+      }
+     ]
+    },
+    {
+     "id": "j6-05",
+     "t": "13:45",
+     "kind": "transit",
+     "title": "Himeji → Kobe Sannomiya",
+     "ja": "姫路 → 三ノ宮",
+     "area": "Himeji → Kobe",
+     "lat": 34.69484,
+     "lng": 135.19494,
+     "about": "Same JR Special Rapid back towards Osaka; sit on the right (south) side for glimpses of the sea and the Akashi Kaikyō bridge.",
+     "cool": "The world's former longest suspension bridge flashes past at Maiko.",
+     "need": "≈40 min",
+     "transit": {
+      "mode": "train",
+      "line": "JR Kobe Line Special Rapid",
+      "from": "Himeji",
+      "to": "Sannomiya",
+      "duration": "≈40 min",
+      "cost": "≈¥1,000 pp (check)"
+     }
+    },
+    {
+     "id": "j6-06",
+     "t": "14:45",
+     "end": "16:15",
+     "kind": "sight",
+     "title": "Kitano-chō: the old foreign merchants' houses",
+     "ja": "北野異人館街",
+     "area": "Kitano, Kobe",
+     "lat": 34.70141,
+     "lng": 135.18949,
+     "about": "After Kobe opened to foreign trade in 1868, Western merchants built clapboard and brick villas on the hillside; a number of them are open as small museums.",
+     "cool": "The 1909 'Weathercock House' (Kazamidori-no-Yakata) with its rooster vane, and a steep lane of cafés with harbour views.",
+     "price": "Free to walk; houses ≈¥500–1,000 each (combo tickets exist)",
+     "hours": "Houses ≈09:00/10:00–17:00/18:00",
+     "need": "1.5 h",
+     "tips": [
+      "It's uphill — 15 min walk from Sannomiya. Pick one or two houses, not all."
+     ],
+     "url": "https://www.kobeijinkan.com/en/"
+    },
+    {
+     "id": "j6-07",
+     "t": "16:30",
+     "end": "17:15",
+     "kind": "sight",
+     "title": "Nankinmachi (Kobe Chinatown)",
+     "ja": "南京町",
+     "area": "Motomachi, Kobe",
+     "lat": 34.68782,
+     "lng": 135.18748,
+     "about": "A compact, colourful Chinatown with steaming bao, Peking-duck wraps and a pavilion square.",
+     "cool": "Street-food snacks between meals — the perfect pre-dinner nibble.",
+     "price": "Snacks ≈¥300–800",
+     "hours": "Shops ≈10:00–19:00",
+     "need": "45 min",
+     "tips": [
+      "Roushouki, the famous pork-bun shop, is normally closed on Wednesdays (today) — other stalls are open."
+     ],
+     "url": "https://www.nankinmachi.or.jp/"
+    },
+    {
+     "id": "j6-08",
+     "t": "17:30",
+     "end": "18:45",
+     "kind": "sight",
+     "title": "Meriken Park, Port Tower & harbour sunset",
+     "ja": "メリケンパーク・神戸ポートタワー",
+     "area": "Kobe harbour",
+     "lat": 34.68263,
+     "lng": 135.18672,
+     "about": "The red lattice Port Tower (1963, reopened in 2024 with a rooftop deck) next to the white Maritime Museum and the 'BE KOBE' sign.",
+     "cool": "Sunset (≈18:50) from the tower's open-air rooftop deck over the harbour and Rokkō mountains.",
+     "price": "Port Tower deck + rooftop ¥1,200",
+     "hours": "09:00–23:00 (last entry 22:30)",
+     "need": "1–1.5 h",
+     "booking": "Dated time-slot tickets online; slots can sell out on holidays — buy the morning of the day.",
+     "url": "https://www.kobe-port-tower.com/"
+    },
+    {
+     "id": "j6-09",
+     "t": "19:00",
+     "end": "20:30",
+     "kind": "food",
+     "title": "Kobe beef dinner",
+     "ja": "神戸牛ディナー",
+     "area": "Sannomiya",
+     "lat": 34.69291,
+     "lng": 135.1919,
+     "about": "Teppanyaki at Steakland Kobe: a chef grills certified Kobe or Japanese black beef on the iron plate in front of you — a relatively affordable classic.",
+     "cool": "Garlic chips sizzling, marbled beef seared in cubes — the dinner of the Osaka week.",
+     "price": "≈¥6,000–15,000 pp (Kobe beef courses higher)",
+     "hours": "≈11:00–22:00 (check)",
+     "need": "1.5 h",
+     "booking": "Book a counter for 19:00 a few weeks ahead (holiday).",
+     "tips": [
+      "'Kobe beef' must carry the certified chrysanthemum seal; cheaper menus use other wagyu."
+     ],
+     "url": "https://steakland.jp/",
+     "options": [
+      {
+       "id": "j6-09-a",
+       "title": "Mouriya Honten (since 1885)",
+       "ja": "モーリヤ本店",
+       "lat": 34.69281,
+       "lng": 135.19157,
+       "about": "One of Kobe's oldest steakhouses, grilling Kobe beef from its own selected herds.",
+       "cool": "Old-school elegance and pedigree beef.",
+       "price": "≈¥15,000–30,000 pp",
+       "hours": "≈11:00–22:00 (check)",
+       "url": "https://www.mouriya.co.jp/en/"
+      }
+     ]
+    },
+    {
+     "id": "j6-10",
+     "t": "20:45",
+     "kind": "transit",
+     "title": "Kobe → Osaka → Kitahama",
+     "ja": "神戸 → 大阪 → 北浜",
+     "area": "Kobe → Osaka",
+     "lat": 34.69024,
+     "lng": 135.50617,
+     "about": "JR Special Rapid Sannomiya → Osaka (≈21 min), then Midōsuji Line Umeda → Yodoyabashi.",
+     "cool": "—",
+     "need": "≈45 min",
+     "transit": {
+      "mode": "train",
+      "line": "JR Special Rapid + Midōsuji Line",
+      "from": "Sannomiya",
+      "to": "Yodoyabashi",
+      "duration": "≈45 min",
+      "cost": "≈¥700 pp"
+     }
+    }
+   ]
+  },
+  {
+   "id": "j7",
+   "date": "2027-05-06",
+   "city": "Osaka",
+   "title": "Bowing deer & the Great Buddha",
+   "ja": "奈良の鹿と大仏",
+   "kanji": "鹿",
+   "kanjiMeaning": "deer",
+   "holiday": null,
+   "stay": "stay-osaka",
+   "weather": "Nara ≈13–24 °C, sunny; cool shade under the cedars",
+   "summary": "The first normal weekday after Golden Week is the quietest day for Nara: bowing deer, the colossal bronze Buddha of Tōdai-ji, a thousand stone lanterns at Kasuga Taisha and a mochi-pounding show in Naramachi.",
+   "items": [
+    {
+     "id": "j7-01",
+     "t": "07:45",
+     "kind": "transit",
+     "title": "Kitahama → Kintetsu-Nara",
+     "ja": "北浜 → 近鉄奈良",
+     "area": "Osaka → Nara",
+     "lat": 34.68444,
+     "lng": 135.82742,
+     "about": "Sakaisuji Line to Nippombashi, then a Kintetsu Rapid Express straight to Kintetsu-Nara — 5 min walk from the deer park.",
+     "cool": "—",
+     "need": "≈55 min",
+     "transit": {
+      "mode": "train",
+      "line": "Sakaisuji Line + Kintetsu Nara Line (Rapid Express)",
+      "from": "Kitahama",
+      "to": "Kintetsu-Nara",
+      "duration": "≈45–55 min",
+      "cost": "≈¥240 + ¥680 pp",
+      "note": "Kintetsu Limited Express (reserved) ≈35 min for extra ≈¥520."
+     }
+    },
+    {
+     "id": "j7-02",
+     "t": "08:45",
+     "end": "09:15",
+     "kind": "sight",
+     "title": "Kōfuku-ji",
+     "ja": "興福寺",
+     "area": "Nara Park",
+     "lat": 34.68325,
+     "lng": 135.83117,
+     "about": "Head temple of the powerful Fujiwara clan (710). The famous five-storey pagoda is under major restoration (scaffolding until ≈2031), but the octagonal halls and grounds are free and lovely.",
+     "cool": "The National Treasure Museum holds the three-faced, six-armed Ashura statue — one of Japan's most beloved sculptures.",
+     "price": "Grounds free; National Treasure Museum ≈¥700–900 (check)",
+     "hours": "Museum 09:00–17:00",
+     "need": "30 min",
+     "url": "https://www.kohfukuji.com/"
+    },
+    {
+     "id": "j7-03",
+     "t": "09:15",
+     "end": "09:45",
+     "kind": "nature",
+     "title": "Nara Park & the bowing deer",
+     "ja": "奈良公園の鹿",
+     "area": "Nara Park",
+     "lat": 34.68556,
+     "lng": 135.84333,
+     "about": "About 1,300 free-roaming sika deer, sacred messengers of the gods, live in the park and have learnt to bow for 'shika-senbei' crackers.",
+     "cool": "Bow to a deer — it bows back.",
+     "price": "Shika-senbei ¥200 per bundle",
+     "hours": "Always",
+     "need": "30 min",
+     "tips": [
+      "Show your empty hands when you're out of crackers; deer can nip or butt, especially males.",
+      "Don't feed them anything but shika-senbei, and keep paper maps out of reach."
+     ],
+     "url": "https://www.pref.nara.lg.jp/site/park/index.html"
+    },
+    {
+     "id": "j7-04",
+     "t": "09:45",
+     "end": "11:00",
+     "kind": "sight",
+     "title": "Tōdai-ji & the Great Buddha",
+     "ja": "東大寺大仏殿",
+     "area": "Nara Park",
+     "lat": 34.68897,
+     "lng": 135.83983,
+     "about": "The 15 m bronze Vairocana Buddha (752) sits in one of the world's largest wooden buildings, guarded by the fearsome Kongō Rikishi in the Nandaimon gate.",
+     "cool": "Squeeze through the hole in a pillar — the size of the Buddha's nostril — for enlightenment in the next life.",
+     "price": "¥800",
+     "hours": "Apr–Oct 07:30–17:30",
+     "need": "1–1.5 h",
+     "tips": [
+      "Arrive before 10:00 when school groups pour in.",
+      "Pillar crawl: only if you fit easily!"
+     ],
+     "url": "https://www.todaiji.or.jp/en/"
+    },
+    {
+     "id": "j7-05",
+     "t": "11:00",
+     "end": "11:30",
+     "kind": "sight",
+     "title": "Nigatsu-dō balcony view",
+     "ja": "東大寺二月堂",
+     "area": "Tōdai-ji hillside",
+     "lat": 34.68928,
+     "lng": 135.84428,
+     "about": "Walk up the stone steps behind Tōdai-ji to the hall built on stilts, where the fire ceremony of Omizutori is held each March.",
+     "cool": "Free, nearly empty wooden veranda with a view over the Great Buddha Hall roof and all of Nara.",
+     "price": "Free",
+     "hours": "Always open (balcony)",
+     "need": "30 min",
+     "tips": [
+      "Free hot tea is often available in the rest house below."
+     ],
+     "url": "https://www.todaiji.or.jp/en/"
+    },
+    {
+     "id": "j7-06",
+     "t": "11:40",
+     "end": "12:40",
+     "kind": "sight",
+     "title": "Kasuga Taisha & the lantern path",
+     "ja": "春日大社",
+     "area": "Kasugayama",
+     "lat": 34.68139,
+     "lng": 135.84833,
+     "about": "Vermilion shrine (768) of the Fujiwara clan, approached through ancient woods along a path lined with ~2,000 moss-covered stone lanterns; ~1,000 bronze lanterns hang in the corridors.",
+     "cool": "The dark Fujinami-no-ya hall recreates the Lantern Festival with lit bronze lanterns all year.",
+     "price": "Outer grounds free; special main-sanctuary area ¥700",
+     "hours": "Mar–Oct 06:30–17:30; special worship 09:00–16:00",
+     "need": "1 h",
+     "tips": [
+      "Wisteria ('fuji') in the shrine's Manyō botanical garden may still be blooming in early May (separate fee)."
+     ],
+     "url": "https://www.kasugataisha.or.jp/en/about_en/basic/"
+    },
+    {
+     "id": "j7-07",
+     "t": "12:50",
+     "end": "13:50",
+     "kind": "food",
+     "title": "Lunch: kamameshi at Shizuka",
+     "ja": "志津香 公園店",
+     "area": "Nara Park",
+     "lat": 34.68441,
+     "lng": 135.83676,
+     "about": "Nara-style kamameshi: rice cooked to order in an iron pot with seasonal toppings, a crust of crispy rice at the bottom.",
+     "cool": "Scraping the golden 'okoge' crust from the pot.",
+     "price": "≈¥1,500–3,000 pp",
+     "hours": "≈11:00–15:00/16:00 (closing days vary; check)",
+     "need": "1 h (+ queue)",
+     "tips": [
+      "Cooked to order — expect 20–30 min after ordering."
+     ],
+     "url": "https://www.kamameshi-shizuka.jp/",
+     "options": [
+      {
+       "id": "j7-07-a",
+       "title": "Hiraso — persimmon-leaf sushi",
+       "ja": "平宗 奈良店",
+       "lat": 34.68012,
+       "lng": 135.83038,
+       "about": "Since 1861: mackerel and salmon pressed sushi wrapped in persimmon leaves (kakinoha-zushi), a Nara speciality.",
+       "cool": "Delicate, slightly tangy, very local.",
+       "price": "≈¥1,500–3,000",
+       "hours": "≈10:00–20:00 (restaurant from ≈11:00; check closing days)",
+       "url": "https://www.hiraso.jp/"
+      }
+     ]
+    },
+    {
+     "id": "j7-08",
+     "t": "14:00",
+     "end": "15:00",
+     "kind": "nature",
+     "title": "Yoshikien & Isuien gardens",
+     "ja": "吉城園・依水園",
+     "area": "Nara Park",
+     "lat": 34.68518,
+     "lng": 135.83733,
+     "about": "Two neighbouring gardens: Yoshikien (free) with a moss garden and tea-flower garden, and Isuien, a Meiji-era stroll garden that 'borrows' Tōdai-ji's gate and Mt Wakakusa as backdrop.",
+     "cool": "Isuien's borrowed scenery — the Nandaimon roof floating above the pond.",
+     "price": "Yoshikien free; Isuien ¥1,200",
+     "hours": "Yoshikien 09:00–17:00; Isuien 09:30–16:30",
+     "closed": "Isuien: Tuesdays",
+     "need": "1 h",
+     "url": "https://isuien.or.jp/"
+    },
+    {
+     "id": "j7-09",
+     "t": "15:15",
+     "end": "16:30",
+     "kind": "cafe",
+     "title": "Naramachi lanes & the fastest mochi in Japan",
+     "ja": "ならまち散策・中谷堂",
+     "area": "Naramachi",
+     "lat": 34.68193,
+     "lng": 135.82886,
+     "about": "Naramachi is the old merchant quarter of lattice-fronted machiya houses, now cafés and craft shops. At its edge, Nakatanidō pounds yomogi mochi at lightning speed with wooden mallets.",
+     "cool": "The mochi-pounding performance (several times a day) and a warm, kinako-dusted mochi straight after.",
+     "price": "Mochi ≈¥200 each",
+     "hours": "Nakatanidō ≈10:00–19:00",
+     "need": "1–1.5 h",
+     "url": "https://www.nakatanidou.jp/"
+    },
+    {
+     "id": "j7-10",
+     "t": "16:40",
+     "kind": "transit",
+     "title": "Kintetsu-Nara → Osaka",
+     "ja": "近鉄奈良 → 大阪",
+     "area": "Nara → Osaka",
+     "lat": 34.66708,
+     "lng": 135.50641,
+     "about": "Rapid Express back to Nippombashi — handy for dinner in Namba.",
+     "cool": "—",
+     "need": "≈45 min",
+     "transit": {
+      "mode": "train",
+      "line": "Kintetsu Nara Line (Rapid Express)",
+      "from": "Kintetsu-Nara",
+      "to": "Kintetsu-Nippombashi",
+      "duration": "≈40 min",
+      "cost": "≈¥680 pp"
+     }
+    },
+    {
+     "id": "j7-11",
+     "t": "18:30",
+     "end": "21:00",
+     "kind": "food",
+     "title": "Last Osaka night: Ura-Namba izakaya hop",
+     "ja": "裏なんばではしご酒",
+     "area": "Ura-Namba",
+     "lat": 34.66561,
+     "lng": 135.50402,
+     "about": "The 'back side' of Namba: a grid of tiny standing bars, oyster bars, yakiniku and natural-wine spots between Sennichimae and Kuromon.",
+     "cool": "Hop between 2–3 bars with a plate at each — the Osaka way.",
+     "price": "≈¥4,000–6,000 pp",
+     "hours": "≈17:00–late",
+     "need": "2–2.5 h",
+     "tips": [
+      "Look for shops with 'tachinomi' (立ち飲み, standing drinks) — cheap and friendly."
+     ],
+     "url": "https://osaka-info.jp/en/",
+     "options": [
+      {
+       "id": "j7-11-a",
+       "title": "Hōzenji Yokochō kappō dinner",
+       "ja": "法善寺横丁で割烹",
+       "lat": 34.66786,
+       "lng": 135.50264,
+       "about": "Quiet counter dining in the stone-paved lantern alley behind Hōzen-ji.",
+       "cool": "A calmer, more refined farewell to Osaka.",
+       "price": "≈¥5,000–10,000",
+       "hours": "≈17:00–23:00",
+       "url": "https://osaka-info.jp/spot/gastronomy-hozenjiyokocho/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j8",
+   "date": "2027-05-07",
+   "city": "Kyoto",
+   "title": "To Kyoto: markets, Gion & the river",
+   "ja": "京都へ・錦市場と祇園",
+   "kanji": "京",
+   "kanjiMeaning": "the old capital",
+   "holiday": null,
+   "stay": "stay-kyoto",
+   "weather": "Kyoto ≈13–24 °C, warm afternoons, cool evenings by the river",
+   "summary": "An easy riverside train from Kitahama to the hotel's doorstep, a tasting lunch along Nishiki Market, Kyoto's oldest Zen temple, then Gion at dusk and dinner on a riverside platform over the Kamo.",
+   "items": [
+    {
+     "id": "j8-01",
+     "t": "10:15",
+     "kind": "stay",
+     "title": "Check out of Hotel Forza",
+     "ja": "チェックアウト",
+     "area": "Kitahama",
+     "lat": 34.69024,
+     "lng": 135.50617,
+     "about": "Check-out by 11:00.",
+     "cool": "—",
+     "need": "15 min",
+     "fixed": true
+    },
+    {
+     "id": "j8-02",
+     "t": "10:30",
+     "end": "11:25",
+     "kind": "transit",
+     "title": "Keihan Line Kitahama → Kiyomizu-Gojō",
+     "ja": "京阪 北浜 → 清水五条",
+     "area": "Osaka → Kyoto",
+     "lat": 34.99611,
+     "lng": 135.76853,
+     "about": "The Keihan Main Line runs from the station under your Osaka hotel straight to the station 1 minute from the Kyoto hotel — no Shinkansen, no transfers.",
+     "cool": "Door to door in under an hour; Limited Expresses have a double-decker car and a reserved 'Premium Car'.",
+     "need": "≈55 min",
+     "tips": [
+      "Limited Express / Rapid Express: get off at Kiyomizu-Gojō only if the train stops there (some Limited Expresses skip it — then ride to Gion-Shijō and go back 1 stop, or walk 10 min along the river).",
+      "Premium Car (reserved seat) costs a small supplement (≈¥500) — nice with luggage."
+     ],
+     "transit": {
+      "mode": "train",
+      "line": "Keihan Main Line",
+      "from": "Kitahama",
+      "to": "Kiyomizu-Gojō",
+      "duration": "≈50–55 min",
+      "cost": "≈¥490 pp"
+     }
+    },
+    {
+     "id": "j8-03",
+     "t": "11:35",
+     "kind": "stay",
+     "title": "Drop bags at Hotel SUI Kyoto Kiyomizu",
+     "ja": "ホテル SUI 京都清水",
+     "area": "Gojō, Higashiyama",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "By the Kamo River at Gojō, 1 min from Kiyomizu-Gojō station exit 2. Check-in from 15:00.",
+     "cool": "Despite the name, Kiyomizu-dera is a 20–25 min uphill walk — perfect for a dawn visit with the streets to yourselves.",
+     "need": "10 min",
+     "fixed": true
+    },
+    {
+     "id": "j8-04",
+     "t": "12:00",
+     "end": "13:30",
+     "kind": "food",
+     "title": "Lunch-crawl through Nishiki Market",
+     "ja": "錦市場で食べ歩き",
+     "area": "Downtown Kyoto",
+     "lat": 35.005,
+     "lng": 135.765,
+     "about": "'Kyoto's kitchen': a 400 m covered lane of ~130 shops selling pickles, tofu skin (yuba), dashi-rolled omelette, grilled eel, sesame sweets and knives.",
+     "cool": "Tako-tamago (baby octopus with a quail egg inside its head), soy-milk doughnuts and Aritsugu, knife-maker to the imperial court since 1560.",
+     "price": "≈¥2,000–3,500 pp",
+     "hours": "≈10:00–17:00 (varies by shop)",
+     "closed": "Some shops close Wednesdays/Sundays",
+     "need": "1–1.5 h",
+     "tips": [
+      "Eating while walking is banned on Nishiki — eat in front of the stall or in its seating.",
+      "Aritsugu engraves your name on a knife for free while you wait.",
+      "From the hotel: Keihan one stop to Gion-Shijō and 10 min walk, or 20 min along the river."
+     ],
+     "url": "https://www.kyoto-nishiki.or.jp/"
+    },
+    {
+     "id": "j8-05",
+     "t": "14:00",
+     "end": "15:00",
+     "kind": "sight",
+     "title": "Kennin-ji — twin dragons & Zen gardens",
+     "ja": "建仁寺",
+     "area": "Gion",
+     "lat": 35.00099,
+     "lng": 135.77366,
+     "about": "Kyoto's oldest Zen temple (1202): raked-gravel gardens, a △○□ garden, a replica of the famous Wind and Thunder Gods screen, and a ceiling painted with twin dragons (2002).",
+     "cool": "Sitting on the wooden veranda in your socks while the gravel garden does its quiet work.",
+     "price": "¥800",
+     "hours": "10:00–17:00 (last entry 16:30)",
+     "need": "1 h",
+     "url": "https://www.kenninji.jp/"
+    },
+    {
+     "id": "j8-06",
+     "t": "15:15",
+     "kind": "stay",
+     "title": "Check in & rest",
+     "ja": "チェックイン・休憩",
+     "area": "Gojō",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "Four nights here: unpack fully.",
+     "cool": "—",
+     "need": "1.5 h",
+     "fixed": true
+    },
+    {
+     "id": "j8-07",
+     "t": "16:45",
+     "end": "17:30",
+     "kind": "cafe",
+     "title": "Kuzukiri at Kagizen Yoshifusa",
+     "ja": "鍵善良房 本店",
+     "area": "Gion Shijō-dōri",
+     "lat": 35.00401,
+     "lng": 135.77474,
+     "about": "A Gion confectioner since the Edo period, famous for kuzukiri — glassy arrowroot noodles served on ice and dipped in black-sugar syrup.",
+     "cool": "Made to order, the noodles are silky and cool — the taste of early Kyoto summer.",
+     "price": "≈¥1,500 pp",
+     "hours": "Shop 09:30–18:00; tea room 10:00–18:00 (last order 17:30)",
+     "closed": "Mondays",
+     "need": "45 min",
+     "url": "https://www.kagizen.co.jp/",
+     "options": [
+      {
+       "id": "j8-07-a",
+       "title": "Gion Tsujiri — matcha parfait",
+       "ja": "祇園辻利 本店",
+       "lat": 35.00367,
+       "lng": 135.77447,
+       "about": "Uji tea merchant since 1860; the café upstairs (Saryō Tsujiri) serves towering matcha parfaits.",
+       "cool": "Layers of matcha ice cream, jelly and castella.",
+       "price": "≈¥1,500–2,000",
+       "hours": "≈10:00–20:00 (check)",
+       "url": "https://www.giontsujiri.co.jp/"
+      }
+     ]
+    },
+    {
+     "id": "j8-08",
+     "t": "17:30",
+     "end": "19:00",
+     "kind": "sight",
+     "title": "Yasaka Shrine, Hanamikōji & Shirakawa at dusk",
+     "ja": "八坂神社・花見小路・白川",
+     "area": "Gion",
+     "lat": 35.00265,
+     "lng": 135.77485,
+     "about": "From the vermilion gate of Yasaka Shrine walk down Hanamikōji's teahouse façades, then cross to Shirakawa's willow-lined canal and the little Tatsumi bridge.",
+     "cool": "As lanterns light up, you might glimpse a geiko or maiko hurrying to an appointment.",
+     "price": "Free",
+     "hours": "Shrine always open",
+     "need": "1.5 h",
+     "tips": [
+      "Never block, touch or chase geiko/maiko for photos.",
+      "Photography is banned in the private side alleys off Hanamikōji (signs; fines up to ¥10,000).",
+      "Shirakawa-minami-dōri is the prettiest stretch."
+     ],
+     "url": "https://www.yasaka-jinja.or.jp/en/"
+    },
+    {
+     "id": "j8-09",
+     "t": "19:15",
+     "end": "21:00",
+     "kind": "food",
+     "title": "Dinner on a Pontochō river platform (kawayuka)",
+     "ja": "先斗町の納涼床",
+     "area": "Pontochō",
+     "lat": 35.00797,
+     "lng": 135.77111,
+     "about": "From 1 May, restaurants along the Kamo River build raised wooden platforms ('noryō-yuka') over the riverbank; May is the most comfortable month.",
+     "cool": "Lantern-lit dinner above the river, the Higashiyama hills turning blue.",
+     "price": "≈¥6,000–15,000 pp (courses common on the yuka)",
+     "hours": "Evenings; season 1 May–Sep (some until Oct)",
+     "need": "1.5–2 h",
+     "booking": "Reserve a yuka seat 2–4 weeks ahead (May weekends fill). Many places only serve set courses on the platform.",
+     "tips": [
+      "If it rains the platforms close — you'll be seated inside.",
+      "Pontochō's lane itself (one stone alley, 500 m) is magical at night."
+     ],
+     "url": "https://yuka-kyoto.com/",
+     "options": [
+      {
+       "id": "j8-09-a",
+       "title": "Izujū — Kyoto saba-zushi",
+       "ja": "いづ重",
+       "lat": 35.00406,
+       "lng": 135.77706,
+       "about": "Across from Yasaka Shrine's gate since 1912, serving mackerel pressed sushi and inari-zushi.",
+       "cool": "A taste of old Gion in a tiny wooden shop.",
+       "price": "≈¥2,000–4,000",
+       "hours": "≈10:30–19:00 (closed Wed; check)",
+       "url": "https://gion-izuju.com/"
+      }
+     ]
+    },
+    {
+     "id": "j8-10",
+     "t": "21:00",
+     "end": "21:30",
+     "kind": "night",
+     "title": "Walk home along the Kamo River",
+     "ja": "鴨川の夜散歩",
+     "area": "Kamo River",
+     "lat": 34.99573,
+     "lng": 135.76789,
+     "about": "Follow the riverbank path from Shijō down to Gojō bridge — 15 minutes past couples sitting evenly spaced on the bank.",
+     "cool": "The famous 'Kamo river couple spacing' is real.",
+     "need": "30 min"
+    }
+   ]
+  },
+  {
+   "id": "j9",
+   "date": "2027-05-08",
+   "city": "Kyoto",
+   "title": "Kiyomizu at dawn & the Philosopher's Path",
+   "ja": "清水寺と哲学の道",
+   "kanji": "坂",
+   "kanjiMeaning": "stone slopes",
+   "holiday": null,
+   "stay": "stay-kyoto",
+   "weather": "≈13–24 °C, fresh morning, sunny afternoon",
+   "summary": "Climb to Kiyomizu-dera soon after the 6:00 opening, have the stone lanes of Sannenzaka and Ninenzaka to yourselves, rest at midday, then tofu lunch near Nanzen-ji, the canal-side Philosopher's Path and the Silver Pavilion's moss.",
+   "items": [
+    {
+     "id": "j9-01",
+     "t": "06:00",
+     "kind": "transit",
+     "title": "Walk up Gojō-zaka to Kiyomizu-dera",
+     "ja": "清水寺へ徒歩",
+     "area": "Gojō → Kiyomizu",
+     "lat": 34.99501,
+     "lng": 135.78524,
+     "about": "From the hotel cross Kawabata-dōri and walk east up Gojō-zaka and Chawan-zaka (pottery slope) — 20–25 min uphill.",
+     "cool": "Kyoto waking up: shutters rattling, monks sweeping.",
+     "need": "≈25 min",
+     "transit": {
+      "mode": "walk",
+      "line": "On foot",
+      "from": "Hotel SUI Kyoto Kiyomizu",
+      "to": "Kiyomizu-dera",
+      "duration": "≈25 min",
+      "cost": "Free",
+      "note": "Taxi ≈7 min (≈¥1,000) if legs are tired."
+     }
+    },
+    {
+     "id": "j9-02",
+     "t": "06:25",
+     "end": "07:35",
+     "kind": "sight",
+     "title": "Kiyomizu-dera in the early morning",
+     "ja": "清水寺（早朝）",
+     "area": "Higashiyama",
+     "lat": 34.99501,
+     "lng": 135.78524,
+     "about": "Founded in 778 above the Otowa waterfall; the main hall's wooden stage juts 13 m over the treetops on 18 pillars built without nails.",
+     "cool": "The stage and the three-storey vermilion pagoda glowing in early sun, the city still in haze below — with almost no one else around.",
+     "price": "¥500",
+     "hours": "06:00–18:00 (until 18:30 Jul–Aug; longer during night illuminations)",
+     "need": "1–1.5 h",
+     "tips": [
+      "Drink from one (not all three) of the Otowa waterfall streams — learning, love or long life.",
+      "Jishu Shrine (love/matchmaking) is right behind the main hall: walk eyes-closed between the two love stones.",
+      "Best photo of the stage: from the Okuno-in platform across the valley."
+     ],
+     "url": "https://www.kiyomizudera.or.jp/en/",
+     "warn": "By 09:30 on a Saturday the approach lanes are packed — this is the reason for the alarm clock."
+    },
+    {
+     "id": "j9-03",
+     "t": "07:40",
+     "end": "08:10",
+     "kind": "sight",
+     "title": "Sannenzaka, Ninenzaka & Yasaka Pagoda — empty",
+     "ja": "産寧坂・二寧坂・八坂の塔",
+     "area": "Higashiyama",
+     "lat": 34.99845,
+     "lng": 135.78083,
+     "about": "Stone-stepped lanes of preserved wooden machiya, tea and pottery shops, ending at the five-storey Yasaka Pagoda (Hōkan-ji).",
+     "cool": "The classic shot down Yasaka-dōri to the pagoda, with nobody in it.",
+     "price": "Free",
+     "hours": "Shops ≈09:00–18:00",
+     "need": "45 min",
+     "tips": [
+      "Legend says if you trip on Sannenzaka you'll have three years of bad luck — hence the gourd charms for sale.",
+      "Shops are closed this early — come back after the tea ceremony on Monday."
+     ]
+    },
+    {
+     "id": "j9-04",
+     "t": "08:10",
+     "end": "08:55",
+     "kind": "cafe",
+     "title": "Breakfast at Starbucks in a 100-year-old townhouse",
+     "ja": "スターバックス 京都二寧坂ヤサカ茶屋店",
+     "area": "Ninenzaka",
+     "lat": 34.99828,
+     "lng": 135.78081,
+     "about": "A Starbucks inside a two-storey traditional machiya with a noren curtain, tatami rooms upstairs and a tiny garden.",
+     "cool": "Drinking your latte on tatami cushions; no signboard, just a noren.",
+     "price": "≈¥800–1,500 pp",
+     "hours": "08:00–20:00",
+     "need": "45 min",
+     "url": "https://store.starbucks.co.jp/detail-1709/",
+     "options": [
+      {
+       "id": "j9-04-a",
+       "title": "% Arabica Kyoto Higashiyama",
+       "ja": "% Arabica 京都東山",
+       "lat": 34.99864,
+       "lng": 135.77828,
+       "about": "The original % Arabica (2014) at the foot of the Yasaka Pagoda lane; takeaway lattes.",
+       "cool": "Iconic latte with the pagoda behind it.",
+       "price": "≈¥600–900",
+       "hours": "≈09:00–18:00",
+       "url": "https://arabica.com/"
+      }
+     ]
+    },
+    {
+     "id": "j9-05",
+     "t": "09:00",
+     "end": "10:15",
+     "kind": "sight",
+     "title": "Kōdai-ji & Ishibe-kōji lane",
+     "ja": "高台寺・石塀小路",
+     "area": "Higashiyama",
+     "lat": 35.00076,
+     "lng": 135.78111,
+     "about": "Temple founded in 1606 by Nene in memory of her husband Toyotomi Hideyoshi: raked gardens, a tiny bamboo grove and gold-lacquer 'Kōdai-ji makie' in the mausoleum.",
+     "cool": "The small bamboo grove and tea houses — a peaceful mini-Arashiyama without the crowds.",
+     "price": "¥800 (combo with Entoku-in ¥1,200)",
+     "hours": "09:00–17:30 (last entry 17:00)",
+     "need": "1 h",
+     "tips": [
+      "Then slip through Ishibe-kōji, a stone-walled lane of ryokan that feels like a film set."
+     ],
+     "url": "https://www.kodaiji.com/"
+    },
+    {
+     "id": "j9-06",
+     "t": "10:30",
+     "end": "12:00",
+     "kind": "stay",
+     "title": "Midday rest at the hotel",
+     "ja": "ホテルで休憩",
+     "area": "Gojō",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "Walk down via Yasaka-dōri (15 min) or taxi. Nap, shower, laundry.",
+     "cool": "—",
+     "need": "1.5 h"
+    },
+    {
+     "id": "j9-07",
+     "t": "12:15",
+     "end": "13:30",
+     "kind": "food",
+     "title": "Yudōfu lunch at Nanzenji Junsei",
+     "ja": "南禅寺 順正",
+     "area": "Nanzen-ji",
+     "lat": 35.01141,
+     "lng": 135.78992,
+     "about": "Simmered tofu ('yudōfu') is Nanzen-ji's temple speciality; Junsei serves it in a former medical school's garden estate.",
+     "cool": "Silky tofu, a garden of mossy lanterns, tatami halls — Zen comfort food.",
+     "price": "Course from ≈¥3,850 pp",
+     "hours": "11:00–15:30 (last order 14:30), 17:00–21:30",
+     "closed": "Irregular (check the monthly calendar)",
+     "need": "1–1.5 h",
+     "booking": "Online priority requests on the official site; walk-ins often wait on weekends.",
+     "tips": [
+      "From the hotel: taxi ≈15 min (≈¥1,800) or Keihan to Sanjō + Tōzai Line to Keage (≈25 min)."
+     ],
+     "url": "https://www.to-fu.co.jp/en/",
+     "options": [
+      {
+       "id": "j9-07-a",
+       "title": "Okutan Nanzen-ji (yudōfu since 1635)",
+       "ja": "奥丹 南禅寺",
+       "lat": 35.01244,
+       "lng": 135.79307,
+       "about": "Japan's oldest yudōfu restaurant; one set menu served in a thatched house beside a pond garden.",
+       "cool": "380 years of the same simple, perfect tofu.",
+       "price": "≈¥4,000",
+       "hours": "11:00–17:00; closed Thursdays (check)",
+       "url": "https://www.tofuokutan.info/"
+      }
+     ]
+    },
+    {
+     "id": "j9-08",
+     "t": "13:30",
+     "end": "14:30",
+     "kind": "sight",
+     "title": "Nanzen-ji: Sanmon gate & brick aqueduct",
+     "ja": "南禅寺 三門・水路閣",
+     "area": "Nanzen-ji",
+     "lat": 35.01198,
+     "lng": 135.79439,
+     "about": "One of Japan's most important Zen temples. Climb the massive 1628 Sanmon gate, then find the 1890 red-brick Suirokaku aqueduct that still carries Lake Biwa water through the temple grounds.",
+     "cool": "A Roman-style aqueduct in a Zen temple — and from the Sanmon balcony you see the whole city.",
+     "price": "Grounds & aqueduct free; Sanmon ¥600; Hōjō garden ¥600",
+     "hours": "08:40–17:00 (Mar–Nov; last entry 16:40)",
+     "need": "1 h",
+     "url": "https://www.nanzenji.or.jp/"
+    },
+    {
+     "id": "j9-09",
+     "t": "14:40",
+     "end": "15:45",
+     "kind": "nature",
+     "title": "The Philosopher's Path",
+     "ja": "哲学の道",
+     "area": "Higashiyama",
+     "lat": 35.0225,
+     "lng": 135.79501,
+     "about": "A 2 km stone path along a canal from near Nanzen-ji to Ginkaku-ji, named after philosopher Nishida Kitarō, who walked it daily in meditation.",
+     "cool": "In May the cherry trees form a green tunnel; cats, little shrines and cafés all along.",
+     "price": "Free",
+     "hours": "Always",
+     "need": "1 h",
+     "tips": [
+      "Detour: Ōtoyo Shrine guarded by stone mice instead of lions.",
+      "Hōnen-in's thatched gate and sand mounds are a 3-min side trip (free grounds)."
+     ]
+    },
+    {
+     "id": "j9-10",
+     "t": "15:45",
+     "end": "16:15",
+     "kind": "cafe",
+     "title": "Yojiya Café Ginkaku-ji",
+     "ja": "よーじやカフェ 銀閣寺店",
+     "area": "Ginkaku-ji",
+     "lat": 35.0227,
+     "lng": 135.796,
+     "about": "Café of the famous Kyoto cosmetics brand in an old house with a tatami room overlooking a garden.",
+     "cool": "The matcha cappuccino comes with the Yojiya face drawn in the foam.",
+     "price": "≈¥800–1,500 pp",
+     "hours": "≈10:00–18:00 (check)",
+     "need": "30 min",
+     "url": "https://www.yojiya.co.jp/"
+    },
+    {
+     "id": "j9-11",
+     "t": "16:15",
+     "end": "17:00",
+     "kind": "sight",
+     "title": "Ginkaku-ji — the Silver Pavilion",
+     "ja": "慈照寺（銀閣寺）",
+     "area": "Ginkaku-ji",
+     "lat": 35.02687,
+     "lng": 135.79825,
+     "about": "Shogun Yoshimasa's retirement villa (1482): never actually silvered, it is the birthplace of the refined 'higashiyama' aesthetic — tea, flowers, ink.",
+     "cool": "The cone of raked sand called 'Kōgetsudai' made to reflect moonlight, and a hillside moss garden walk.",
+     "price": "¥1,000 (since 1 Apr 2026)",
+     "hours": "08:30–17:00 (Mar–Nov)",
+     "need": "45 min",
+     "tips": [
+      "Enter by ≈16:15 — the gate closes at 17:00."
+     ],
+     "url": "https://www.shokoku-ji.jp/en/ginkakuji/"
+    },
+    {
+     "id": "j9-12",
+     "t": "17:15",
+     "end": "18:30",
+     "kind": "food",
+     "title": "Early dinner: Omen udon",
+     "ja": "おめん 銀閣寺本店",
+     "area": "Ginkaku-ji",
+     "lat": 35.0268,
+     "lng": 135.7932,
+     "about": "A beloved udon house near Ginkaku-ji: thick noodles dipped in hot broth with a tray of seasonal vegetables and sesame you add yourself.",
+     "cool": "DIY udon with seven little plates of vegetables — warm and simple after a long walk.",
+     "price": "≈¥1,500–3,000 pp",
+     "hours": "≈11:00–20:30 (closed Thursdays; check)",
+     "need": "1 h",
+     "url": "https://www.omen.co.jp/"
+    },
+    {
+     "id": "j9-13",
+     "t": "18:45",
+     "kind": "transit",
+     "title": "Back to Gojō",
+     "ja": "ホテルへ",
+     "area": "Ginkaku-ji → Gojō",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "Taxi ≈20 min (≈¥2,500) or bus 5/17 + walk (≈40 min).",
+     "cool": "—",
+     "need": "≈25 min",
+     "tips": [
+      "From 2027 Kyoto plans higher city-bus fares for non-residents (≈¥360) — taxis are good value for two."
+     ],
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi",
+      "from": "Ginkaku-ji",
+      "to": "Hotel SUI Kyoto Kiyomizu",
+      "duration": "≈20 min",
+      "cost": "≈¥2,500 total"
+     }
+    }
+   ]
+  },
+  {
+   "id": "j10",
+   "date": "2027-05-09",
+   "city": "Kyoto",
+   "title": "Bamboo whispers & the Golden Pavilion",
+   "ja": "嵐山と金閣寺",
+   "kanji": "竹",
+   "kanjiMeaning": "bamboo",
+   "holiday": null,
+   "stay": "stay-kyoto",
+   "weather": "≈13–24 °C, sunny; cooler along the Hozu river in the morning",
+   "summary": "Taxi across town at dawn for the bamboo grove before the crowds, then Tenryū-ji's garden, the hilltop villa of Ōkōchi Sansō with matcha, a temple vegetarian lunch and Kinkaku-ji's golden reflection in the afternoon.",
+   "items": [
+    {
+     "id": "j10-01",
+     "t": "06:15",
+     "kind": "transit",
+     "title": "Taxi to Arashiyama",
+     "ja": "タクシーで嵐山へ",
+     "area": "Gojō → Arashiyama",
+     "lat": 35.01687,
+     "lng": 135.6712,
+     "about": "At this hour a taxi is quickest; trains (Keihan → Hankyu via Katsura) take ≈50 min.",
+     "cool": "Kyoto's empty streets at sunrise.",
+     "need": "≈30 min",
+     "tips": [
+      "Ask the hotel to book a taxi the evening before, or use the GO app."
+     ],
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi",
+      "from": "Hotel SUI Kyoto Kiyomizu",
+      "to": "Arashiyama bamboo grove (north side of Tenryū-ji)",
+      "duration": "≈30 min",
+      "cost": "≈¥5,000–6,000 total",
+      "note": "Train alternative: Keihan to Gion-Shijō, walk to Kyoto-Kawaramachi, Hankyu via Katsura to Arashiyama (≈50 min, ≈¥500 pp)."
+     }
+    },
+    {
+     "id": "j10-02",
+     "t": "06:45",
+     "end": "07:30",
+     "kind": "nature",
+     "title": "Arashiyama Bamboo Grove before the crowds",
+     "ja": "竹林の小径",
+     "area": "Sagano",
+     "lat": 35.01687,
+     "lng": 135.6712,
+     "about": "A 400 m path through towering moso bamboo between Nonomiya Shrine and Ōkōchi Sansō.",
+     "cool": "At 7 am you hear it: the creak and whisper of the stalks in the wind, which Japan lists among its '100 soundscapes'.",
+     "price": "Free",
+     "hours": "Always open",
+     "need": "45 min",
+     "tips": [
+      "Walk up to Kameyama Park's viewpoint over the Hozu river gorge (free, 5 min)."
+     ],
+     "url": "https://www.kyoto.travel/en/",
+     "warn": "From ≈09:00 on weekends it's a slow-moving crowd — dawn is the only way."
+    },
+    {
+     "id": "j10-03",
+     "t": "07:45",
+     "end": "08:00",
+     "kind": "sight",
+     "title": "Togetsukyō Bridge in the morning",
+     "ja": "渡月橋",
+     "area": "Arashiyama",
+     "lat": 35.01287,
+     "lng": 135.67776,
+     "about": "The 'Moon-Crossing Bridge' over the Katsura river with forested Arashiyama mountain behind.",
+     "cool": "Morning mist on the river and rowing boats tied up below.",
+     "price": "Free",
+     "hours": "Always",
+     "need": "15 min"
+    },
+    {
+     "id": "j10-04",
+     "t": "08:00",
+     "end": "08:40",
+     "kind": "cafe",
+     "title": "Breakfast coffee with a river view",
+     "ja": "嵐山で朝カフェ",
+     "area": "Arashiyama",
+     "lat": 35.0128,
+     "lng": 135.6779,
+     "about": "% Arabica's Arashiyama shop sits on the riverbank by Togetsukyō — takeaway coffee for the benches by the water.",
+     "cool": "Latte, river, mountain.",
+     "price": "≈¥600–1,000 pp",
+     "hours": "≈08:00–17:00 (check)",
+     "need": "40 min",
+     "url": "https://arabica.com/"
+    },
+    {
+     "id": "j10-05",
+     "t": "08:45",
+     "end": "09:50",
+     "kind": "sight",
+     "title": "Tenryū-ji garden",
+     "ja": "天龍寺",
+     "area": "Arashiyama",
+     "lat": 35.01596,
+     "lng": 135.67377,
+     "about": "Head temple of the Rinzai Zen school (1339), UNESCO-listed. Musō Soseki's Sōgenchi pond garden is one of Japan's oldest, 'borrowing' Arashiyama's hills as backdrop.",
+     "cool": "Sit on the Ōhōjō veranda facing the pond — the hills look like part of the garden.",
+     "price": "Garden ¥500; halls +¥300",
+     "hours": "08:30–17:00 (last entry 16:50)",
+     "need": "1 h",
+     "tips": [
+      "Exit by the north gate straight into the bamboo grove → Ōkōchi Sansō."
+     ],
+     "url": "https://www.tenryuji.com/en/"
+    },
+    {
+     "id": "j10-06",
+     "t": "10:00",
+     "end": "11:15",
+     "kind": "nature",
+     "title": "Ōkōchi Sansō villa garden & matcha",
+     "ja": "大河内山荘",
+     "area": "Sagano",
+     "lat": 35.01666,
+     "lng": 135.66967,
+     "about": "The hillside villa of 1930s samurai-film star Denjirō Ōkōchi, built over 30 years: moss paths, tea houses and views over Kyoto to Mt Hiei.",
+     "cool": "Few people make it here — your ticket includes matcha and a sweet at the end.",
+     "price": "¥1,000 (matcha + sweet included)",
+     "hours": "09:00–17:00",
+     "need": "1–1.25 h",
+     "url": "https://www.google.com/maps/search/?api=1&query=Okochi+Sanso+Garden+Kyoto"
+    },
+    {
+     "id": "j10-07",
+     "t": "11:30",
+     "end": "12:45",
+     "kind": "food",
+     "title": "Shōjin-ryōri lunch at Shigetsu (Tenryū-ji)",
+     "ja": "天龍寺 篩月",
+     "area": "Arashiyama",
+     "lat": 35.01589,
+     "lng": 135.67414,
+     "about": "Buddhist vegetarian temple cuisine served inside Tenryū-ji: sesame tofu, simmered vegetables, tempura, soup — in a tatami hall looking at the garden.",
+     "cool": "Zen monastery food: no meat, fish, onion or garlic, yet beautifully rich.",
+     "price": "From ≈¥3,800 pp + ¥500 garden entry",
+     "hours": "11:00–14:00",
+     "closed": "Thursdays",
+     "need": "1–1.25 h",
+     "booking": "Reserve by phone/online at least 2–3 days ahead (Yuki course 2 days; larger courses 3 days).",
+     "url": "https://www.tenryuji.com/en/shigetsu/",
+     "options": [
+      {
+       "id": "j10-07-a",
+       "title": "Arashiyama Yoshimura — soba with a river view",
+       "ja": "嵐山よしむら",
+       "lat": 35.01365,
+       "lng": 135.67725,
+       "about": "Hand-made soba in a big upstairs room with windows over Togetsukyō bridge.",
+       "cool": "Cold soba and the best view in Arashiyama.",
+       "price": "≈¥1,500–2,500",
+       "hours": "≈11:00–17:00 (check)",
+       "url": "https://yoshimura-gr.com/arashiyama/"
+      }
+     ]
+    },
+    {
+     "id": "j10-08",
+     "t": "13:00",
+     "kind": "transit",
+     "title": "Arashiyama → Kinkaku-ji",
+     "ja": "嵐山 → 金閣寺",
+     "area": "Arashiyama → Kitayama",
+     "lat": 35.0394,
+     "lng": 135.72936,
+     "about": "Taxi is easiest (≈20 min). Fun alternative: the little Randen tram to Kitano-Hakubaichō + bus/taxi.",
+     "cool": "—",
+     "need": "≈20–40 min",
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi",
+      "from": "Arashiyama",
+      "to": "Kinkaku-ji",
+      "duration": "≈20 min",
+      "cost": "≈¥3,000 total",
+      "note": "Randen tram + bus ≈45 min, ≈¥600 pp"
+     }
+    },
+    {
+     "id": "j10-09",
+     "t": "13:30",
+     "end": "14:30",
+     "kind": "sight",
+     "title": "Kinkaku-ji — the Golden Pavilion",
+     "ja": "鹿苑寺（金閣寺）",
+     "area": "Kitayama",
+     "lat": 35.0394,
+     "lng": 135.72936,
+     "about": "Shogun Yoshimitsu's 1397 retirement villa, its upper floors covered in gold leaf, reflected in the Kyōko-chi 'mirror pond'. Burnt by an arsonist monk in 1950 and rebuilt in 1955.",
+     "cool": "On a sunny afternoon the pavilion literally glows on the water.",
+     "price": "¥500 (the paper ticket is a good-luck charm)",
+     "hours": "09:00–17:00",
+     "need": "45 min–1 h",
+     "url": "https://www.shokoku-ji.jp/en/kinkakuji/",
+     "warn": "One-way route, busy all day; the first view across the pond is the best — linger there.",
+     "options": [
+      {
+       "id": "j10-09-a",
+       "title": "Add Ryōan-ji's rock garden",
+       "ja": "龍安寺",
+       "lat": 35.03449,
+       "lng": 135.71825,
+       "about": "Japan's most famous Zen rock garden: 15 stones in raked gravel — from any seat you can only see 14.",
+       "cool": "Count the stones. Then stop counting.",
+       "price": "¥600",
+       "hours": "08:00–17:00 (Mar–Nov)",
+       "url": "http://www.ryoanji.jp/",
+       "tips": [
+        "20 min walk west from Kinkaku-ji."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j10-10",
+     "t": "15:00",
+     "end": "17:30",
+     "kind": "stay",
+     "title": "Back to the hotel to rest",
+     "ja": "ホテルで休憩",
+     "area": "Gojō",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "Taxi ≈25–30 min (≈¥3,500) or bus 205 to Kyoto Station + 1 stop.",
+     "cool": "—",
+     "need": "2 h",
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi",
+      "from": "Kinkaku-ji",
+      "to": "Hotel SUI Kyoto Kiyomizu",
+      "duration": "≈25–30 min",
+      "cost": "≈¥3,500 total"
+     }
+    },
+    {
+     "id": "j10-11",
+     "t": "18:30",
+     "end": "20:00",
+     "kind": "food",
+     "title": "Casual dinner downtown",
+     "ja": "河原町で夕食",
+     "area": "Kawaramachi",
+     "lat": 35.00892,
+     "lng": 135.76877,
+     "about": "An easy, budget-friendly evening: conveyor-belt sushi at Sushi no Musashi by Sanjō bridge, then a stroll along Kiyamachi's canal.",
+     "cool": "Kyoto's favourite kaiten-zushi, plates from ≈¥150.",
+     "price": "≈¥2,000–3,500 pp",
+     "hours": "≈11:00–22:00 (check)",
+     "need": "1–1.5 h",
+     "tips": [
+      "From the hotel: Keihan two stops north to Sanjō (≈4 min) or a 25-min riverside walk."
+     ],
+     "url": "https://sushinomusashi.com/",
+     "options": [
+      {
+       "id": "j10-11-a",
+       "title": "Kyoto Ramen Kōji (Kyoto Station 10F)",
+       "ja": "京都拉麺小路",
+       "lat": 34.9857,
+       "lng": 135.75775,
+       "about": "A floor of ramen shops from across Japan on the 10th floor of Kyoto Station.",
+       "cool": "Compare regional styles side by side; then the station's Skyway walk for night views.",
+       "price": "≈¥1,000–1,500",
+       "hours": "≈11:00–22:00",
+       "url": "https://www.kyoto-station-building.co.jp/ramen_koji/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j11",
+   "date": "2027-05-10",
+   "city": "Kyoto",
+   "title": "Ten thousand torii & the way of tea",
+   "ja": "千本鳥居と茶の湯",
+   "kanji": "茶",
+   "kanjiMeaning": "tea",
+   "holiday": null,
+   "stay": "stay-kyoto",
+   "weather": "≈13–24 °C, sunny; humid under the torii on the hill",
+   "summary": "Climb through Fushimi Inari's vermilion torii tunnels in the early morning, take the train to Uji for the Phoenix Hall and the best matcha in Japan, learn to whisk tea at a ceremony in Higashiyama and end Kyoto with a kaiseki dinner.",
+   "items": [
+    {
+     "id": "j11-01",
+     "t": "07:00",
+     "kind": "transit",
+     "title": "Keihan Kiyomizu-Gojō → Fushimi-Inari",
+     "ja": "京阪 清水五条 → 伏見稲荷",
+     "area": "Gojō → Fushimi",
+     "lat": 34.96876,
+     "lng": 135.76933,
+     "about": "Local train, four stops south; the shrine gate is 3 min from Fushimi-Inari station.",
+     "cool": "—",
+     "need": "≈15 min",
+     "transit": {
+      "mode": "train",
+      "line": "Keihan Main Line (local)",
+      "from": "Kiyomizu-Gojō",
+      "to": "Fushimi-Inari",
+      "duration": "≈7 min",
+      "cost": "≈¥220 pp"
+     }
+    },
+    {
+     "id": "j11-02",
+     "t": "07:15",
+     "end": "09:30",
+     "kind": "sight",
+     "title": "Fushimi Inari Taisha in the early morning",
+     "ja": "伏見稲荷大社（早朝）",
+     "area": "Fushimi",
+     "lat": 34.96708,
+     "lng": 135.77254,
+     "about": "Head shrine (711) of Inari, god of rice and prosperity, with ~10,000 vermilion torii donated by businesses winding up sacred Mt Inari; fox statues hold keys to the rice granary in their mouths.",
+     "cool": "Walking almost alone through the glowing Senbon Torii tunnel in soft morning light; the view over Kyoto from the Yotsutsuji crossing.",
+     "price": "Free",
+     "hours": "Always open",
+     "need": "2–2.5 h (to Yotsutsuji and back ≈1.5 h; full summit loop 2–3 h)",
+     "tips": [
+      "Yotsutsuji (≈45 min up) has the best view and is a good turnaround point.",
+      "Read the back of the torii: the black kanji give the donor and date.",
+      "Buy a little fox-face ema plaque and draw your own face on it."
+     ],
+     "url": "https://inari.jp/en/",
+     "warn": "By 10:00 the lower tunnels are jammed — early morning makes this a different place. (Sunrise ≈04:55 if you want it completely empty.)"
+    },
+    {
+     "id": "j11-03",
+     "t": "09:35",
+     "end": "10:00",
+     "kind": "cafe",
+     "title": "Coffee at Vermillion Espresso Bar",
+     "ja": "Vermillion Espresso Bar",
+     "area": "Fushimi",
+     "lat": 34.96755,
+     "lng": 135.77085,
+     "about": "A small, minimalist espresso bar a few minutes from the shrine, known for excellent flat whites.",
+     "cool": "Post-hike flat white, foxes on the cups.",
+     "price": "≈¥600–1,200 pp",
+     "hours": "≈07:30–14:30 (check)",
+     "need": "30 min",
+     "url": "https://www.insidekyoto.com/vermillion-cafe",
+     "options": [
+      {
+       "id": "j11-03-a",
+       "title": "Nezameya — inari-zushi by the shrine gate",
+       "ja": "祢ざめ家",
+       "lat": 34.96784,
+       "lng": 135.77087,
+       "about": "Long-established restaurant at the shrine gate serving inari-zushi (rice in sweet fried tofu) — said to be the fox's favourite food.",
+       "cool": "Eat the fox god's favourite food in front of his shrine.",
+       "price": "≈¥1,000–2,000",
+       "hours": "≈09:00–17:00 (check)",
+       "url": "https://www.nezameya.com/"
+      }
+     ]
+    },
+    {
+     "id": "j11-04",
+     "t": "10:05",
+     "kind": "transit",
+     "title": "JR Inari → Uji",
+     "ja": "JR稲荷 → 宇治",
+     "area": "Fushimi → Uji",
+     "lat": 34.8904,
+     "lng": 135.80061,
+     "about": "JR Nara Line from Inari station (opposite the shrine gate) to Uji.",
+     "cool": "—",
+     "need": "≈25 min",
+     "transit": {
+      "mode": "train",
+      "line": "JR Nara Line",
+      "from": "Inari",
+      "to": "Uji",
+      "duration": "≈17–25 min",
+      "cost": "≈¥240 pp"
+     }
+    },
+    {
+     "id": "j11-05",
+     "t": "10:35",
+     "end": "12:00",
+     "kind": "sight",
+     "title": "Byōdō-in — the Phoenix Hall",
+     "ja": "平等院鳳凰堂",
+     "area": "Uji",
+     "lat": 34.88929,
+     "lng": 135.80769,
+     "about": "A Heian-period aristocrat's villa turned temple (1052); the Phoenix Hall seems to float on its pond, and it's the building on Japan's ¥10 coin.",
+     "cool": "Inside the hall, the gilded Amida Buddha is surrounded by 52 small 'Bodhisattvas on clouds' playing music — originals in the excellent Hōshōkan museum.",
+     "price": "¥700 (garden + museum); Phoenix Hall interior +¥300",
+     "hours": "Garden 08:45–17:30 (last entry 17:15); interior tours 09:30–16:10",
+     "need": "1–1.5 h",
+     "booking": "Phoenix Hall interior: numbered same-day tickets from 09:10 at the hall, every 20 min — get one first, then explore.",
+     "url": "https://www.byodoin.or.jp/en/"
+    },
+    {
+     "id": "j11-06",
+     "t": "12:00",
+     "end": "13:15",
+     "kind": "food",
+     "title": "Matcha lunch at Nakamura Tokichi Honten",
+     "ja": "中村藤吉本店",
+     "area": "Uji",
+     "lat": 34.88941,
+     "lng": 135.80171,
+     "about": "Tea merchant since 1859 in a Meiji-era tea factory; the café serves green-tea soba, matcha jelly in bamboo and very serious matcha parfaits.",
+     "cool": "Uji is where Japanese matcha was perfected — this is the source.",
+     "price": "≈¥1,500–3,000 pp",
+     "hours": "10:00–17:30 (café last entry 16:00)",
+     "need": "1 h (+ queue)",
+     "tips": [
+      "No reservations — check the live waiting count on the official site and sign up at the door.",
+      "Buy matcha here to take home: it keeps best sealed and refrigerated."
+     ],
+     "url": "https://tokichi.jp/",
+     "options": [
+      {
+       "id": "j11-06-a",
+       "title": "Tsujiri Rihei Honten",
+       "ja": "辻利兵衛本店",
+       "lat": 34.89033,
+       "lng": 135.8027,
+       "about": "Another historic Uji tea house (founded 1860) with a garden café in an old tea-processing house.",
+       "cool": "Calmer than Tokichi, excellent matcha sweets.",
+       "price": "≈¥1,500–2,500",
+       "hours": "≈10:00–17:00 (check)",
+       "url": "https://www.tsujirihei.co.jp/"
+      }
+     ]
+    },
+    {
+     "id": "j11-07",
+     "t": "13:15",
+     "end": "14:00",
+     "kind": "shop",
+     "title": "Uji riverside & tea-shop street",
+     "ja": "宇治橋・平等院表参道",
+     "area": "Uji",
+     "lat": 34.89271,
+     "lng": 135.80614,
+     "about": "The Byōdō-in approach is lined with tea shops roasting hōjicha; walk out onto Uji Bridge, one of Japan's oldest (first built 646), with a statue of Murasaki Shikibu nearby — the Tale of Genji's final chapters are set here.",
+     "cool": "The smell of roasting tea leaves fills the street.",
+     "price": "Free",
+     "need": "45 min"
+    },
+    {
+     "id": "j11-08",
+     "t": "14:00",
+     "kind": "transit",
+     "title": "Uji → Kiyomizu-Gojō",
+     "ja": "宇治 → 清水五条",
+     "area": "Uji → Gojō",
+     "lat": 34.99611,
+     "lng": 135.76853,
+     "about": "Keihan Uji Line to Chūshojima, change for the Main Line to Kiyomizu-Gojō.",
+     "cool": "—",
+     "need": "≈35 min",
+     "transit": {
+      "mode": "train",
+      "line": "Keihan Uji Line + Main Line",
+      "from": "Keihan Uji",
+      "to": "Kiyomizu-Gojō",
+      "duration": "≈30–35 min",
+      "cost": "≈¥320 pp"
+     }
+    },
+    {
+     "id": "j11-09",
+     "t": "14:40",
+     "end": "15:30",
+     "kind": "stay",
+     "title": "Rest & dress up a little",
+     "ja": "ホテルで休憩",
+     "area": "Gojō",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "Shower, change for tea and the farewell dinner.",
+     "cool": "—",
+     "need": "1 h"
+    },
+    {
+     "id": "j11-10",
+     "t": "16:00",
+     "end": "16:45",
+     "kind": "experience",
+     "title": "Tea ceremony at Camellia Flower (Ninenzaka)",
+     "ja": "茶道体験 Camellia FLOWER",
+     "area": "Ninenzaka",
+     "lat": 34.9978,
+     "lng": 135.7808,
+     "about": "A small-group (max 8) tea ceremony in a machiya off Ninenzaka: a host explains the ritual of chanoyu, prepares tea, then you whisk your own bowl of matcha.",
+     "cool": "The quiet of the tea room, the sound of the whisk — and drinking the matcha you made.",
+     "price": "Shared ceremony from ≈¥4,000 pp (off-peak; May is off-peak)",
+     "hours": "Sessions through the day",
+     "need": "45 min",
+     "booking": "Book online 1–3 weeks ahead (popular).",
+     "tips": [
+      "Wear socks; you'll sit on tatami (chairs on request).",
+      "Afterwards, the Ninenzaka shops are open — perfect for pottery and incense souvenirs."
+     ],
+     "url": "https://tea-kyoto.com/"
+    },
+    {
+     "id": "j11-11",
+     "t": "17:00",
+     "end": "18:00",
+     "kind": "sight",
+     "title": "Golden hour on Yasaka-dōri & Hōkan-ji",
+     "ja": "八坂通りの夕景",
+     "area": "Higashiyama",
+     "lat": 34.99855,
+     "lng": 135.77924,
+     "about": "The Yasaka Pagoda at golden hour from the top of Yasaka-dōri, then a slow walk down through Ninenzaka as the shops close.",
+     "cool": "The last light on the pagoda — the Kyoto postcard.",
+     "price": "Free",
+     "need": "1 h"
+    },
+    {
+     "id": "j11-12",
+     "t": "18:30",
+     "end": "21:00",
+     "kind": "food",
+     "title": "Farewell-to-Kyoto kaiseki dinner",
+     "ja": "京懐石で送別ディナー",
+     "area": "Kiyamachi",
+     "lat": 35.0045,
+     "lng": 135.771,
+     "about": "Kaiseki is Kyoto's haute cuisine: 8–12 small seasonal courses, each a still life. Roan Kikunoi is the counter-style sister of three-star Kikunoi, so you watch the chefs work.",
+     "cool": "May menus feature young bamboo, ayu sweetfish and fresh green tea — the taste of Kyoto's early summer.",
+     "price": "Dinner kaiseki ¥22,000 / ¥27,500 / ¥33,000 pp (+10–15% service, drinks)",
+     "hours": "Lunch 11:30–13:30 entry; dinner 17:00–19:30 entry (irregular closing days)",
+     "need": "2–2.5 h",
+     "booking": "Book 1–2 months ahead (official site/phone or via the hotel); tell them of any allergies when booking.",
+     "url": "https://kikunoi.jp/restaurant/roan.html",
+     "options": [
+      {
+       "id": "j11-12-a",
+       "title": "Kikunoi Honten (three Michelin stars)",
+       "ja": "菊乃井 本店",
+       "lat": 35.00181,
+       "lng": 135.78155,
+       "about": "Third-generation chef Yoshihiro Murata's flagship in a private-room ryōtei near Maruyama Park.",
+       "cool": "A once-in-a-lifetime kaiseki in your own tatami room.",
+       "price": "Dinner from ≈¥65,000 pp; lunch from ≈¥25,000",
+       "hours": "Lunch & dinner (by reservation)",
+       "url": "https://kikunoi.jp/",
+       "tips": [
+        "Book 2–3 months ahead, usually via hotel concierge or a reservation service."
+       ]
+      },
+      {
+       "id": "j11-12-b",
+       "title": "Ganko Takasegawa Nijōen",
+       "ja": "がんこ 高瀬川二条苑",
+       "lat": 35.01263,
+       "lng": 135.77095,
+       "about": "Approachable kaiseki in the former villa of statesman Yamagata Aritomo, with a large garden where the Takase canal begins.",
+       "cool": "Garden views and kimono-clad service at a friendlier price.",
+       "price": "Courses ≈¥6,000–15,000 pp (check)",
+       "hours": "11:00–22:00 (last order 21:00)",
+       "url": "https://www.gankofood.co.jp/shop/detail/ya-nijyoen/",
+       "tips": [
+        "Reservations by phone only (075-223-3456) — ask your hotel to call."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "j12",
+   "date": "2027-05-11",
+   "city": "Tokyo",
+   "title": "Back to Tokyo: bay views & digital art",
+   "ja": "東京湾岸とチームラボ",
+   "kanji": "光",
+   "kanjiMeaning": "light",
+   "holiday": null,
+   "stay": "stay-tokyo-2",
+   "weather": "Tokyo ≈15–23 °C, sunny spells; breezy on the bay",
+   "summary": "Shinkansen back east (Fuji on your left, still seat E), settle in Toyosu on the bay, soak your feet on a free rooftop footbath, wade through teamLab Planets' water and light rooms, and end with Odaiba's Rainbow Bridge by night.",
+   "items": [
+    {
+     "id": "j12-01",
+     "t": "09:15",
+     "kind": "stay",
+     "title": "Check out of Hotel SUI Kyoto Kiyomizu",
+     "ja": "チェックアウト",
+     "area": "Gojō",
+     "lat": 34.9952,
+     "lng": 135.76901,
+     "about": "Check-out by 11:00.",
+     "cool": "—",
+     "need": "15 min",
+     "fixed": true
+    },
+    {
+     "id": "j12-02",
+     "t": "09:25",
+     "kind": "transit",
+     "title": "Hotel → Kyoto Station",
+     "ja": "ホテル → 京都駅",
+     "area": "Gojō → Kyoto Station",
+     "lat": 34.98546,
+     "lng": 135.75776,
+     "about": "Taxi is simplest with luggage (≈10–15 min). By train: Keihan to Tōfukuji + JR Nara Line to Kyoto (≈15 min).",
+     "cool": "—",
+     "need": "≈20 min",
+     "tips": [
+      "Grab an ekiben or a Kyoto sweet (yatsuhashi) at the station for the ride."
+     ],
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi",
+      "from": "Hotel SUI Kyoto Kiyomizu",
+      "to": "Kyoto Station (Hachijō / Shinkansen side)",
+      "duration": "≈10–15 min",
+      "cost": "≈¥1,500 total",
+      "note": "Train: Keihan + JR via Tōfukuji ≈15 min, ≈¥360 pp"
+     }
+    },
+    {
+     "id": "j12-03",
+     "t": "10:00",
+     "end": "12:15",
+     "kind": "transit",
+     "title": "Nozomi Shinkansen Kyoto → Tokyo",
+     "ja": "のぞみ 京都 → 東京",
+     "area": "Tōkaidō Shinkansen",
+     "lat": 35.68111,
+     "lng": 139.76667,
+     "about": "Any Nozomi around 10:00 (several per hour), ≈2 h 15 min.",
+     "cool": "Mt Fuji now appears on the LEFT, still from seat E, around Shin-Fuji ≈1 h 30 min after Kyoto.",
+     "price": "≈¥13,970 pp reserved (smartEX, regular season)",
+     "need": "≈2 h 15 min",
+     "booking": "smartEX: request up to 1 year ahead, confirmed from 08:00 on 11 Apr 2027. Not Golden Week, but book early for E seats.",
+     "url": "https://smart-ex.jp/en/",
+     "fixed": true,
+     "transit": {
+      "mode": "shinkansen",
+      "line": "Tōkaidō Shinkansen Nozomi",
+      "from": "Kyoto",
+      "to": "Tokyo",
+      "duration": "≈2 h 15 min",
+      "cost": "≈¥13,970 pp",
+      "note": "Seat E = Fuji side; luggage ≤160 cm goes on the rack."
+     }
+    },
+    {
+     "id": "j12-04",
+     "t": "12:30",
+     "kind": "transit",
+     "title": "Tokyo Station → Toyosu",
+     "ja": "東京駅 → 豊洲",
+     "area": "Tokyo → Toyosu",
+     "lat": 35.64701,
+     "lng": 139.78686,
+     "about": "With luggage a taxi from the Yaesu exit is easiest (≈20 min). By train: JR to Shimbashi, then the driverless Yurikamome to Shijō-mae/Shin-Toyosu (≈35 min).",
+     "cool": "The Yurikamome's front seats give a free roller-coaster view over the bay.",
+     "need": "≈20–40 min",
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi",
+      "from": "Tokyo Station (Yaesu)",
+      "to": "Hotel JAL City Tokyo Toyosu",
+      "duration": "≈20 min",
+      "cost": "≈¥3,000–4,000 total",
+      "note": "Train: JR Yamanote to Shimbashi + Yurikamome to Shijō-mae ≈35 min, ≈¥560 pp"
+     }
+    },
+    {
+     "id": "j12-05",
+     "t": "13:00",
+     "kind": "stay",
+     "title": "Drop bags at Hotel JAL City Tokyo Toyosu",
+     "ja": "ホテルJALシティ東京 豊洲",
+     "area": "Toyosu",
+     "lat": 35.64701,
+     "lng": 139.78686,
+     "about": "Check-in from 14:00; you're on a high floor facing the bay. teamLab Planets and Toyosu Market are both a few minutes' walk.",
+     "cool": "Two nights with views over Tokyo Bay.",
+     "need": "10 min",
+     "fixed": true
+    },
+    {
+     "id": "j12-06",
+     "t": "13:15",
+     "end": "14:15",
+     "kind": "food",
+     "title": "Lunch at Toyosu Senkyaku Banrai",
+     "ja": "豊洲 千客万来で昼食",
+     "area": "Toyosu",
+     "lat": 35.64611,
+     "lng": 139.78319,
+     "about": "A 2024 Edo-style market street next to Toyosu Market: sushi, kaisendon, grilled seafood, tamagoyaki and a food court, open later than the market's own restaurants.",
+     "cool": "Edo-period townscape facade with today's freshest Toyosu fish.",
+     "price": "≈¥2,000–4,500 pp",
+     "hours": "Shops & restaurants from ≈10:00 (food street) to ≈22:00",
+     "need": "1 h",
+     "url": "https://www.toyosu-senkyakubanrai.jp/"
+    },
+    {
+     "id": "j12-07",
+     "t": "14:15",
+     "end": "15:15",
+     "kind": "sight",
+     "title": "Toyosu Market walkways & green rooftop",
+     "ja": "豊洲市場 見学者通路・屋上緑化広場",
+     "area": "Toyosu",
+     "lat": 35.64505,
+     "lng": 139.78461,
+     "about": "Tokyo's wholesale fish and produce market since 2018. Visitor corridors look down onto the auction floors and intermediate wholesalers; the rooftop lawn faces the Rainbow Bridge.",
+     "cool": "Seeing the scale of the world's biggest fish market — and the turret trucks parked for the day.",
+     "price": "Free",
+     "hours": "05:00–17:00 on market days (tuna auction ≈05:30–06:30); rooftop 05:00–23:00",
+     "closed": "Sundays, national holidays and most Wednesdays (12 May 2027 is a Wednesday closure); open today (Tue)",
+     "need": "1 h",
+     "tips": [
+      "Afternoon is quiet — trading is over — but the corridors, exhibits and rooftop are open.",
+      "Want the tuna auction? Thu 13 May is a market day, but your taxi leaves at 06:45: only for night owls (walkway opens 05:00, 7 min walk)."
+     ],
+     "url": "https://www.english.metro.tokyo.lg.jp/w/016-101-003992"
+    },
+    {
+     "id": "j12-08",
+     "t": "15:15",
+     "end": "16:00",
+     "kind": "nature",
+     "title": "Free rooftop footbath with bay views",
+     "ja": "千客万来 足湯庭園",
+     "area": "Toyosu",
+     "lat": 35.64611,
+     "lng": 139.78319,
+     "about": "Senkyaku Banrai's 8th-floor garden has a free hot-spring footbath looking over the Rainbow Bridge, Tokyo Tower and the bay.",
+     "cool": "Soaking your Shinkansen-tired feet in hot spring water with Tokyo spread out before you.",
+     "price": "Free (towel ≈¥200–300 or bring one)",
+     "hours": "≈09:00–22:00 (closes early on some event days)",
+     "need": "45 min",
+     "url": "https://www.toyosu-senkyakubanrai.jp/"
+    },
+    {
+     "id": "j12-09",
+     "t": "16:00",
+     "end": "17:15",
+     "kind": "stay",
+     "title": "Check in & rest",
+     "ja": "チェックイン・休憩",
+     "area": "Toyosu",
+     "lat": 35.64701,
+     "lng": 139.78686,
+     "about": "Unpack, short rest.",
+     "cool": "—",
+     "need": "1 h",
+     "fixed": true
+    },
+    {
+     "id": "j12-10",
+     "t": "17:30",
+     "end": "19:15",
+     "kind": "experience",
+     "title": "teamLab Planets TOKYO",
+     "ja": "チームラボプラネッツ TOKYO",
+     "area": "Toyosu",
+     "lat": 35.64938,
+     "lng": 139.78973,
+     "about": "An immersive digital-art museum where you walk barefoot through knee-deep water filled with projected koi, a mirrored room of infinite LED crystals, and a floating flower garden.",
+     "cool": "Lying in the 'Floating in the Falling Universe of Flowers' dome while blossoms bloom and scatter overhead.",
+     "price": "From ¥3,800 pp (dynamic pricing; online only)",
+     "hours": "08:00–22:00 (last entry 21:00); runs until end of 2027",
+     "need": "1.5–2 h",
+     "booking": "Timed tickets online only — book weeks ahead; choose the 17:30 slot.",
+     "tips": [
+      "Wear shorts or trousers that roll above the knee (free shorts provided) — you will wade in water.",
+      "Avoid skirts: some rooms have mirror floors.",
+      "Lockers are free; phones can come in but a waterproof pouch helps."
+     ],
+     "url": "https://www.teamlab.art/e/planets/"
+    },
+    {
+     "id": "j12-11",
+     "t": "19:20",
+     "kind": "transit",
+     "title": "Yurikamome to Odaiba",
+     "ja": "ゆりかもめでお台場へ",
+     "area": "Toyosu → Odaiba",
+     "lat": 35.62989,
+     "lng": 139.77878,
+     "about": "Driverless train from Shin-Toyosu straight to Odaiba-kaihinkōen, looping over the bay.",
+     "cool": "Sit in the very front for the view over the illuminated waterfront.",
+     "need": "≈20 min",
+     "transit": {
+      "mode": "train",
+      "line": "Yurikamome",
+      "from": "Shin-Toyosu",
+      "to": "Odaiba-kaihinkōen",
+      "duration": "≈16 min",
+      "cost": "≈¥330 pp"
+     }
+    },
+    {
+     "id": "j12-12",
+     "t": "19:40",
+     "end": "21:00",
+     "kind": "food",
+     "title": "Dinner with a Rainbow Bridge view",
+     "ja": "お台場でディナー",
+     "area": "Odaiba",
+     "lat": 35.62781,
+     "lng": 139.77356,
+     "about": "Aqua City and Decks shopping malls have restaurants with terrace or window views over the bay and the Rainbow Bridge; Aqua City's 5th floor 'Tokyo Ramen Kokugikan' gathers ramen shops from around Japan.",
+     "cool": "Ramen or izakaya with the illuminated bridge in front of you.",
+     "price": "≈¥1,500–5,000 pp",
+     "hours": "Restaurants ≈11:00–23:00",
+     "need": "1–1.5 h",
+     "url": "https://www.aquacity.jp/",
+     "options": [
+      {
+       "id": "j12-12-a",
+       "title": "Tsukishima Monja Street",
+       "ja": "月島もんじゃストリート",
+       "lat": 35.66388,
+       "lng": 139.7821,
+       "about": "Two stops from Toyosu on the Yūrakuchō Line: a street lined with dozens of monjayaki restaurants where you cook a gooey savoury pancake on your table griddle.",
+       "cool": "Tokyo's own (and messier) answer to Osaka's okonomiyaki.",
+       "price": "≈¥2,000–3,500",
+       "hours": "Most ≈17:00–22:00 (some from lunch)",
+       "url": "https://www.monja.gr.jp/",
+       "tips": [
+        "Staff usually help you cook the first one — ask 'tsukutte kudasai'."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j12-13",
+     "t": "21:00",
+     "end": "21:45",
+     "kind": "night",
+     "title": "Odaiba Seaside Park & Rainbow Bridge by night",
+     "ja": "お台場海浜公園の夜景",
+     "area": "Odaiba",
+     "lat": 35.63081,
+     "lng": 139.77661,
+     "about": "A sandy beach promenade facing the illuminated Rainbow Bridge, the Tokyo skyline and a replica of the Statue of Liberty.",
+     "cool": "The bridge and Tokyo Tower glowing across the water, boats with lantern lights drifting by.",
+     "price": "Free",
+     "hours": "Always open",
+     "need": "45 min",
+     "tips": [
+      "The life-size Unicorn Gundam at DiverCity was removed in Aug 2026 — the Gundam Base shop remains (check).",
+      "Yurikamome back to Shin-Toyosu ≈16 min; last trains ≈midnight."
+     ],
+     "url": "https://www.tptc.co.jp/en/park/01_02"
+    }
+   ]
+  },
+  {
+   "id": "j13",
+   "date": "2027-05-12",
+   "city": "Tokyo",
+   "title": "Old Tokyo, Ginza & a farewell feast",
+   "ja": "谷根千・銀座・最後の晩餐",
+   "kanji": "粋",
+   "kanjiMeaning": "Edo chic",
+   "holiday": null,
+   "stay": "stay-tokyo-2",
+   "weather": "≈15–23 °C, sunny spells; early-summer warmth",
+   "summary": "The last full day: old-Tokyo lanes of Yanaka and Nezu with a 1938 kissaten breakfast, Ginza for stationery and gifts, a rest to pack, then a sukiyaki farewell dinner and Tokyo Tower glowing at night.",
+   "items": [
+    {
+     "id": "j13-01",
+     "t": "08:15",
+     "kind": "transit",
+     "title": "Toyosu → Nezu",
+     "ja": "豊洲 → 根津",
+     "area": "Toyosu → Yanaka",
+     "lat": 35.72021,
+     "lng": 139.76069,
+     "about": "Yūrakuchō Line to Yūrakuchō, walk to Hibiya, Chiyoda Line to Nezu.",
+     "cool": "—",
+     "need": "≈35 min",
+     "transit": {
+      "mode": "metro",
+      "line": "Yūrakuchō Line + Chiyoda Line",
+      "from": "Toyosu",
+      "to": "Nezu",
+      "duration": "≈30 min",
+      "cost": "≈¥210–260 pp"
+     }
+    },
+    {
+     "id": "j13-02",
+     "t": "08:50",
+     "end": "09:30",
+     "kind": "sight",
+     "title": "Nezu Shrine & its torii tunnel",
+     "ja": "根津神社",
+     "area": "Nezu",
+     "lat": 35.72021,
+     "lng": 139.76069,
+     "about": "A beautifully preserved 1706 shrine complex with lacquered gates, carved transoms and a hillside tunnel of small vermilion torii — Fushimi Inari in miniature.",
+     "cool": "The azalea hillside (≈3,000 bushes) may still show late blooms; the whole shrine is an Important Cultural Property and nearly empty in the morning.",
+     "price": "Free (azalea garden has a small fee in season)",
+     "hours": "Grounds ≈06:00–17:00",
+     "need": "40 min",
+     "url": "https://www.nedujinja.or.jp/",
+     "options": [
+      {
+       "id": "j13-02-a",
+       "title": "Swap the day: Kamakura on a weekday",
+       "ja": "鎌倉日帰り（平日）",
+       "lat": 35.32609,
+       "lng": 139.55644,
+       "about": "If you skipped it in Golden Week: the Great Buddha, Hase-dera's sea view and Tsurugaoka Hachimangū are far calmer on a Wednesday.",
+       "cool": "Sea air, temples and a giant bronze Buddha before flying home.",
+       "price": "JR ≈¥900–1,000 each way from Tokyo; Great Buddha ¥300",
+       "hours": "Temples ≈08:00–17:00",
+       "url": "https://www.trip-kamakura.com/",
+       "tips": [
+        "Take the JR Yokosuka Line from Tokyo/Shimbashi (≈1 h). Back by 17:00 for packing and dinner."
+       ]
+      },
+      {
+       "id": "j13-02-b",
+       "title": "Akihabara instead",
+       "ja": "秋葉原",
+       "lat": 35.69833,
+       "lng": 139.77306,
+       "about": "Electric Town: anime, retro games, gachapon halls, maid cafés and electronics.",
+       "cool": "Retro-game shops like Super Potato and multi-floor gachapon capsule-toy halls.",
+       "price": "Free to browse",
+       "hours": "Shops ≈10:00/11:00–20:00",
+       "url": "https://akiba.or.jp/"
+      }
+     ]
+    },
+    {
+     "id": "j13-03",
+     "t": "09:35",
+     "end": "10:20",
+     "kind": "cafe",
+     "title": "Breakfast at Kayaba Coffee (1938)",
+     "ja": "カヤバ珈琲",
+     "area": "Yanaka",
+     "lat": 35.72115,
+     "lng": 139.77077,
+     "about": "A wooden corner kissaten from 1938, rescued by neighbours and reopened in 2009; upstairs is a tatami room.",
+     "cool": "The thick, fluffy tamago (egg) sandwich and a 'Russian' (coffee + cocoa) in a 90-year-old café.",
+     "price": "≈¥1,200–2,000 pp",
+     "hours": "08:00–18:00",
+     "closed": "Mondays",
+     "need": "45 min",
+     "url": "https://www.kayaba-coffee.com/"
+    },
+    {
+     "id": "j13-04",
+     "t": "10:20",
+     "end": "12:00",
+     "kind": "sight",
+     "title": "Yanaka: temples, cemetery & Yanaka Ginza",
+     "ja": "谷中散歩・谷中銀座",
+     "area": "Yanaka",
+     "lat": 35.72765,
+     "lng": 139.76532,
+     "about": "'Yanesen' survived both the 1923 earthquake and WWII bombing: wooden houses, ~70 temples, a leafy cemetery and the small Yanaka Ginza shopping street with its 'Yūyake Dandan' sunset steps.",
+     "cool": "Cats, croquettes from the butcher, an old bathhouse turned art gallery (SCAI The Bathhouse) — Tokyo as it was.",
+     "price": "Free; snacks ≈¥100–500",
+     "hours": "Shops ≈10:00–18:00",
+     "need": "1.5–2 h",
+     "tips": [
+      "SCAI The Bathhouse is open Tue–Sat (exhibitions change; check).",
+      "Yanaka Ginza is short — eat at the shop counter, not while walking."
+     ],
+     "url": "https://www.yanakaginza.com/"
+    },
+    {
+     "id": "j13-05",
+     "t": "12:00",
+     "kind": "transit",
+     "title": "Nippori → Ginza",
+     "ja": "日暮里 → 銀座",
+     "area": "Yanaka → Ginza",
+     "lat": 35.67124,
+     "lng": 139.76503,
+     "about": "JR Yamanote Line from Nippori to Yūrakuchō, walk 5 min into Ginza.",
+     "cool": "—",
+     "need": "≈25 min",
+     "transit": {
+      "mode": "train",
+      "line": "JR Yamanote Line",
+      "from": "Nippori",
+      "to": "Yūrakuchō",
+      "duration": "≈20 min",
+      "cost": "≈¥210 pp"
+     }
+    },
+    {
+     "id": "j13-06",
+     "t": "12:30",
+     "end": "13:30",
+     "kind": "food",
+     "title": "Lunch in Ginza",
+     "ja": "銀座でランチ",
+     "area": "Ginza",
+     "lat": 35.67227,
+     "lng": 139.76521,
+     "about": "Ginza Kagari: the creamy chicken-paitan ramen that started a Tokyo trend, served with seasonal vegetables.",
+     "cool": "Velvety, rich, elegant — ramen in Ginza style.",
+     "price": "≈¥1,300–1,800 pp",
+     "hours": "11:00–22:00 (Sat–Sun to 21:30)",
+     "need": "1 h (+ queue)",
+     "tips": [
+      "Arrive before 11:00 or around 15:00–16:00 for the shortest queue; ≈18 counter seats."
+     ],
+     "url": "https://www.google.com/maps/search/?api=1&query=Ginza+Kagari+Honten",
+     "options": [
+      {
+       "id": "j13-06-a",
+       "title": "Tsujihan kaisendon (Nihombashi)",
+       "ja": "日本橋 海鮮丼 つじ半",
+       "lat": 35.68076,
+       "lng": 139.7716,
+       "about": "The seafood-tower rice bowl finished with sea-bream broth, if you skipped it on day one.",
+       "cool": "One last great seafood bowl.",
+       "price": "≈¥1,500–3,800",
+       "hours": "≈10:00–22:00 (queue)",
+       "url": "https://www.tsujihan-jp.com/"
+      },
+      {
+       "id": "j13-06-b",
+       "title": "Depachika picnic at Ginza Six rooftop",
+       "ja": "GINZA SIX 屋上庭園でピクニック",
+       "lat": 35.66963,
+       "lng": 139.76406,
+       "about": "Buy bento and sweets in the basement food hall and eat in the free rooftop garden.",
+       "cool": "A quiet green terrace above Ginza.",
+       "price": "≈¥1,500–2,500",
+       "hours": "Rooftop ≈07:00–23:00",
+       "url": "https://ginza6.tokyo/"
+      }
+     ]
+    },
+    {
+     "id": "j13-07",
+     "t": "13:30",
+     "end": "16:00",
+     "kind": "shop",
+     "title": "Ginza: stationery, gifts & souvenirs",
+     "ja": "銀座でお買い物",
+     "area": "Ginza",
+     "lat": 35.67298,
+     "lng": 139.76737,
+     "about": "G.Itoya's 12-floor stationery tower (washi, fountain pens, custom notebooks), the Uniqlo and Muji flagships, Ginza Six, and Mitsukoshi's food hall for edible omiyage.",
+     "cool": "Design your own notebook at Itoya; the rooftop of Ginza Six and Itoya's top-floor café are calm hideaways.",
+     "price": "Free to browse",
+     "hours": "≈10:00/11:00–20:00",
+     "need": "2–2.5 h",
+     "tips": [
+      "Tax-free shopping now works as a refund at the airport (since Nov 2026): show passport in the shop, keep goods unused and unopened, and present them to customs at Haneda before check-in.",
+      "Gift ideas: Kyūkyodō incense, furoshiki cloths, Tokyo Banana, Ginza Kimuraya anpan."
+     ],
+     "url": "https://www.ito-ya.co.jp/"
+    },
+    {
+     "id": "j13-08",
+     "t": "16:15",
+     "end": "18:00",
+     "kind": "stay",
+     "title": "Back to Toyosu: rest & pack",
+     "ja": "ホテルで荷造り",
+     "area": "Toyosu",
+     "lat": 35.64701,
+     "lng": 139.78686,
+     "about": "Yūrakuchō Line Ginza-itchōme → Toyosu (≈6 min) + 10 min walk, or taxi.",
+     "cool": "—",
+     "need": "1.5 h",
+     "tips": [
+      "Put all tax-free purchases in the cabin bag or a separate bag you can show to customs at the airport.",
+      "Ask the front desk to book a taxi for 06:45 tomorrow."
+     ],
+     "transit": {
+      "mode": "metro",
+      "line": "Tokyo Metro Yūrakuchō Line",
+      "from": "Ginza-itchōme",
+      "to": "Toyosu",
+      "duration": "≈6 min",
+      "cost": "≈¥180 pp"
+     }
+    },
+    {
+     "id": "j13-09",
+     "t": "18:30",
+     "end": "20:30",
+     "kind": "food",
+     "title": "Farewell dinner: sukiyaki at Ningyōchō Imahan",
+     "ja": "人形町今半 本店で送別すき焼き",
+     "area": "Ningyōchō",
+     "lat": 35.6858,
+     "lng": 139.78368,
+     "about": "Imahan has served wagyu since 1895; at the Ningyōchō main shop a kimono-clad server cooks sukiyaki at your table in a private or semi-private tatami room.",
+     "cool": "Silky black-wagyu slices dipped in raw egg — the perfect last night in Japan.",
+     "price": "Dinner sukiyaki from ≈¥9,900 pp (+12% service, drinks)",
+     "hours": "Weekdays 11:00–15:00, 17:00–22:00 (last order 21:00)",
+     "need": "2 h",
+     "booking": "Book online 2–4 weeks ahead (official site).",
+     "tips": [
+      "From Toyosu: taxi ≈15 min (≈¥2,500) or Yūrakuchō Line → Hibiya Line to Ningyōchō (≈25 min)."
+     ],
+     "url": "https://imahan-tokyo.com/official/honten/",
+     "options": [
+      {
+       "id": "j13-09-a",
+       "title": "Gonpachi Nishi-Azabu",
+       "ja": "権八 西麻布",
+       "lat": 35.6602,
+       "lng": 139.72357,
+       "about": "Huge wooden izakaya-hall that inspired the House of Blue Leaves fight in Kill Bill; yakitori, soba and sushi upstairs.",
+       "cool": "Theatrical, fun, great for a celebration.",
+       "price": "≈¥5,000–8,000 pp",
+       "hours": "≈11:30–23:30 (check)",
+       "url": "https://gonpachi.jp/nishi-azabu/",
+       "tips": [
+        "10 min taxi from Tokyo Tower — good to combine."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "j13-10",
+     "t": "21:00",
+     "end": "22:00",
+     "kind": "night",
+     "title": "Tokyo Tower glowing at night",
+     "ja": "夜の東京タワー",
+     "area": "Shiba Park",
+     "lat": 35.65861,
+     "lng": 139.74556,
+     "about": "The 333 m 1958 tower, lit warm orange ('Landmark Light'). Ride to the 150 m Main Deck or simply admire it from Shiba Park and Zōjō-ji temple below.",
+     "cool": "The Zōjō-ji temple gate with the glowing tower behind it — a perfect last photo.",
+     "price": "Main Deck ¥1,500; Top Deck Tour ¥3,300 online",
+     "hours": "09:00–23:00 (last entry 22:30)",
+     "need": "1 h",
+     "tips": [
+      "From Ningyōchō: taxi ≈20 min (≈¥3,000) or Hibiya Line to Kamiyachō + 7 min walk.",
+      "Taxi back to Toyosu ≈15–20 min (≈¥3,000–3,500)."
+     ],
+     "url": "https://www.tokyotower.co.jp/"
+    }
+   ]
+  },
+  {
+   "id": "j14",
+   "date": "2027-05-13",
+   "city": "Tokyo",
+   "title": "Sayōnara, until next time",
+   "ja": "さようなら、また来ます",
+   "kanji": "再",
+   "kanjiMeaning": "again",
+   "holiday": null,
+   "stay": null,
+   "weather": "Tokyo ≈15–23 °C; Munich ≈8–19 °C",
+   "summary": "An early taxi along the bay to Haneda Terminal 3, the tax-free refund at customs, one last onigiri, and the flight home the same afternoon.",
+   "items": [
+    {
+     "id": "j14-01",
+     "t": "06:15",
+     "kind": "stay",
+     "title": "Check out & konbini breakfast",
+     "ja": "チェックアウト・コンビニ朝ごはん",
+     "area": "Toyosu",
+     "lat": 35.64701,
+     "lng": 139.78686,
+     "about": "Quick check-out; grab onigiri, egg sandwich and a hot coffee at the nearest konbini.",
+     "cool": "One last egg sandwich.",
+     "need": "20 min",
+     "fixed": true
+    },
+    {
+     "id": "j14-02",
+     "t": "06:45",
+     "end": "07:15",
+     "kind": "transit",
+     "title": "Taxi Toyosu → Haneda Terminal 3",
+     "ja": "タクシーで羽田空港第3ターミナルへ",
+     "area": "Toyosu → Haneda",
+     "lat": 35.54492,
+     "lng": 139.76789,
+     "about": "Over the bay on the Shuto Expressway — before the morning rush this takes ≈25–30 min.",
+     "cool": "Sunrise over Tokyo Bay from the Rainbow-Bridge-side expressway.",
+     "need": "≈30 min",
+     "tips": [
+      "Book the taxi the evening before through the hotel (or the GO / Uber app).",
+      "Backup: airport limousine bus from Toyosu Station (≈15 min walk) — early departures ≈05:45 / 06:15, ≈20–35 min, ≈¥1,000 (check timetable).",
+      "Train backup: Yurikamome to Shimbashi + JR/Keikyu or monorail ≈60–70 min."
+     ],
+     "transit": {
+      "mode": "taxi",
+      "line": "Taxi (metered — Koto ward isn't on the fixed-fare chart)",
+      "from": "Hotel JAL City Tokyo Toyosu",
+      "to": "Haneda Airport T3 departures (3F)",
+      "duration": "≈25–30 min",
+      "cost": "≈¥7,000–9,000 total incl. tolls"
+     }
+    },
+    {
+     "id": "j14-03",
+     "t": "07:20",
+     "end": "08:45",
+     "kind": "transit",
+     "title": "Check-in, tax-free refund at customs, security",
+     "ja": "チェックイン・免税手続き・保安検査",
+     "area": "Haneda T3",
+     "lat": 35.54492,
+     "lng": 139.76789,
+     "about": "Lufthansa check-in on the 3F departures hall. With tax-free purchases, present goods + passport at the customs tax-refund counter (before checking any bag that contains them).",
+     "cool": "Edo Kōji on the 4th floor — a mock Edo-period street of shops and restaurants — for a last stroll before security.",
+     "need": "≈1–1.5 h",
+     "tips": [
+      "Arrive ≥2 h before departure; Golden Week is over but mornings are busy.",
+      "Use remaining Suica balance at shops/vending machines; IC cards can't be refunded easily for foreign wallets.",
+      "Spend coins at the gift shops — Japanese coins are not exchanged abroad."
+     ],
+     "url": "https://tokyo-haneda.com/en/",
+     "fixed": true
+    },
+    {
+     "id": "j14-04",
+     "t": "09:25",
+     "end": "16:45",
+     "kind": "flight",
+     "title": "LH715 Tokyo Haneda → Munich",
+     "ja": "ルフトハンザ715便 羽田→ミュンヘン",
+     "area": "HND → MUC",
+     "about": "Lufthansa Airbus A350-900, ≈14 h 20 min (routing avoids Russian airspace). Arrives Munich T2 the same day at 16:45.",
+     "cool": "Fly home on the same calendar day you leave — with a suitcase full of matcha.",
+     "need": "≈14 h 20 min",
+     "tips": [
+      "Stay awake on the second half of the flight to land ready for a normal night's sleep in Munich."
+     ],
+     "fixed": true,
+     "transit": {
+      "mode": "flight",
+      "line": "Lufthansa LH715",
+      "from": "Tokyo Haneda T3",
+      "to": "Munich T2",
+      "duration": "≈14 h 20 min",
+      "cost": "—"
+     }
+    }
+   ]
+  }
+ ],
+ "info": [
+  {
+   "id": "info-entry",
+   "icon": "🛂",
+   "title": "Entry & Visit Japan Web",
+   "body": "Fill in Visit Japan Web (immigration + customs) a few days before the flight and save both QR codes offline. At Haneda you scan them at the immigration kiosks and the customs e-gates — no paper forms.",
+   "tips": [
+    "Passport must be valid for the whole stay; check whether your passport needs a visa (visa-exempt nationalities get 90 days on arrival).",
+    "JESTA (Japan's planned e-travel authorisation) is not expected before fiscal 2028 — not needed for this trip.",
+    "Departure tax (¥3,000 since July 2026) is already included in airline tickets."
+   ]
+  },
+  {
+   "id": "info-ic",
+   "icon": "🚇",
+   "title": "Suica / PASMO / ICOCA in your phone",
+   "body": "One IC card pays for nearly all trains, subways, buses, konbini and vending machines across Tokyo, Osaka, Kyoto and Nara. On iPhone add Suica in Apple Wallet (or JR East's English 'Welcome Suica Mobile' app); ICOCA is the Kansai equivalent but Suica works there too.",
+   "tips": [
+    "Add Suica to Apple Wallet before the trip and set it as Express Transit card — just tap, no Face ID.",
+    "Top up with Mastercard or Amex; many foreign Visa cards are declined for Suica top-ups in Wallet.",
+    "Most Android phones bought outside Japan cannot hold Suica — buy a physical card (Welcome Suica / PASMO Passport / ICOCA) at the airport or station.",
+    "Each traveller needs their own card/phone; tap in AND out."
+   ]
+  },
+  {
+   "id": "info-money",
+   "icon": "💴",
+   "title": "Cash vs cards",
+   "body": "Cards (Visa/Mastercard, contactless) work in hotels, department stores, chains and most restaurants, but temples, market stalls, small izakaya and shrines are often cash-only.",
+   "tips": [
+    "Carry ≈¥10,000–20,000 each; withdraw at 7-Eleven (Seven Bank) or Japan Post ATMs, which accept foreign cards.",
+    "Have a coin purse — you'll collect lots of ¥100 and ¥500 coins.",
+    "Choose to be charged in JPY (not EUR) when a card terminal asks."
+   ]
+  },
+  {
+   "id": "info-taxfree",
+   "icon": "🧾",
+   "title": "Tax-free shopping = refund at the airport (new)",
+   "body": "Since 1 Nov 2026 Japan uses a refund system: you pay the 10% consumption tax in 'tax-free' shops (≥¥5,000 excl. tax per shop per day, with passport), then customs confirms at departure that you're exporting the goods and the tax is refunded.",
+   "tips": [
+    "Always show your passport at purchase so the shop registers the sale electronically.",
+    "Keep goods unused; pack them in cabin luggage or present them at the Haneda customs refund point BEFORE checking the bag.",
+    "Allow extra time at the airport on 13 May for the refund procedure; check the current rules and refund method before the trip."
+   ]
+  },
+  {
+   "id": "info-data",
+   "icon": "📶",
+   "title": "eSIM or pocket Wi-Fi",
+   "body": "An eSIM (e.g. Ubigi, Airalo, Saily, or a Japanese carrier's tourist eSIM) is easiest: buy and install at home, activate on landing. 10–20 GB for 15 days is plenty for maps and translation.",
+   "tips": [
+    "Check that both phones are carrier-unlocked and eSIM-capable.",
+    "Pocket Wi-Fi routers (rent online, pick up at Haneda) suit couples who share data — but one device to charge and not lose.",
+    "Download Google Maps offline areas and the Google Translate Japanese pack as backup."
+   ]
+  },
+  {
+   "id": "info-etiquette",
+   "icon": "🙏",
+   "title": "Trash, quiet trains & everyday etiquette",
+   "body": "Public bins are rare — carry a small bag for your rubbish and drop it at konbini or hotel bins. Eating while walking is frowned upon (and banned in Nishiki, Nakamise, Tsukiji lanes): eat at the stall.",
+   "tips": [
+    "On trains: no phone calls, speak softly, backpacks in front or on the rack.",
+    "Stand on the LEFT of escalators in Tokyo, on the RIGHT in Osaka (Kyoto: mostly left).",
+    "Shoes off where you see a step up or slippers; toilet slippers stay in the toilet.",
+    "Queue in the marked lines on the platform; let people off first."
+   ]
+  },
+  {
+   "id": "info-onsen",
+   "icon": "♨️",
+   "title": "Onsen, sentō & tattoos",
+   "body": "Bathing is naked and gender-separated: wash thoroughly at the shower stools first, keep the small towel out of the water (on your head is fine), no swimwear.",
+   "tips": [
+    "Many onsen still refuse visible tattoos; small ones can be covered with skin-colour patches — check the facility's policy.",
+    "The free footbath at Toyosu Senkyaku Banrai (11 May) has no tattoo issue.",
+    "Drink water and don't bathe straight after alcohol."
+   ]
+  },
+  {
+   "id": "info-tipping",
+   "icon": "🙇",
+   "title": "No tipping",
+   "body": "Tipping isn't done and can cause confusion — staff may run after you to return the money. Excellent service is simply the standard.",
+   "tips": [
+    "A sincere 'arigatō gozaimashita' and a small bow is the tip.",
+    "Some high-end restaurants add a 10–15% service charge and izakaya charge a small 'otōshi' cover — that's normal.",
+    "Pay at the register by the door, not at the table, in most casual restaurants."
+   ]
+  },
+  {
+   "id": "info-luggage",
+   "icon": "📦",
+   "title": "Luggage forwarding (takkyūbin)",
+   "body": "Hotels and konbini can send suitcases city-to-city with Yamato (Kuroneko) or Sagawa, usually next-day, for ≈¥2,000–3,500 per bag depending on size and distance.",
+   "tips": [
+    "For Tokyo → Osaka on 3 May just take the cases on the Shinkansen: Golden Week can add a day to deliveries and you check in at 14:00.",
+    "Osaka → Kyoto is one direct Keihan train between stations next to both hotels — carry.",
+    "Worth it: Kyoto → Toyosu. Send the big case on the evening of 10 May; it arrives on 11 May and you ride the Shinkansen light (confirm delivery time at the desk).",
+    "Fill in the slip with the next hotel's address, guest name and arrival date; keep the receipt."
+   ]
+  },
+  {
+   "id": "info-shinkansen",
+   "icon": "🚄",
+   "title": "Shinkansen: big-luggage rule & the Fuji seat",
+   "body": "On the Tōkaidō Shinkansen, any bag whose height + width + depth is 161–250 cm requires a seat 'with an oversized baggage area' (reserved at no extra cost); without it you pay ¥1,000 on board. Bags ≤160 cm go on the overhead rack. Over 250 cm: not allowed.",
+   "tips": [
+    "Mt Fuji is visible from seat E (two-seat side, window) in BOTH directions, ≈40–45 min after Tokyo.",
+    "Clear mornings give the best chance; in May Fuji hides in haze on many days.",
+    "Eating and drinking aboard is fine; keep the vestibule free for phone calls."
+   ]
+  },
+  {
+   "id": "info-jrpass",
+   "icon": "🎫",
+   "title": "Why the JR Pass isn't worth it here",
+   "body": "The 7-day JR Pass costs ¥50,000 (online) and doesn't cover the Nozomi without an extra ≈¥4,960 ticket per ride. Your two long rides are 8 days apart (3 and 11 May), so one 7-day pass can't even cover both.",
+   "tips": [
+    "Single tickets: Tokyo → Shin-Osaka ≈¥14,520 + Kyoto → Tokyo ≈¥13,970 + Osaka ⇄ Himeji/Kobe ≈¥3,000 ≈ ¥31,500 pp — far below a pass.",
+    "Kansai trips (Keihan, Kintetsu, Osaka Metro) are private lines the JR Pass doesn't cover anyway.",
+    "smartEX 'EX Hayatoku 21' fares (booked ≥21 days ahead) can be cheaper still — check if any seats are offered in Golden Week."
+   ]
+  },
+  {
+   "id": "info-smartex",
+   "icon": "📅",
+   "title": "smartEX: when and how to book",
+   "body": "Register for free on smartEX (English) with a credit card. You can request seats up to one year ahead; JR Central confirms train and seat from 08:00 JST one month before travel and emails you.",
+   "tips": [
+    "3 May (Tokyo → Shin-Osaka): request NOW; confirmation on 3 Apr 2027. In 2026 all Nozomi were all-reserved in Golden Week, so a reservation is essential.",
+    "11 May (Kyoto → Tokyo): request now; confirmation 11 Apr 2027.",
+    "Oversized-baggage seats can't be requested a year ahead — book them from one month before if a bag is over 160 cm.",
+    "Link your Suica as the boarding pass in smartEX, or print tickets at a station machine; changes are free before departure."
+   ]
+  },
+  {
+   "id": "info-gw",
+   "icon": "🎏",
+   "title": "Golden Week strategy (29 Apr – 5 May)",
+   "body": "Japan's biggest holiday week: 3, 4 and 5 May 2027 fall on Mon–Wed, making the whole country travel at once. Trains, castles, Kyoto and Osaka sights are at peak crowds.",
+   "tips": [
+    "Start famous sights at opening (Sensō-ji 06:20, Osaka Castle 08:45, Himeji 09:00) and save neighbourhood wandering for afternoons.",
+    "Nara is scheduled on Thu 6 May, the first normal weekday — by far the calmest day.",
+    "Reserve every Shinkansen seat, popular restaurants and timed tickets (Shibuya Sky, teamLab) in advance.",
+    "Book the Tokyo hotel for 30 Apr – 3 May now; prices rise and rooms vanish."
+   ]
+  },
+  {
+   "id": "info-quake",
+   "icon": "🌏",
+   "title": "Earthquake & safety basics",
+   "body": "Small tremors are common and buildings are built for them. In a strong quake: drop, cover under a table, hold on; stay inside until shaking stops; don't run outside under falling glass or signs.",
+   "tips": [
+    "Install the 'Safety tips' app (Japan Tourism Agency) for push alerts in English.",
+    "Know your hotel's emergency exit and the nearest evacuation area sign (green/white).",
+    "Emergency numbers: 110 police, 119 fire/ambulance. Japan Visitor Hotline: 050-3816-2787 (24 h, English)."
+   ]
+  },
+  {
+   "id": "info-phrases",
+   "icon": "🗣️",
+   "title": "Useful phrases",
+   "body": "A few words go a long way — people are delighted when you try.",
+   "tips": [
+    "Konnichiwa — hello · Arigatō gozaimasu — thank you · Sumimasen — excuse me / sorry",
+    "Kore o kudasai — this one, please · O-kaikei onegai shimasu — the bill, please",
+    "Futari desu — two people · Yoyaku shite imasu — we have a reservation",
+    "Eigo no menyū wa arimasu ka? — English menu? · Itadakimasu / Gochisōsama deshita — before / after eating",
+    "Toire wa doko desu ka? — where is the toilet? · Daijōbu — it's fine / OK"
+   ]
+  },
+  {
+   "id": "info-konbini",
+   "icon": "🍙",
+   "title": "Konbini: the traveller's best friend",
+   "body": "7-Eleven, FamilyMart and Lawson are everywhere and open 24 h: breakfast, ATMs, toilets, tickets, luggage forwarding, hot drinks in winter, cold ones in summer.",
+   "tips": [
+    "Must-tries: egg sandwich (tamago sando), Famichiki fried chicken, onigiri (tuna-mayo, salmon), melon pan, Lawson's 'Premium Roll Cake'.",
+    "Onigiri wrappers open in 3 numbered pulls — 1, 2, 3 — so the nori stays crisp.",
+    "Staff will ask 'Atatamemasu ka?' — want it heated? Yes for bento."
+   ]
+  },
+  {
+   "id": "info-lockers",
+   "icon": "🧳",
+   "title": "Coin lockers & luggage storage",
+   "body": "Stations have lockers in three sizes (≈¥400–1,000 per day); most now take Suica. Large lockers fill up early on holidays.",
+   "tips": [
+    "Hotels will always keep your bags before check-in and after check-out — use them on travel days.",
+    "Apps like ecbo cloak let you reserve storage in shops near stations.",
+    "Osaka Castle and Himeji have lockers at the stations, not at the keeps."
+   ]
+  },
+  {
+   "id": "info-deadlines",
+   "icon": "⏰",
+   "title": "Booking timeline",
+   "body": "Things to reserve, in order of urgency (all times JST unless noted).",
+   "tips": [
+    "NOW: Tokyo hotel 30 Apr–3 May (Golden Week). smartEX requests for 3 May and 11 May.",
+    "By early–mid March 2027: Kyoto kaiseki (Roan Kikunoi ≈1–2 months ahead; Kikunoi Honten 2–3 months).",
+    "From when sales open: teamLab Planets 11 May 17:30 slot (online only, dynamic prices).",
+    "3 Apr 08:00: smartEX confirms the 3 May seats · 11 Apr 08:00: 11 May seats confirmed.",
+    "Early–mid April: Pontochō kawayuka dinner (7 May), Camellia tea ceremony (10 May), Imahan sukiyaki (12 May), Kobe beef counter (5 May).",
+    "18 Apr 00:00 JST (= 17 Apr 17:00 Munich): Shibuya Sky tickets for 2 May go on sale.",
+    "By 6 May: Shigetsu shōjin lunch at Tenryū-ji for 9 May (needs 2–3 days' notice).",
+    "Free-cancellation deadlines: Osaka hotel 1 May, Kyoto 5 May, Toyosu 9 May."
+   ]
+  }
+ ]
+}

@@ -26,12 +26,16 @@ say "Building…"
 python3 tools/build.py
 python3 - <<'PY'
 import re, subprocess, sys, tempfile, os
-s = open("index.html", encoding="utf-8").read()
+# korea.html = Korea app, index.html = trip hub, japan/index.html = Japan app (checked once it exists)
+pages = ["korea.html", "index.html"] + [p for p in ["japan/index.html"] if os.path.exists(p)]
 bad = 0
-for i, sc in enumerate(re.findall(r'<script(?: type="module")?>(.*?)</script>', s, re.S)):
-    f = os.path.join(tempfile.gettempdir(), f"sb-check-{i}.mjs"); open(f, "w").write(sc)
-    r = subprocess.run(["node", "--check", f], capture_output=True, text=True); os.remove(f)
-    if r.returncode: bad += 1; print(r.stderr[:800])
+for page in pages:
+    s = open(page, encoding="utf-8").read()
+    for i, sc in enumerate(re.findall(r'<script(?: type="module")?>(.*?)</script>', s, re.S)):
+        f = os.path.join(tempfile.gettempdir(), f"sb-check-{os.getpid()}-{i}.mjs"); open(f, "w").write(sc)
+        r = subprocess.run(["node", "--check", f], capture_output=True, text=True); os.remove(f)
+        if r.returncode: bad += 1; print(f"{page} · inline script {i}:", r.stderr[:800])
+    print(f"checked {page}")
 sys.exit(1 if bad else 0)
 PY
 ok "Build OK ($(cat .build-stamp))"
@@ -82,7 +86,7 @@ if ! gh api "repos/$REPO/pages" >/dev/null 2>&1; then
   ok "Pages enabled"
 fi
 
-# ---- 6. wait until the live site serves this build -------------------------
+# ---- 6. wait until the live site serves this build (stamp in the root hub index.html)
 STAMP="$(cat .build-stamp)"
 say "Waiting for $SITE to serve build $STAMP (usually 30–120 s; the very first build can take ~5 min)…"
 HEAD_SHA="$(git rev-parse HEAD)"
@@ -91,8 +95,8 @@ for i in $(seq 1 120); do
   if [[ "$LIVE_SHA" == "$HEAD_SHA" ]] || curl -fsSL -H 'Cache-Control: no-cache' "${SITE}index.html?nocache=$RANDOM" 2>/dev/null | grep -q "name=\"build\" content=\"$STAMP\""; then
     echo; ok "Live: $SITE"
     echo
-    printf "   Your link:   %s\n" "$SITE"
-    printf "   Her link:    %s?as=her   (or copy it from ⋯ → Sync, which adds the sync key)\n" "$SITE"
+    printf "   Trip hub:    %s   (her link: %s?as=her)\n" "$SITE" "$SITE"
+    printf "   Korea:       %skorea.html   · Japan: %sjapan/\n" "$SITE" "$SITE"
     echo
     warn "Phones may show the previous version for up to ~10 min (GitHub Pages cache). Pull-to-refresh helps."
     exit 0

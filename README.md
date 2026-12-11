@@ -1,6 +1,21 @@
-# roameo · Seoul ⇄ Busan
+# roameo · our trips
 
-*Two leaves. One shared adventure.* A single-file trip companion that opens on the roameo brand splash and hands off to the Seoul ⇄ Busan trail.
+*Two leaves. One shared adventure.* Trip companions for two. The site root is a small **trip hub** where you pick a country; each trip is its own app.
+
+## Site structure
+
+| Path | What it is |
+| --- | --- |
+| `/` (`index.html`) | **Trip hub.** roameo logo, wordmark and motto, plus one card per trip: **Japan 日本** (upcoming, 29 Apr – 13 May 2027, live countdown to the Munich departure; selected on every load) and **Korea 한국** (previous trip, 28 Oct – 7 Nov 2026). Swipe the cards on a phone, or use ← → / Tab / Enter on a keyboard (radiogroup semantics). **Open Japan** goes to `japan/` and **Revisit Korea** to `korea.html`. One self-contained file with inline CSS/JS and no 3D. To add a country, add an entry to `TRIPS` (and an `ART` illustration) in the inline script. |
+| `korea.html` | **Korea app** (Seoul ⇄ Busan, 2026). This was the site's `index.html` until Dec 2026. It is now framed as a past trip: the splash shows *Past trip · Oct–Nov 2026* and ⋯ → **All trips** goes back to the hub. Data, sync (`trips/seoul-busan-2026`) and storage keys are unchanged. |
+| `japan/` | **Japan app** (2027), built separately; its trip data lives in `japan/data/trip.json`. |
+| `visual-review/` | Korea's 40-place scene gallery (its iframe loads `korea.html?visual-preview=1`). |
+
+**Old links keep working.** The hub runs a tiny script before it renders. Any link carrying `trip`, `fb`, `game`, `game-invite`, `visual-preview`, `motion-preview`, `visual-before`, `debug`, `freeze` or `p` (shared picks), or a non-empty `#hash`, is replaced with `korea.html` + the same query and hash. For example, `/?trip=sandbox&as=her` becomes `korea.html?trip=sandbox&as=her`. A plain `/?as=her` (or `as=me`) stays on the hub. It stores the role exactly like the Korea app does (`localStorage["sbtrip-role"]`) and adds `as=` to the trip it opens. Home-screen icons use the manifest's `start_url: "./"`, so they now open the hub.
+
+The Korea app's history continues below.
+
+**Version 2.0** — roameo becomes a trip hub: the start page lets you pick a country (Japan 2027 upcoming and selected by default, Korea 2026 as a past trip). Korea moved to `korea.html` (old links redirect). New Japan app at `japan/` — "tabiji 旅路": washi/sumi/vermilion design, Shinkansen route navigator, noren transitions, hanko stamp book, kanji of the day, Golden Week touches, omikuji, hearts and stamps synced between both phones, and a researched 15-day itinerary (`japan/data/trip.json`).
 
 **Version 1.18.1** — Completes the monitor-framing follow-up: game characters are 20% larger than v1.18 on mouse/trackpad monitors. Phone and touch-tablet framing is unchanged. Includes all prior game v4, map/3D smoothness, Discover, sandbox and comfort integrations.
 
@@ -50,7 +65,7 @@
 
 **Version 0.1** — first complete release (Oct 2026): full 11-day trail, character pick, per-stop stages and moments, quiz, live two-phone sync, Busan interlude, finale.
 
-A single-file trip companion (`index.html`) with a 3D trail, choice cards with ♥ picks for two people, live sync (Firebase), Google My Maps export and an illustrated itinerary.
+The Korea app (`korea.html`, formerly `index.html`) is a single-file trip companion with a 3D trail, choice cards with ♥ picks for two people, live sync (Firebase), Google My Maps export and an illustrated itinerary.
 
 ## Deploy / redeploy (one command)
 
@@ -60,9 +75,11 @@ A single-file trip companion (`index.html`) with a 3D trail, choice cards with �
 ./deploy.sh --check         # build + syntax check only
 ```
 
+`tools/build.py` injects the Korea data into `korea.html` and versions its assets. It writes the same `<meta name="build">` stamp into `korea.html`, the hub `index.html` and `japan/index.html` (only if that file exists; set `ROAMEO_SKIP_JAPAN_STAMP=1` to leave it alone). `--check` runs `node --check` on the inline scripts of `korea.html`, `index.html` and `japan/index.html` (if present). After a push, the deploy waits until the live root `index.html` (the hub) serves the new stamp.
+
 The first run logs you into GitHub in the browser, creates the public repo `seoul-busan` and switches GitHub Pages on. Every later run just pushes your changes and prints the live URL once the new build is served.
 
-Site: `https://<your-github-user>.github.io/seoul-busan/` · her link adds `?as=her` (copy it from ⋯ → Sync inside the app so it carries the sync key).
+Site: `https://<your-github-user>.github.io/seoul-busan/` (hub) · Korea: `…/korea.html` · Japan: `…/japan/`. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
 
 ## On the phone
 
@@ -98,11 +115,11 @@ Site: `https://<your-github-user>.github.io/seoul-busan/` · her link adds `?as=
 ## Editing
 
 - Content lives in `data/meta.json`, `data/days-a.json`, `data/days-b.json`. After changing stops/options run `python3 tools/commutes.py` (OSRM routing, cached) and then deploy.
-- UI/3D code is in `index.html`. `tools/build.py` injects the data and stamps the build; `deploy.sh` runs it for you.
+- The Korea UI/3D code is in `korea.html`. `tools/build.py` injects the data and stamps the build; `deploy.sh` runs it for you.
 - The additive interface layer lives in `experience.css` and `experience.js`, loaded by two tags at the end of the document head. It uses the existing app/navigation handlers, leaves 3D geometry and camera framing untouched, and does not run in `?visual-preview=1`. `tools/build.py` versions both tags (`?v=` content hash), like `place-scenes.js`, so phones never keep a stale copy.
 - The trip map lives in `trip-map.js`, loaded by one `defer` tag after `experience.js` and versioned the same way. It injects its own styles. It loads Leaflet, MapLibre GL and the Leaflet–MapLibre bridge from unpkg (pinned versions with SRI) only the first time the map opens. It reads `APP.days`, `APP.placeOf`, the trip-data commutes and Explore ideas, and the `sbtrip-props-v1` cache; it never writes them. Every change goes through `APP.openComposer`. It does not run in `?visual-preview=1`.
 - Street scenery (ginkgo trees, hanok lamps, lantern wires, gates, Hangul signs, benches, flowers) is generated per day in `buildStreet()`; the Hangul sign words live in the `hangulTex` atlas next to it. Counts scale down automatically on phones (`lowEnd`).
-- Local preview: `python3 -m http.server 8765` → http://127.0.0.1:8765/index.html · add `?debug=1` for the on-screen diagnostics overlay.
+- Local preview: `python3 -m http.server 8765` → http://127.0.0.1:8765/ (hub) · http://127.0.0.1:8765/korea.html (Korea app) · add `?debug=1` for the on-screen diagnostics overlay.
 
 ## Cinematic visual revision
 
@@ -110,13 +127,13 @@ The revision developed on `visual/cinematic-scenes` is integrated into `main`: *
 
 Travel now connects scenes with continuous world reveals, lighting handoffs and frame-rate-independent camera/pose springs instead of blank-canvas fades at every stop. Phone sheet framing, interactive camera controls and reduced-motion support are preserved.
 
-Open `/visual-review/` for the 40-place comparison gallery, or `/index.html?motion-preview=1` for the real trail and controls without live sync. See [VISUAL-SCENES.md](./VISUAL-SCENES.md) for visual direction, motion behavior and validation commands. Integration and local validation do not deploy the site; publishing remains a separate step.
+Open `/visual-review/` for the 40-place comparison gallery, or `/korea.html?motion-preview=1` for the real trail and controls without live sync. See [VISUAL-SCENES.md](./VISUAL-SCENES.md) for visual direction, motion behavior and validation commands. Integration and local validation do not deploy the site; publishing remains a separate step.
 
 ## Live sync
 
 In the app: ⋯ → **Sync between phones** → follow the 4 steps (free Firebase project, Firestore, rules, paste `firebaseConfig`). Then **Copy her link** and send it.
 
-Places saved on the trip map live in the trip document under `saved.<place>.<her|me>` (title, Korean name, position, kind, score, top reasons, where it was found). They are written only when someone taps ♡. `index.html` hands the map `APP.syncSet` and an `APP` `"remote"` event for this; nothing else in the plan is touched. In a test copy (`?trip=sandbox…`), saves go to the copy like everything else.
+Places saved on the trip map live in the trip document under `saved.<place>.<her|me>` (title, Korean name, position, kind, score, top reasons, where it was found). They are written only when someone taps ♡. `korea.html` hands the map `APP.syncSet` and an `APP` `"remote"` event for this; nothing else in the plan is touched. In a test copy (`?trip=sandbox…`), saves go to the copy like everything else.
 
 ### Test as her (safe copy)
 
@@ -190,13 +207,13 @@ Forty scene designs serve 41 selectable visits with place-specific Three.js envi
 
 ### Stages
 
-Each of the 127 selectable entries has a scene override in `SCENE` (`index.html`): a painted horizon backdrop (Bugaksan ridge, Namsan forest, Seoul/Busan skylines, Han River bridges, Gwangan bridge over the sea, Gamcheon hill houses, Jagalchi harbour, Seongsu brick), a neighbourhood kit, and — for every meal — the actual dish on a table beside the couple (cutlet, kalguksu, gukbap, dumplings, BBQ, skewers, chimaek, clams, grilled fish, eomuk, tteokbokki, bindaetteok, yukhoe…). Restaurants and shops carry their real Hangul sign. Backdrops cross-fade between day and night versions.
+Each of the 127 selectable entries has a scene override in `SCENE` (`korea.html`): a painted horizon backdrop (Bugaksan ridge, Namsan forest, Seoul/Busan skylines, Han River bridges, Gwangan bridge over the sea, Gamcheon hill houses, Jagalchi harbour, Seongsu brick), a neighbourhood kit, and — for every meal — the actual dish on a table beside the couple (cutlet, kalguksu, gukbap, dumplings, BBQ, skewers, chimaek, clams, grilled fish, eomuk, tteokbokki, bindaetteok, yukhoe…). Restaurants and shops carry their real Hangul sign. Backdrops cross-fade between day and night versions.
 
-Every stop gets its own little environment (`STAGE_KIT` in `index.html`): a themed ground (flagstones, grass, sand, rock, boardwalk, market tiles, café brick, city paving — canvas textures, three variants each) and a ring of set dressing chosen by the place type — stone lanterns, onggi jars and pines at palaces and temples; picnic blankets, flower beds, a kite, butterflies by day and fireflies after dark in parks; umbrellas, buoys, a sandcastle and gulls on beaches; railings, a life ring, bunting and bobbing boats on waterfronts; food carts with steam and string lights at markets; café tables with people and a cat at restaurants. Only the current stop's stage (plus the one you are walking from) is built and animated.
+Every stop gets its own little environment (`STAGE_KIT` in `korea.html`): a themed ground (flagstones, grass, sand, rock, boardwalk, market tiles, café brick, city paving — canvas textures, three variants each) and a ring of set dressing chosen by the place type — stone lanterns, onggi jars and pines at palaces and temples; picnic blankets, flower beds, a kite, butterflies by day and fireflies after dark in parks; umbrellas, buoys, a sandcastle and gulls on beaches; railings, a life ring, bunting and bobbing boats on waterfronts; food carts with steam and string lights at markets; café tables with people and a cat at restaurants. Only the current stop's stage (plus the one you are walking from) is built and animated.
 
 ### Moments
 
-Every special place has a little scene (`MOMENTS` in `index.html`, keyed by option id, with fall-backs per landmark type): the figurines act it out in 3D (lock on the fence, coin into the stream, lantern release, leaf storm, selfie, a toast…) and a small caption tells something nice about the place itself. It starts about a second after arrival, repeats quietly every half-minute or so while you stand there, and can be triggered by tapping the couple. The places marked `r:1` get a slightly warmer gesture set and a soft sparkle instead of hearts.
+Every special place has a little scene (`MOMENTS` in `korea.html`, keyed by option id, with fall-backs per landmark type): the figurines act it out in 3D (lock on the fence, coin into the stream, lantern release, leaf storm, selfie, a toast…) and a small caption tells something nice about the place itself. It starts about a second after arrival, repeats quietly every half-minute or so while you stand there, and can be triggered by tapping the couple. The places marked `r:1` get a slightly warmer gesture set and a soft sparkle instead of hearts.
 
 ### When you're both online
 

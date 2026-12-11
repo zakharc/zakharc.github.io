@@ -79,7 +79,7 @@ test('reduced motion bypasses scene interpolation', async () => {
 });
 
 test('scene dissolve isolates shared materials and preserves their existing shaders', () => {
-  const html = readFileSync(new URL('../index.html', `file://${__filename}`), 'utf8');
+  const html = readFileSync(new URL('../korea.html', `file://${__filename}`), 'utf8');
   const start = html.indexOf('function prepareCinema(g){');
   assert.ok(start > 0);
   const code = html.slice(start, html.indexOf('\nA.isSceneStop=', start));

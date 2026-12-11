@@ -22,13 +22,13 @@ There are 40 scene designs serving 41 selectable visits: Café Onion reuses its 
 
 Open `/visual-review/` for the redesigned Before/After gallery. It starts with all 40 places and displays each selected world's atmosphere. Review mode hides trip controls and disables live sync and Wikipedia image fetching. Its option changes are held in memory. The `?visual-before=1` query on the normal trip keeps the original landmark models for comparison.
 
-Open `/index.html?motion-preview=1` to exercise the full trail, controls and phone sheets with the actual travel choreography, without Firebase sync or Wikipedia fetching. This preview does not hide the controls or force immediate arrivals. It still uses local browser preferences, so use a fresh browser profile for independent QA.
+Open `/korea.html?motion-preview=1` to exercise the full trail, controls and phone sheets with the actual travel choreography, without Firebase sync or Wikipedia fetching. This preview does not hide the controls or force immediate arrivals. It still uses local browser preferences, so use a fresh browser profile for independent QA.
 
 The scenes use procedural Three.js geometry and the existing animated couple. They are stylised interpretations, not architectural surveys. Shared geometry and materials are reused; scene-owned materials are disposed when a day is evicted. Mobile counts and reduced-motion settings are respected by the new effects.
 
 Only the active authored environment is shown when settled; a departing or replaced world can remain briefly during a dissolve. The phone camera accounts for the information sheet's actual top edge to keep both figurines visible; full-height sheets intentionally cover the scene. Hidden landmarks stop animating. The 600 coloured book spines use instanced batches rather than individual draws.
 
-Serve the repository with a local static server for review. The existing Three.js CDN and web-font dependencies need an internet connection. `tools/build.py` continues to inject trip data into `index.html`; it does not overwrite the scene module.
+Serve the repository with a local static server for review. The existing Three.js CDN and web-font dependencies need an internet connection. `tools/build.py` continues to inject trip data into `korea.html`; it does not overwrite the scene module.
 
 The build hashes both `place-scenes.js` and `scene-motion.js` into their import URLs, retains content-hashed versions of the comfort, game and map assets, and versions the review iframe with the app build stamp to avoid mixing cached modules with newer HTML.
 
