@@ -1,8 +1,8 @@
 // sheet.js — stop detail sheet + "show in Japanese" card (Lane B after CP1)
 import { EV } from './contracts.js';
-import { $, $$, esc, ic, str, arr, has, num, RM, dEn, kindOf, MODE, stampable, optKey, mapsQ, mapsUrl, dirUrl, openDlg, closeDlg, bus, ITEM } from './core.js';
+import { $, $$, esc, ic, str, arr, has, num, RM, dEn, kindOf, MODE, stampable, optKey, mapsQ, mapsUrl, dirUrl, openDlg, closeDlg, bus, ITEM, T } from './core.js';
 import { role } from './marks.js';
-import { heartBtn, paintAll, paintOptCard, stationBadge } from './day.js';
+import { heartBtn, paintAll, paintOptCard, stationBadge, voteStatus, voteTools, wireStampPresses, clearStampPresses } from './day.js';
 import { journeyLeg } from './board.js';
 
 let sh=null, sheetKey=null, closing=false;
@@ -10,16 +10,31 @@ let sh=null, sheetKey=null, closing=false;
 export function mount(el, ctx) {
   sh = el;
   sh.addEventListener('cancel', e => { e.preventDefault(); close(); });
-  let y0 = null, dy = 0;
-  sh.addEventListener('touchstart', e => { const g = e.target.closest('.sh-grab'), sc = $('.sh-scroll', sh); if (g || (sc && sc.scrollTop <= 0 && e.target.closest('.sh-kind,h2'))) { y0 = e.touches[0].clientY; dy = 0; } }, { passive: true });
-  sh.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sh.style.transform = ''; if (dy > 90) close(); }, { passive: true });
+  let swipe=null,drop=null;
+  const reset=()=>{swipe=null;drop=null;sh.style.transform='';};
+  sh.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0){reset();return;}
+    if(e.target.closest('button,a,input,select,[contenteditable]'))return;
+    swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+    if(e.target.closest('.sh-grab') || (e.target.closest('.sh-kind,h2') && !$('.sh-scroll',sh)?.scrollTop))drop=e.clientY;
+  });
+  sh.addEventListener('pointermove',e=>{if(swipe?.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+    if(drop!==null&&dy>10&&Math.abs(dx)<dy*.6)sh.style.transform=`translateY(${dy}px)`;
+    else if(Math.abs(dy)>18 && Math.abs(dy)>Math.abs(dx)*1.3)reset();
+  });
+  sh.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y,canDrop=drop!==null;reset();
+    if(Math.abs(dx)>=58&&Math.abs(dx)>Math.abs(dy)*1.45)step(dx<0?1:-1);
+    else if(canDrop&&dy>90&&Math.abs(dx)<dy*.6)close();});
+  sh.addEventListener('pointercancel',reset);sh.addEventListener('close',()=>{reset();clearStampPresses(sh);});
+  sh.addEventListener('click',e=>{const b=e.target.closest('[data-sheet-step]');if(b)step(+b.dataset.sheetStep);});
+  sh.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();step(e.key==='ArrowRight'?1:-1);});
 }
 export function update(evt) {}
 export const openId = () => sheetKey;
 
 /** Open the sheet for an item id; emits sheet:open. */
-export function open(id) {
+function step(dir){const r=ITEM[sheetKey];if(!r || !r.day.items[r.k+dir])return;open(r.day.items[r.k+dir].id,dir);}
+export function open(id,stepping=0) {
   const r = ITEM[id]; if (!r || closing) return; const { it, day } = r, k = kindOf(it), t = it.transit || {}, m = MODE[t.mode];
   const leg=journeyLeg(it,day), q = mapsQ(it, day), opts = arr(it.options).filter(o => o && o.title);
   const fact = (icn, l, v) => v ? `<div><dt>${ic(icn)}${l}</dt><dd>${esc(str(v))}</dd></div>` : '';
@@ -32,8 +47,8 @@ export function open(id) {
     <div class="sh-acts" aria-label="Quick actions">
       <a class="btn btn-go" href="${esc(dirUrl(leg.from,leg.to,leg.mode))}" target="_blank" rel="noopener">${ic('dir')}Go</a>
       <a class="btn" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>
-      <a class="btn" href="${esc(dirUrl(leg.from,leg.to,'taxi'))}" target="_blank" rel="noopener">${ic('taxi')}Taxi</a>
-      ${stampable(it) ? `${heartBtn(id,true)}<button type="button" class="btn" data-stamp="${esc(id)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Stamp</span></button>`:''}
+      <button type="button" class="btn" data-jbig="${esc(id)}" aria-label="Taxi: show driver card">${ic('taxi')}Taxi</button>
+      ${stampable(it) ? `${heartBtn(id,true)}<button type="button" class="btn" data-stamp="${esc(id)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Hold to stamp</span></button>`:''}
     </div>
     ${it.ja ? `<p class="jp"><span lang="ja">${esc(it.ja)}</span><button type="button" class="lk" data-jbig="${esc(id)}">${ic('expand')}Show in Japanese</button></p>` : ''}
     <div class="sh-location">${it.area ? `<p class="area-l">${ic('pin')}${esc(it.area)}</p>` : ''}${it.url ? `<a class="lk" href="${esc(it.url)}" target="_blank" rel="noopener">${ic('link')}Official website</a>` : ''}</div>
@@ -45,27 +60,40 @@ export function open(id) {
     ${it.warn ? `<div class="sh-sec"><p class="warnline">${ic('warn')}<span>${esc(str(it.warn))}</span></p></div>` : ''}
     ${facts ? `<div class="sh-sec"><h3>Practical</h3><dl class="facts">${facts}</dl></div>` : ''}
     ${arr(it.tips).length ? `<div class="sh-sec"><h3>Tips</h3><ul class="tips">${arr(it.tips).map(x => `<li>${esc(str(x))}</li>`).join('')}</ul></div>` : ''}
-    ${opts.length ? `<div class="sh-sec"><h3>Pick one · heart your favourite</h3><div class="optl">${opts.map(o => optHTML(it, o, day)).join('')}</div></div>` : ''}
+    ${opts.length ? `<div class="sh-sec"><h3 class="vote-heading">Choose an option ${voteStatus(it.id)}</h3><p class="vote-help">Pick to vote. Heart to save a favourite.</p><div class="optl">${opts.map(o => optHTML(it, o, day)).join('')}</div></div>` : ''}
+    <nav class="sheet-pager" aria-label="Stops on this day"><button type="button" class="btn" data-sheet-step="-1" ${r.k===0?'disabled':''}>${ic('back')}Previous</button><span>${r.k+1} of ${day.items.length}</span><button type="button" class="btn" data-sheet-step="1" ${r.k===day.items.length-1?'disabled':''}>Next${ic('chevr')}</button></nav>
    </div>`;
-  openDlg(sh); paintAll(sh); $$('.opt', sh).forEach(o => paintOptCard(o));
+  openDlg(sh); paintAll(sh);wireStampPresses(sh); $$('.opt', sh).forEach(o => paintOptCard(o));
   if (!history.state || !history.state.sheet) history.pushState({ sheet: 1 }, '');
-  if (!RM.matches) sh.animate(matchMedia('(min-width:900px)').matches ? [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ transform: 'translateY(60%)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  $('.sh-close', sh).focus({ preventScroll: true });
+  if (!stepping && !RM.matches) sh.animate(matchMedia('(min-width:900px)').matches ? [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ transform: 'translateY(60%)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if(stepping){const h=$('#sh-title',sh);h.tabIndex=-1;h.focus({preventScroll:true});$('.sh-scroll',sh).scrollTop=0;}else $('.sh-close', sh).focus({ preventScroll: true });
   bus.emit(EV.SHEET_OPEN, { id });
 }
 export function openJbig(key) {
-  const [iid, oid] = String(key).split('~'), r = ITEM[iid]; if (!r) return;
-  const o = oid ? arr(r.it.options).find(x => (x.id || x.title) === oid) : null, src = o || r.it; if (!src.ja) return;
-  const dl = $('#jbig');
-  dl.innerHTML = `<button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button><p class="eyebrow">Show this to your driver</p><h2 id="jbig-title" class="sr">${esc(src.title)} in Japanese</h2><p class="jbig" lang="ja">${esc(src.ja)}</p><p class="en">${esc(src.title)}${r.it.area ? ' · ' + esc(r.it.area) : ''}</p><p class="jreq" lang="ja">ここへ行きたいです。</p><p class="en">“I'd like to go here, please.”</p>`;
-  openDlg(dl); $('.sh-close', dl).onclick = () => closeDlg(dl);
+  const direct=String(key).startsWith('stay:'), [iid,oid]=String(key).split('~'),r=ITEM[iid];
+  if(!direct&&!r)return;
+  const it=r?.it, src=(oid&&arr(it?.options).find(o=>(o.id||o.title)===oid))||it;
+  let hotel=direct?T.stayById[String(key).slice(5)]:null;
+  if(!direct&&!oid&&(it.kind==='stay'||/hotel/i.test(it.transit?.to||''))){
+    const leaving=/check[ -]?out/i.test(it.title), night=leaving?T.days[r.day._i-1]:r.day;
+    hotel=Object.values(T.stayById).find(s=>s.name && (it.transit?.to||'').includes(s.name))||T.stayById[night?.stay];
+  }
+  if(direct&&!hotel)return;
+  const unbooked=hotel?.booked===false;
+  const name=unbooked?null:hotel?.jaName || hotel?.ja || src?.ja, title=hotel?.name||src?.title||'Hotel',address=hotel?.addrJa;
+  const destination=hotel?mapsQ({...hotel,title:hotel.name},r?.day):mapsQ(src,r.day), from=r?journeyLeg(it,r.day).from:'';
+  const dl=$('#jbig');dl.classList.add('driver-card');
+  dl.innerHTML=`<div class="driver-wrap"><header><p class="eyebrow">Taxi · Show driver</p><button type="button" class="ib sh-close" aria-label="Close driver card">${ic('close')}</button></header>
+    <div class="driver-main">${unbooked?'<p class="driver-request">No hotel address yet</p>':'<p class="driver-request" lang="ja">ここへ行きたいです。</p>'}<h2 id="jbig-title" ${name?'lang="ja"':''}>${esc(name||title)}</h2>${address?`<p class="driver-address" lang="ja">${esc(address)}</p>`:''}${hotel&&!unbooked&&src?.ja&&src.ja!==name?`<p class="driver-item" lang="ja">${esc(src.ja)}</p>`:''}
+    <p class="driver-english">${esc(title)}${!hotel&&it?.area?' · '+esc(it.area):''}</p></div><footer>${unbooked?'<span>Confirm a destination before showing this card to a driver.</span>':`<span>“I’d like to go here, please.”</span><a class="btn" href="${esc(dirUrl(from,destination,'taxi'))}" target="_blank" rel="noopener">${ic('dir')}Driving route</a>`}</footer></div>`;
+  openDlg(dl);const closer=$('.sh-close',dl);closer.onclick=()=>closeDlg(dl);closer.focus({preventScroll:true});
 }
 function optHTML(it, o, day) {
   const key = optKey(it, o), q = num(o.lat) && num(o.lng) ? `${o.lat},${o.lng}` : [o.title, it.area, day.city].filter(Boolean).join(', ');
   return `<article class="opt" data-k="${esc(key)}" data-optcard="1"><h4>${esc(o.title)}</h4>${o.ja ? `<p class="ja" lang="ja">${esc(o.ja)}</p>` : ''}${o.about ? `<p>${esc(str(o.about))}</p>` : ''}${has(o.cool) ? `<p class="cool">${ic('spark')}<span>${esc(str(o.cool))}</span></p>` : ''}
    ${o.price || o.hours ? `<p class="meta">${o.price ? `<span>${ic('yen')}${esc(str(o.price))}</span>` : ''}${o.hours ? `<span>${ic('clock')}${esc(str(o.hours))}</span>` : ''}</p>` : ''}
    ${arr(o.tips).length ? `<ul class="tips" style="margin-top:10px">${arr(o.tips).map(x => `<li>${esc(str(x))}</li>`).join('')}</ul>` : ''}
-   <div class="row"><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both · our pick</span>${o.url ? `<a class="lk" style="margin-left:0" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('link')}Site</a>` : ''}</div></article>`;
+   ${voteTools(it,o)}<div class="row"><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both like this</span>${o.url ? `<a class="lk" style="margin-left:0" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('link')}Site</a>` : ''}</div></article>`;
 }
 /** Close (animated); fromPop = triggered by history back. Emits sheet:close. */
 export function close(fromPop) {

@@ -1,9 +1,10 @@
 // day.js — the day page (sign + itinerary cards), mark painting (hearts/stamps) and stamp/heart effects (Lane B after CP1)
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, getBoard, fmtTime, now, tzOf, T, sceneOf, kindOf, MODE, cityOf, cleanHol, stampable, optKey, nameOf, DAY, DAYS, ITEM, STAY } from './core.js';
-import { role, other, heart, stamp } from './marks.js';
+import { role, other, heart, stamp, decision, openDecisions } from './marks.js';
 import { heartBurst, chime } from './delights.js';
 import { poster } from './art.js';
+import { mountStampPress } from './stampbook.js';
 
 export const CARP = `<svg viewBox="0 0 44 28" aria-hidden="true"><path d="M3 1.5v26" style="stroke:var(--ink3)" stroke-width="1.3" stroke-linecap="round"/><g class="carp"><path d="M4 3.5h19c4 0 7 1.6 9.5 3.5l5.5-3-1.8 5 1.8 5-5.5-3c-2.5 1.9-5.5 3.5-9.5 3.5H4z" style="fill:var(--shu)"/><circle cx="9" cy="8.8" r="1.4" fill="#fff"/></g><g class="carp"><path d="M4 16h14c3 0 5.5 1.2 7.5 2.7l4.5-2.4-1.5 4 1.5 4-4.5-2.4c-2 1.5-4.5 2.7-7.5 2.7H4z" style="fill:var(--her)"/><circle cx="8.5" cy="20.4" r="1.2" fill="#fff"/></g></svg>`;
 export const personGlyph = who => who === 'her' ? '◆' : '●';
@@ -15,10 +16,22 @@ export function stampSVG(key, who, it, day) {
   return `<svg class="stamp ${esc(who)}" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">${frame}<use href="#i-${kindOf(it).ic}" x="30" y="22" width="40" height="40" stroke-width="1.7"/></g><text x="50" y="75" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">${personGlyph(her?'her':'me')}</text></svg>`;
 }
 
-let root = null, nav = null;
+let root=null,nav=null,stampGesture=null;
+const pressKey=el=>{const b=el?.closest?.('[data-stamp],.sb-cell[data-key]');return b?.dataset.stamp||b?.dataset.key;};
+// The shared 450ms ring arms a pointer press. Commit on a clean release so that even a
+// slow pan starting after the ring fills cannot write. Keyboard activation has no pointer.
+export function afterStampHold(key,fn){if(!stampGesture)return fn(false);if(!stampGesture.cancelled&&stampGesture.key===key)stampGesture.confirm=()=>fn(true);return false;}
+
 /** @param {HTMLElement} el  #day   ctx.nav.goDay(id,{source}) changes day */
 export function mount(el, ctx) {
-  root = el; nav = ctx.nav;
+  root=el;nav=ctx.nav;
+  const cancel=()=>{if(stampGesture){stampGesture.cancelled=true;stampGesture.confirm=null;}};
+  document.addEventListener('pointerdown',e=>{cancel();const key=pressKey(e.target);if(e.isPrimary&&e.button===0)stampGesture=key?{key,id:e.pointerId,x:e.clientX,y:e.clientY}:null;},true);
+  document.addEventListener('pointermove',e=>{if(stampGesture?.id===e.pointerId&&Math.hypot(e.clientX-stampGesture.x,e.clientY-stampGesture.y)>8)cancel();},{capture:true,passive:true});
+  document.addEventListener('pointerup',e=>{const g=stampGesture;if(g?.id!==e.pointerId)return;stampGesture=null;
+    if(!g.cancelled&&g.confirm&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<=8&&pressKey(document.elementFromPoint(e.clientX,e.clientY))===g.key)g.confirm();},true);
+  document.addEventListener('pointercancel',e=>{if(stampGesture?.id===e.pointerId)stampGesture=null;},true);
+  window.addEventListener('scroll',cancel,{capture:true,passive:true});window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
   let x0 = null, y0 = 0, t0 = 0;
   el.addEventListener('touchstart', e => { x0=null;if(e.touches.length!==1 || e.target.closest('#day-3d-slot,.dh-nav,[data-heart],[data-stamp],a'))return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
@@ -29,11 +42,12 @@ let cur = null;
 /** day:change detail here also carries {anim:boolean, align:boolean} from app.js */
 export function update(evt) {
   if(!root)return;
+  if(evt.type===EV.STAMP_PRESS){chime('stamp');return;}
   if(evt.type===EV.TICK_MIN){paintTimeline(evt.detail.ms);return;}
   if(evt.type===EV.THEME_CHANGE&&cur){paintDayWindow(DAY[cur]);return;}
   if(evt.type!==EV.DAY_CHANGE)return;
   const d=DAY[evt.detail.id];if(!d)return;
-  const first=evt.detail.prev==null;cur=d.id;cancelDoors();renderDay(d);
+  const first=evt.detail.prev==null;if(!first && evt.detail.prev!==d.id && !['boot','hash'].includes(evt.detail.source))chime('station');cur=d.id;cancelDoors();renderDay(d);
   if(!first && evt.detail.align){
     const want=$('.hdr').offsetHeight+($('.wf-scrubber')?.offsetHeight||0)+4, top=root.getBoundingClientRect().top;
     if(top<want-8 || top>innerHeight*.55)window.scrollTo(0,scrollY+top-want);
@@ -58,6 +72,27 @@ function paintDayWindow(d){
   if(!art.querySelector('.c3d-slot'))art.innerHTML=poster(sceneOf(d),{theme:document.documentElement.dataset.theme});
 }
 
+/** Mutual hearts are useful suggestions, not votes. Preserve the legacy marks API's explicit picks. */
+export function voteDecision(id){const d=decision(id);return d.me||d.her?d:{...d,status:'open',optKey:null};}
+export function unresolvedVotes(){
+  const rows=openDecisions(), ids=new Set(rows.map(r=>r.itemId));
+  for(const d of T.days)for(const it of d.items){if(it.options?.length&&!ids.has(it.id)&&voteDecision(it.id).status!=='agreed')rows.push({itemId:it.id,dayId:d.id});}
+  return rows.sort((a,b)=>ITEM[a.itemId].day._i-ITEM[b.itemId].day._i || ITEM[a.itemId].k-ITEM[b.itemId].k);
+}
+const statusText={open:'To decide',deciding:'Deciding',agreed:'Agreed ✓'};
+export function voteStatus(id){const status=voteDecision(id).status;return `<span class="vote-status" data-vote-status="${esc(id)}" data-state="${status}">${statusText[status]}</span>`;}
+function voters(d,key){return ['me','her'].filter(w=>d[w]===key).map(w=>`<span class="voter ${w}">${personGlyph(w)} ${esc(nameOf(w))}</span>`).join('');}
+export function voteTools(it,o){const key=optKey(it,o),d=voteDecision(it.id),mine=!!role && d[role]===key;
+  return `<div class="vote-tools" data-owner="${esc(it.id)}"><span class="voters">${voters(d,key)}</span><button type="button" class="pick-option" data-pick="${esc(key)}" data-name="${esc(o.title)}" aria-label="${mine?'Picked ✓ — remove':'Pick'} ${esc(o.title)}" aria-pressed="${mine}">${mine?'Picked ✓':'Pick'}</button></div>`;
+}
+export function voteRow(it,o,likes=true){const key=optKey(it,o);return `<li class="vote-row" data-k="${esc(key)}"><span class="option-title">${esc(o.title)}</span>${likes?heartBtn(key):''}${voteTools(it,o)}</li>`;}
+export function paintVotes(id,scope=document){
+  const sel=id?`="${CSS.escape(id)}"`:'', cache=new Map();const get=k=>{if(!cache.has(k))cache.set(k,voteDecision(k));return cache.get(k);};
+  for(const b of $$(`[data-vote-status${sel}]`,scope)){const s=get(b.dataset.voteStatus).status;b.dataset.state=s;b.textContent=statusText[s];}
+  for(const row of $$(`.vote-tools[data-owner${sel}]`,scope)){const d=get(row.dataset.owner),b=row.querySelector('[data-pick]'),key=b.dataset.pick,mine=!!role&&d[role]===key;
+    row.querySelector('.voters').innerHTML=voters(d,key);b.setAttribute('aria-pressed',String(mine));b.textContent=mine?'Picked ✓':'Pick';b.setAttribute('aria-label',(mine?'Picked ✓ — remove ':'Pick ')+b.dataset.name);}
+}
+
 const timeOf = it => it.t ? `<time>${esc(it.t)}${it.end ? '–' + esc(it.end) : ''}</time>` : '';
 const SEP = '<span class="sep" aria-hidden="true"></span>';
 function cardHTML(it, day, i) {
@@ -77,12 +112,12 @@ function cardHTML(it, day, i) {
       ${it.about ? `<p class="about">${esc(str(it.about))}</p>` : ''}
       ${meta.length ? `<p class="meta">${meta.join('')}</p>` : ''}
       ${it.warn ? `<p class="warnline">${ic('warn')}<span>${esc(str(it.warn))}</span></p>` : ''}
-      ${opts.length ? `<div class="opts"><p>${opts.length === 1 ? 'Or try this instead' : opts.length + ' options · pick one'}</p><ul>${opts.map(o => `<li data-ok="${esc(optKey(it, o))}">${esc(o.title)}</li>`).join('')}</ul></div>` : ''}
+      ${opts.length ? `<div class="vote-card"><div class="vote-heading"><b>Choose an option</b>${voteStatus(it.id)}</div><ul class="vote-list">${opts.map(o=>voteRow(it,o)).join('')}</ul></div>` : ''}
       ${stampable(it) ? `<div class="card-foot">${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both</span>${stampBtn(key)}</div><div class="smk" aria-hidden="true"></div>` : ''}
     </article></li>`;
 }
 export const heartBtn = (key, big) => `<button type="button" class="${big ? 'btn hb2' : 'hb'}" data-heart="${esc(key)}" aria-pressed="false" aria-label="Heart this">${ic('heart')}${big ? '<span>Heart</span>' : ''}</button>`;
-export const stampBtn = key => `<button type="button" class="sb" data-stamp="${esc(key)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Stamp</span></button>`;
+export const stampBtn = key => `<button type="button" class="sb" data-stamp="${esc(key)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Hold to stamp</span></button>`;
 const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]/g, '');
 function legHTML(it, day) {
   const t = it.transit || {}, m = MODE[t.mode] || (it.kind === 'flight' ? MODE.flight : MODE.train);
@@ -121,7 +156,7 @@ function renderDay(d) {
     ${next ? `<button type="button" class="day-next" data-day="${esc(next.id)}"><span><small>Next · ${dEn(next.date)} · ${esc(next.city || '')}</small><b>${esc(next.title || next.city || '')}</b></span>${ic('arrow')}</button>` : ''}
    `;
   if(focused){const direction=focused.getAttribute('aria-label')?.startsWith('Previous')?'Previous':'Next';const btn=$(`.dh-nav [aria-label^="${direction}"]:not(:disabled)`,root)||$('.dh-nav button:not(:disabled)',root);btn?.focus({preventScroll:true});}
-  paintAll(root);paintTimeline(now());
+  paintAll(root);wireStampPresses(root);paintTimeline(now());
 }
 function paintTimeline(ms){
   const list=root?.querySelector('.tl');if(!cur||!list)return;
@@ -144,33 +179,46 @@ export function paintEl(el, key) {
   $$('[data-heart]', el).forEach(b => { if (b.dataset.heart !== key) return; b.setAttribute('aria-pressed', mine ? 'true' : 'false'); b.setAttribute('aria-label', mine ? 'Remove your heart' : 'Heart this'); });
   const ph = $('.ph', el); if (ph) { const who=role?other(role):heart(key,'me')?'me':'her'; ph.hidden=!theirs; ph.dataset.by=who; ph.textContent=theirs?`${personGlyph(who)} ${nameOf(who)}`:''; }
   const mu = $('.mutual', el); if (mu) mu.hidden = !(heart(key, 'me') && heart(key, 'her'));
-  const sb = $('[data-stamp]', el); if (sb) { const s = !!stamp(key, role); sb.setAttribute('aria-pressed', s ? 'true' : 'false'); const l = $('.sbl', sb); if (l) l.textContent = s ? 'Stamped' : 'Stamp'; sb.setAttribute('aria-label', s ? 'Visited — remove your stamp' : 'Mark as visited — stamp it'); }
+  const sb = $('[data-stamp]', el); if (sb) { const s = !!stamp(key, role); sb.setAttribute('aria-pressed', s ? 'true' : 'false'); const l = $('.sbl', sb); if(l)l.textContent=s?'Stamped':'Hold to stamp';sb.setAttribute('aria-label',`${s?'Stamped — hold to remove':'Hold to stamp'} ${ITEM[key]?.it.title||'this stop'}. Enter or Space also works.`); }
   const smk = $('.smk', el); if (smk) { const r = ITEM[key]; const sig = ['me', 'her'].map(w => stamp(key, w) ? w : '').join(); if (smk.dataset.sig !== sig) { smk.dataset.sig = sig; smk.innerHTML = r ? ['me', 'her'].filter(w => stamp(key, w)).map((w, _, a) => stampSVG(key, w + (a.length === 1 ? ' solo' : ''), r.it, r.day)).join('') : ''; } }
   el.classList.toggle('done', !!(stamp(key, 'me') || stamp(key, 'her')));
   if (el.dataset.optcard) paintOptCard(el);
-}
-export function paintOpt(li) {
-  const key = li.dataset.ok, m = role ? heart(key, role) : false, t = role ? heart(key, other(role)) : (heart(key, 'me') || heart(key, 'her')), both = heart(key, 'me') && heart(key, 'her');
-  li.className = both ? 'both' : m ? 'mine' : t ? 'theirs' : '';
-  const hs = ['me','her'].filter(w=>heart(key,w)).map(w=>`<span class="option-heart ${w}" aria-label="Heart from ${esc(nameOf(w))}">${personGlyph(w)}</span>`).join(' ');
-  const base = li.dataset.t || (li.dataset.t = li.textContent); li.innerHTML = esc(base) + (hs ? ' ' + hs : '');
 }
 export function paintOptCard(el) { const key = el.dataset.k; el.classList.toggle('mine', !!role && heart(key, role)); el.classList.toggle('both', heart(key, 'me') && heart(key, 'her')); }
 /** Repaint every element bound to one mark key. */
 export function paint(key) {
   const sel = CSS.escape(key);
   $$(`[data-k="${sel}"]`).forEach(el => paintEl(el, key));
-  $$(`[data-ok="${sel}"]`).forEach(paintOpt);
+  if(ITEM[key]?.it.options?.length)paintVotes(key);
 }
 export function paintAll(r) {
   $$('[data-k]', r).forEach(el => paintEl(el, el.dataset.k));
-  $$('[data-ok]', r).forEach(paintOpt);
+  paintVotes(null,r);
+}
+
+const pressCleanups=new WeakMap();
+export function clearStampPresses(host){pressCleanups.get(host)?.();pressCleanups.delete(host);}
+/** An ordinary click must never reach the shell's delegated stamp toggler. Only the completed
+ * hold (or accessible keyboard activation) forwards one action. Unmount cancels in-flight holds. */
+export function wireStampPresses(host){
+  clearStampPresses(host);const offs=[];
+  for(const btn of $$('[data-stamp]',host)){
+    let forwarding=false,last=-Infinity;
+    function commit(){if(!btn.isConnected || !btn.getClientRects().length || document.hidden || btn.closest('[inert]') || ($('dialog[open]')&&!btn.closest('dialog[open]')))return;last=performance.now();forwarding=true;try{btn.click();}finally{forwarding=false;}}
+    const click=e=>{if(forwarding)return;e.preventDefault();e.stopPropagation();if(e.isTrusted&&e.detail===0&&performance.now()-last>260)commit();};
+    const repeats=e=>{if(e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();}};
+    const secondary=e=>{if(!e.isPrimary || e.button!==0)e.stopImmediatePropagation();};
+    const noMenu=e=>e.preventDefault();btn.addEventListener('click',click);btn.addEventListener('keydown',repeats,true);btn.addEventListener('pointerdown',secondary,true);btn.addEventListener('contextmenu',noMenu);
+    const off=mountStampPress(btn,{onStamp:()=>afterStampHold(btn.dataset.stamp,commit),duration:450,color:'var(--my-paint)'});
+    offs.push(()=>{off();btn.removeEventListener('click',click);btn.removeEventListener('keydown',repeats,true);btn.removeEventListener('pointerdown',secondary,true);btn.removeEventListener('contextmenu',noMenu);});
+  }
+  pressCleanups.set(host,()=>offs.forEach(fn=>fn()));
 }
 
 /* ================= fx ================= */
-export function burst(btn) { heartBurst(btn,role); chime('heart'); }
+export function burst(btn) { heartBurst(btn,role); }
 export function stampFx(key, anchor) {
-  chime('stamp'); vib(14); const r = ITEM[key]; if (!r) return;
+  const r = ITEM[key]; if (!r) return;
   const host = anchor && anchor.closest('.card,.sheet,.slot'); const smk = host && $('.smk', host);
   const box = (smk || anchor).getBoundingClientRect(); const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
   if (RM.matches) { paint(key); return; }

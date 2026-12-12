@@ -16,6 +16,6 @@ const ts=Date.parse(q.get('now')||'');mountOmikuji($('#omikuji'),{T:{trip:{id:'j
 let on=false;try{on=JSON.parse(localStorage.getItem('jp27-sound'))===true;}catch{}
 function paint(){const b=$('#sound');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Sound on':'Sound off';$('#play').disabled=!on;}
 $('#sound').addEventListener('click',()=>{on=setSound(!on);paint();});$('#play').addEventListener('click',()=>chime('station'));paint();
-document.querySelectorAll('button[data-who]').forEach(b=>b.addEventListener('click',()=>{const pressed=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(pressed));if(pressed){heartBurst(b,b.dataset.who);chime('heart');}}));
+document.querySelectorAll('button[data-who]').forEach(b=>b.addEventListener('click',()=>{const pressed=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(pressed));if(pressed)heartBurst(b,b.dataset.who);}));
 document.documentElement.dataset.ready='true';
 </script></body></html>

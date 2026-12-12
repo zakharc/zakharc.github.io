@@ -66,7 +66,7 @@ h1 { font-size:clamp(37px,5.5vw,64px);font-weight:655;line-height:1.04;letter-sp
 .intro p { margin-top:7px;color:var(--sub) }
 .trips { display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);align-items:start;gap:clamp(12px,2.4vw,25px) }
 .card { position:relative;display:block;min-width:0;isolation:isolate;border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;text-decoration:none;transition:box-shadow .2s,border-color .2s }
-.card:focus-visible { outline:3px solid var(--blue);outline-offset:4px }
+.card-action { text-decoration:none;min-height:48px }.card-action::after { content:"";position:absolute;inset:0;z-index:1;cursor:pointer }.card-action:focus-visible { outline:none }.card:focus-within { outline:3px solid var(--blue);outline-offset:4px }
 .jp { border-top:3px solid #0072bc }
 .label { position:relative;gap:.45rem;color:var(--blue);font-size:13px;font-weight:680;letter-spacing:.085em;text-transform:uppercase }
 .signal { width:8px;height:8px;flex:none;border:2px solid currentColor;border-radius:50%;box-shadow:0 0 0 2px var(--paper) }
@@ -115,8 +115,8 @@ h2 { font-size:clamp(44px,6.2vw,72px);line-height:1.05;font-weight:650;letter-sp
   .archive-art svg { position:absolute;inset:0 auto 0 0;width:148%;height:100%;max-height:none;max-width:none;transform:translateX(-28%) }
   .kr h2 { font-size:29px;margin:3px 0 }
   .archive-foot { margin:5px 0 0;padding:0;border:0 }
-  .archive-foot span { display:none }
-  .archive-foot .arrow { position:absolute;right:13px;top:15px;width:18px }
+  .archive-foot span { display:inline }
+  .archive-foot .arrow { width:18px }
   .kr-body { padding:12px 16px }
   .kr .meta { font-size:13px }
   .details { gap:12px }
@@ -141,15 +141,15 @@ h2 { font-size:clamp(44px,6.2vw,72px);line-height:1.05;font-weight:650;letter-sp
 <header class="top"><div class="wrap"><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#0072bc" d="M16 28C6 27 2 21 4 14c1-3 3-6 5-7 6 4 9 10 7 21Z"/><path fill="#74bbaa" stroke="#1d2a4d" stroke-width="1.2" d="M16 28C14 17 18 7 25 3c6 8 3 16-9 25Z"/><path fill="none" stroke="#fff" stroke-linecap="round" d="m9 14 6 11m9-16-7 16"/></svg>roameo</span><span class="profile" id="who">Travel journal</span></div></header>
 <main class="wrap"><header class="intro"><h1>Our trips</h1><p>Two leaves. One shared adventure.</p></header>
 <nav class="trips" aria-label="Choose a trip">
-<a class="card jp" id="trip-japan" href="japan/" aria-labelledby="open-jp" aria-describedby="jp-route jp-dates attention">
+<article class="card jp">
  <div class="jp-top"><div class="title"><p class="label"><span class="signal" aria-hidden="true"></span><span id="jp-state">Next trip</span></p><h2>Japan</h2></div>
  <svg class="jp-art" viewBox="0 0 300 135" role="presentation" aria-hidden="true"><defs><linearGradient id="foil" x1="0" y1="1" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#9ff3e0"/><stop offset=".48" stop-color="#b9a6ff"/><stop offset="1" stop-color="#ffd28f"/></linearGradient><linearGradient id="sun"><stop stop-color="#ffb5a8"/><stop offset="1" stop-color="#ff8fb1"/></linearGradient></defs><circle cx="208" cy="42" r="28" fill="url(#sun)"/><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M60 100c26-3 50-16 67-28l31-27 11-2 8-7 7 2 35 33c18 11 35 19 63 23" fill="url(#foil)" stroke-width="1.5"/><path d="m144 58 11-5 5 2 7-6 6 2 5-6 15 9-9-16-7-2-8 7-11 2z" fill="#fcfcfb" stroke-width="1"/><path d="M9 99c52 1 98-3 133 1s96 6 153 1M60 107c50-3 70 0 103 1" fill="none" opacity=".4"/><path d="M17 105h126c14 0 21 3 31 9l21 11c3 2 3 5-2 5H17z" fill="#fbfcff" stroke-width="2"/><path d="M147 108c10 0 17 3 25 8l7 4h-29Z" fill="#1d2a4d" stroke="none"/><path d="M17 121h163l7 4H17" fill="#0072bc" stroke="none"/><path d="M17 132h217" stroke-width="1.5"/><path d="M27 109v9m34-9v9m34-9v9" stroke-width="1"/></g><path fill="#294358" d="M34 110h7v4h-7zm12 0h7v4h-7zm22 0h7v4h-7zm12 0h7v4h-7zm22 0h7v4h-7zm12 0h7v4h-7zm12 0h7v4h-7z"/></svg></div>
  <div class="details"><div><p class="route" id="jp-route">Tokyo · Osaka · Kyoto · Tokyo</p><p class="meta" id="jp-dates">29 Apr – 13 May 2027 <span aria-hidden="true">·</span> 15 days</p></div>
  <div class="countdown"><div class="clock-label"><span id="time-title">Until take-off</span><span class="clock-note">NH218 · 11:15 Munich time</span></div><div class="flaps" id="time-left" role="timer" aria-live="off" aria-label="Departs 29 April 2027 at 11:15 Munich time"><span>29 April 2027</span></div></div>
  <p class="notice" id="attention"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m12 3 9 16H3zM12 9v4m0 3v.2"/></svg>Tokyo hotel 30 Apr–3 May not booked yet</p>
- <span class="cta" id="open-jp">Open Japan <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></div>
-</a>
-<a class="card kr" id="trip-korea" href="korea.html" aria-label="Open Korea" aria-describedby="kr-state kr-route kr-dates"><div class="archive-art"><svg viewBox="0 0 260 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sea" x2="1" y2="1"><stop stop-color="#9ff3e0"/><stop offset="1" stop-color="#a2bfdb"/></linearGradient></defs><circle cx="176" cy="34" r="21" fill="#ffd69b"/><path d="M0 74q38-25 64-13c27 11 38-17 63-14 40 4 50 25 79 16l54-12v59H0Z" fill="url(#sea)"/><g fill="none" stroke="#264859" stroke-linecap="round" stroke-linejoin="round"><path d="M0 77h260m-260 5h260M54 82V39m4 43V39m118 43V31m4 51V31" stroke-width="2.5"/><path d="M0 71q32-7 56-32 58 59 122-8 34 31 82 40M9 70v7m16-13v13m15-22v22m38-20v20m15-15v15m15-12v12m15-13v13m15-17v17m15-25v25m48-29v29m17-19v19m17-13v13"/><path d="m13 92 19-1m27 6h32m55-4h14m39 5 27-1" opacity=".6"/></g></svg></div><div class="kr-body"><p class="label" id="kr-state">Past trip</p><h2>Korea</h2><p class="route" id="kr-route">Seoul ⇄ Busan</p><p class="meta" id="kr-dates">Oct–Nov 2026</p><div class="archive-foot"><span>Open Korea</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></div></div></a>
+ <a class="cta card-action" id="trip-japan" href="japan/" aria-describedby="jp-route jp-dates attention">Open Japan <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div>
+</article>
+<article class="card kr"><div class="archive-art"><svg viewBox="0 0 260 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sea" x2="1" y2="1"><stop stop-color="#9ff3e0"/><stop offset="1" stop-color="#a2bfdb"/></linearGradient></defs><circle cx="176" cy="34" r="21" fill="#ffd69b"/><path d="M0 74q38-25 64-13c27 11 38-17 63-14 40 4 50 25 79 16l54-12v59H0Z" fill="url(#sea)"/><g fill="none" stroke="#264859" stroke-linecap="round" stroke-linejoin="round"><path d="M0 77h260m-260 5h260M54 82V39m4 43V39m118 43V31m4 51V31" stroke-width="2.5"/><path d="M0 71q32-7 56-32 58 59 122-8 34 31 82 40M9 70v7m16-13v13m15-22v22m38-20v20m15-15v15m15-12v12m15-13v13m15-17v17m15-25v25m48-29v29m17-19v19m17-13v13"/><path d="m13 92 19-1m27 6h32m55-4h14m39 5 27-1" opacity=".6"/></g></svg></div><div class="kr-body"><p class="label" id="kr-state">Past trip</p><h2>Korea</h2><p class="route" id="kr-route">Seoul ⇄ Busan</p><p class="meta" id="kr-dates">Oct–Nov 2026</p><a class="archive-foot card-action" id="trip-korea" href="korea.html" aria-describedby="kr-state kr-route kr-dates"><span>Open Korea</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div></article>
 </nav></main>
 <script>
 (function(){
@@ -162,7 +162,7 @@ h2 { font-size:clamp(44px,6.2vw,72px);line-height:1.05;font-weight:650;letter-sp
   if(role==='me'||role==='her'){
     const who=$('who'), glyph=document.createElement('span'); glyph.setAttribute('aria-hidden','true'); glyph.textContent=role==='me'?'●':'◆';
     who.dataset.role=role; who.replaceChildren(glyph,role==='me'?'Mykola':'Киця');
-    document.querySelectorAll('.card').forEach(a=>a.href+='?as='+role);
+    document.querySelectorAll('.card-action').forEach(a=>a.href+='?as='+role);
   }
   const depart=Date.parse('2027-04-29T11:15:00+02:00'), land=Date.parse('2027-04-30T06:55:00+09:00'), back=Date.parse('2027-05-13T09:25:00+09:00'), home=Date.parse('2027-05-13T16:45:00+02:00');
   const override=(q.get('now')||'').trim().replace(/(\d:\d\d(?:\.\d+)?) (\d\d:?\d\d)$/,'$1+$2');
