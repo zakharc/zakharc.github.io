@@ -140,6 +140,25 @@ void main() {
 }
 `;
 
+const SHADOW_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SHADOW_FRAG = /* glsl */ `
+uniform float uTheme;
+varying vec2 vUv;
+void main() {
+  float d = length(vUv - vec2(0.5)) * 2.0;
+  float a = smoothstep(1.0, 0.1, d) * mix(0.24, 0.38, uTheme);
+  vec3 c = mix(vec3(0.114, 0.165, 0.302), vec3(0.03, 0.05, 0.12), uTheme);
+  gl_FragColor = vec4(c, a);
+}
+`;
+
 // ── Rigged Chibi Geometry Helpers (Bones: 0=body, 1=head, 2=armL, 3=armR, 4=legL, 5=legR)
 function makeRiggedPart(THREE, rawGeo, hex, boneId, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, outline = true } = {}) {
   const g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo.clone();
@@ -203,7 +222,7 @@ function mergeRiggedGeos(THREE, list) {
 }
 
 // Build one adorable chibi figurine (1 SkinnedMesh + 1 Outline SkinnedMesh = 2 draw calls!)
-function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat) {
+function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat, { highRes = false } = {}) {
   const P = COUPLE_PALETTE;
   const parts = [];
   const add = (raw, hex, bone, opts) => parts.push(makeRiggedPart(THREE, raw, hex, bone, opts));
@@ -213,7 +232,10 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat) {
   const shY = isWoman ? 1.08 : 1.12;
   const shX = isWoman ? 0.28 : 0.34;
   const headY = isWoman ? 1.44 : 1.48;
-  const hr = isWoman ? 0.35 : 0.37;
+  const hr = isWoman ? 0.36 : 0.38;
+  const segH = highRes ? 18 : 10;
+  const segV = highRes ? 14 : 8;
+  const segCyl = highRes ? 16 : 10;
 
   // Bone hierarchy (0=body, 1=head, 2=armL, 3=armR, 4=legL, 5=legR)
   const bBody = new THREE.Bone(); bBody.position.set(0, hipY, 0);
@@ -227,38 +249,48 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat) {
   // ── Torso & Outfit (Bone 0) ──
   if (isWoman) {
     // Киця: rose dress + flared skirt + gold belt + crisp white collar
-    add(new THREE.CylinderGeometry(0.18, 0.25, 0.44, 10), P.dress, 0, { y: hipY + 0.34, sz: 0.86 });
-    add(new THREE.CylinderGeometry(0.24, 0.44, 0.4, 12), P.dress, 0, { y: hipY + 0.04, sz: 0.9 });
-    add(new THREE.TorusGeometry(0.22, 0.032, 6, 12), P.belt, 0, { y: hipY + 0.22, rx: Math.PI / 2, sz: 0.88, outline: false });
-    add(new THREE.TorusGeometry(0.15, 0.035, 6, 10), P.collar, 0, { y: hipY + 0.56, rx: Math.PI / 2, outline: false });
+    add(new THREE.CylinderGeometry(0.18, 0.25, 0.44, segCyl), P.dress, 0, { y: hipY + 0.34, sz: 0.86 });
+    add(new THREE.CylinderGeometry(0.24, 0.45, 0.41, segCyl), P.dress, 0, { y: hipY + 0.04, sz: 0.9 });
+    add(new THREE.TorusGeometry(0.22, 0.032, 6, segCyl), P.belt, 0, { y: hipY + 0.22, rx: Math.PI / 2, sz: 0.88, outline: false });
+    add(new THREE.TorusGeometry(0.15, 0.035, 6, segCyl), P.collar, 0, { y: hipY + 0.56, rx: Math.PI / 2, outline: false });
   } else {
     // Mykola: slate-blue jacket + dark trousers waist + cream scarf
-    add(new THREE.CylinderGeometry(0.24, 0.27, 0.52, 10), P.manTop, 0, { y: hipY + 0.32, sz: 0.82 });
-    add(new THREE.CylinderGeometry(0.27, 0.26, 0.14, 10), P.manLegs, 0, { y: hipY + 0.06, sz: 0.82 });
-    add(new THREE.TorusGeometry(0.19, 0.052, 6, 10), P.scarf, 0, { y: hipY + 0.56, rx: Math.PI / 2, outline: false });
+    add(new THREE.CylinderGeometry(0.24, 0.27, 0.52, segCyl), P.manTop, 0, { y: hipY + 0.32, sz: 0.82 });
+    add(new THREE.CylinderGeometry(0.27, 0.26, 0.14, segCyl), P.manLegs, 0, { y: hipY + 0.06, sz: 0.82 });
+    add(new THREE.TorusGeometry(0.19, 0.052, 6, segCyl), P.scarf, 0, { y: hipY + 0.56, rx: Math.PI / 2, outline: false });
     add(new THREE.BoxGeometry(0.08, 0.22, 0.05), P.scarf, 0, { x: 0.12, y: hipY + 0.42, z: 0.22, rx: 0.22, outline: false });
   }
 
-  // ── Head, Hair & Expressive Chibi Face (Bone 1) ──
-  add(new THREE.SphereGeometry(hr, 10, 8), P.skin, 1, { y: headY, sx: 1.04, sy: 0.98, sz: 0.96 });
-  // Cute eyes + highlights + rosy blush + smile (no outline on small facial details!)
+  // ── Head, Hair & Crisp Expressive Chibi Face (Bone 1) ──
+  add(new THREE.SphereGeometry(hr, segH, segV), P.skin, 1, { y: headY, sx: 1.04, sy: 0.98, sz: 0.96 });
   const eyeCol = isWoman ? P.eyeW : P.eyeM;
+  const eyeSeg = highRes ? 10 : 6;
   for (const s of [-1, 1]) {
-    add(new THREE.SphereGeometry(0.055, 6, 5), eyeCol, 1, { x: s * 0.125, y: headY + 0.01, z: hr * 0.88, sz: 0.5, outline: false });
-    add(new THREE.SphereGeometry(0.02, 4, 4), P.white, 1, { x: s * 0.11, y: headY + 0.03, z: hr * 0.95, outline: false });
-    add(new THREE.SphereGeometry(0.052, 5, 4), P.blush, 1, { x: s * 0.195, y: headY - 0.065, z: hr * 0.82, sy: 0.55, sz: 0.35, outline: false });
+    // Crisp eyes with bright white catchlight + warm rosy blush
+    add(new THREE.SphereGeometry(0.062, eyeSeg, highRes ? 8 : 5), eyeCol, 1, { x: s * 0.13, y: headY + 0.015, z: hr * 0.88, sy: 1.12, sz: 0.46, outline: false });
+    add(new THREE.SphereGeometry(0.024, highRes ? 8 : 4, 4), P.white, 1, { x: s * 0.112, y: headY + 0.04, z: hr * 0.96, outline: false });
+    add(new THREE.SphereGeometry(0.058, highRes ? 10 : 5, 4), P.blush, 1, { x: s * 0.205, y: headY - 0.068, z: hr * 0.84, sy: 0.55, sz: 0.32, outline: false });
+    if (highRes) {
+      // Soft eyebrows on select turntable
+      add(new THREE.BoxGeometry(0.09, 0.018, 0.016), isWoman ? P.hairW : 0x6a4c30, 1, { x: s * 0.13, y: headY + 0.12, z: hr * 0.91, rz: s * (isWoman ? -0.12 : 0.08), outline: false });
+    }
   }
-  add(new THREE.BoxGeometry(0.095, 0.022, 0.02), isWoman ? P.lipW : P.lipM, 1, { y: headY - 0.115, z: hr * 0.92, outline: false });
+  // Curved warm smile (highRes uses torus arc; compact uses crisp curved segments)
+  if (highRes) {
+    add(new THREE.TorusGeometry(0.052, 0.015, 6, 12, Math.PI), isWoman ? P.lipW : P.lipM, 1, { y: headY - 0.095, z: hr * 0.94, rz: Math.PI, outline: false });
+  } else {
+    add(new THREE.BoxGeometry(0.098, 0.024, 0.02), isWoman ? P.lipW : P.lipM, 1, { y: headY - 0.115, z: hr * 0.93, outline: false });
+  }
 
   if (isWoman) {
     // Киця: dark espresso hair dome + sweeping side fringe + long flowing back hair + shoulder locks
-    add(new THREE.SphereGeometry(hr * 1.08, 10, 7, 0, Math.PI * 2, 0, 1.72), P.hairW, 1, { y: headY + 0.04, z: -0.04 });
-    add(new THREE.BoxGeometry(0.46, 0.54, 0.18), P.hairW, 1, { y: headY - 0.34, z: -0.24 });
-    add(new THREE.CylinderGeometry(0.065, 0.055, 0.44, 6), P.hairW, 1, { x: -hr * 0.88, y: headY - 0.24, z: 0.08, rz: -0.1, outline: false });
-    add(new THREE.CylinderGeometry(0.065, 0.055, 0.44, 6), P.hairW, 1, { x: hr * 0.88, y: headY - 0.24, z: 0.08, rz: 0.1, outline: false });
+    add(new THREE.SphereGeometry(hr * 1.08, segH, highRes ? 10 : 7, 0, Math.PI * 2, 0, 1.72), P.hairW, 1, { y: headY + 0.04, z: -0.04 });
+    add(new THREE.BoxGeometry(0.48, 0.56, 0.18), P.hairW, 1, { y: headY - 0.34, z: -0.24 });
+    add(new THREE.CylinderGeometry(0.068, 0.056, 0.45, highRes ? 10 : 6), P.hairW, 1, { x: -hr * 0.88, y: headY - 0.24, z: 0.08, rz: -0.1, outline: false });
+    add(new THREE.CylinderGeometry(0.068, 0.056, 0.45, highRes ? 10 : 6), P.hairW, 1, { x: hr * 0.88, y: headY - 0.24, z: 0.08, rz: 0.1, outline: false });
   } else {
     // Mykola: warm brown hair cap + charming swept quiff
-    add(new THREE.SphereGeometry(hr * 1.06, 10, 7, 0, Math.PI * 2, 0, 1.38), P.hairM, 1, { y: headY + 0.05, z: -0.04 });
+    add(new THREE.SphereGeometry(hr * 1.06, segH, highRes ? 10 : 7, 0, Math.PI * 2, 0, 1.38), P.hairM, 1, { y: headY + 0.05, z: -0.04 });
     add(new THREE.BoxGeometry(0.28, 0.14, 0.18), P.hairM, 1, { x: 0.06, y: headY + hr * 0.88, z: 0.18, rx: -0.35, rz: -0.24 });
   }
 
@@ -266,9 +298,10 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat) {
   const armCol = isWoman ? P.dress : P.manTop;
   const armR = isWoman ? 0.072 : 0.084;
   const armLen = isWoman ? 0.36 : 0.4;
+  const limbSeg = highRes ? 10 : 7;
   for (const [bId, sx] of [[2, -shX], [3, shX]]) {
-    add(new THREE.CylinderGeometry(armR * 0.95, armR * 0.85, armLen, 7), armCol, bId, { x: sx, y: shY - armLen * 0.52, z: 0 });
-    add(new THREE.SphereGeometry(armR * 0.95, 7, 6), P.skin, bId, { x: sx, y: shY - armLen - 0.03, z: 0, outline: false });
+    add(new THREE.CylinderGeometry(armR * 0.95, armR * 0.85, armLen, limbSeg), armCol, bId, { x: sx, y: shY - armLen * 0.52, z: 0 });
+    add(new THREE.SphereGeometry(armR * 0.95, limbSeg, highRes ? 8 : 6), P.skin, bId, { x: sx, y: shY - armLen - 0.03, z: 0, outline: false });
   }
 
   // ── Legs & Shoes (Bone 4 = legL, Bone 5 = legR) ──
@@ -277,7 +310,7 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat) {
   const legR = isWoman ? 0.07 : 0.095;
   const legLen = hipY - 0.1;
   for (const [bId, lx] of [[4, isWoman ? -0.11 : -0.13], [5, isWoman ? 0.11 : 0.13]]) {
-    add(new THREE.CylinderGeometry(legR, legR * 0.88, legLen, 7), legCol, bId, { x: lx, y: hipY - legLen * 0.5, z: 0 });
+    add(new THREE.CylinderGeometry(legR, legR * 0.88, legLen, limbSeg), legCol, bId, { x: lx, y: hipY - legLen * 0.5, z: 0 });
     add(new THREE.BoxGeometry(legR * 2.1, 0.11, legR * 2.9), shoeCol, bId, { x: lx, y: 0.055, z: 0.04 });
   }
 
@@ -301,48 +334,61 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat) {
   return { root, bones: { body: bBody, head: bHead, armL: bArmL, armR: bArmR, legL: bLegL, legR: bLegR }, skeleton, bodyGeo, outlineGeo };
 }
 
-// ── Mini Travel Vehicles (1 single vertex-colored Holo mesh each, with tiny heads peeking out!)
+// ── Mini Travel Vehicles (bold storybook scale with BOTH heads clearly visible in the window!)
 function buildVehicleGeo(THREE, mode) {
   const P = COUPLE_PALETTE;
   const parts = [];
   const add = (raw, hex, opts = {}) => parts.push(makeRiggedPart(THREE, raw, hex, 0, opts));
 
-  // Tiny cute peeking heads of Mykola & Киця inside the cabin
+  // Expressive peeking heads of Mykola (left) & Киця (right) framed cleanly inside the panoramic window
   const addPassengers = (y, z) => {
-    add(new THREE.SphereGeometry(0.18, 8, 6), P.skin, { x: -0.2, y, z });
-    add(new THREE.SphereGeometry(0.19, 8, 6, 0, Math.PI * 2, 0, 1.3), P.hairM, { x: -0.2, y: y + 0.04, z: z - 0.02 });
-    add(new THREE.SphereGeometry(0.17, 8, 6), P.skin, { x: 0.2, y, z });
-    add(new THREE.SphereGeometry(0.18, 8, 6, 0, Math.PI * 2, 0, 1.7), P.hairW, { x: 0.2, y: y + 0.04, z: z - 0.02 });
+    // Mykola head + hair + eyes
+    add(new THREE.SphereGeometry(0.24, 8, 6), P.skin, { x: -0.22, y, z });
+    add(new THREE.SphereGeometry(0.25, 8, 6, 0, Math.PI * 2, 0, 1.35), P.hairM, { x: -0.22, y: y + 0.05, z: z - 0.02 });
+    // Киця head + dark hair + rose dress collar
+    add(new THREE.SphereGeometry(0.23, 8, 6), P.skin, { x: 0.22, y, z });
+    add(new THREE.SphereGeometry(0.25, 8, 6, 0, Math.PI * 2, 0, 1.75), P.hairW, { x: 0.22, y: y + 0.05, z: z - 0.02 });
+    add(new THREE.BoxGeometry(0.32, 0.28, 0.12), P.hairW, { x: 0.22, y: y - 0.16, z: z - 0.16 });
   };
 
   if (mode === 'shinkansen') {
-    // Sleek N700 bullet nose (white + #0072bc Shinkansen blue strip + holo cockpit)
-    add(new THREE.BoxGeometry(0.82, 0.56, 1.55), 0xf8f8fb, { y: 0.36, z: -0.15 });
-    add(new THREE.CylinderGeometry(0.1, 0.38, 0.72, 8), 0xf8f8fb, { y: 0.3, z: 0.95, rx: Math.PI / 2 });
-    add(new THREE.BoxGeometry(0.86, 0.11, 2.05), 0x0072bc, { y: 0.24, z: 0.05 });
-    add(new THREE.BoxGeometry(0.64, 0.2, 0.45), 0xb9a6ff, { y: 0.56, z: 0.55, rx: 0.32 });
-    addPassengers(0.68, -0.05);
-  } else if (mode === 'taxi') {
-    // Classic Japanese Kyoto/Tokyo crown taxi (prussian-black + mint roof lantern)
-    add(new THREE.BoxGeometry(0.96, 0.36, 1.48), 0x1d2a4d, { y: 0.28 });
-    add(new THREE.BoxGeometry(0.84, 0.32, 0.78), 0xdbe6ff, { y: 0.6, z: -0.06 });
-    add(new THREE.BoxGeometry(0.24, 0.11, 0.14), 0xff8fb1, { y: 0.82, z: -0.02 });
-    for (const [wx, wz] of [[-0.48, 0.45], [0.48, 0.45], [-0.48, -0.45], [0.48, -0.45]]) {
-      add(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8), 0x262a3a, { x: wx, y: 0.14, z: wz, rz: Math.PI / 2 });
+    // Bold N700 bullet nose with open panoramic window so BOTH smiling heads read clearly!
+    add(new THREE.BoxGeometry(0.96, 0.44, 1.72), 0xf8f8fb, { y: 0.28, z: -0.18 });
+    add(new THREE.CylinderGeometry(0.12, 0.42, 0.88, 10), 0xf8f8fb, { y: 0.26, z: 1.06, rx: Math.PI / 2 });
+    add(new THREE.BoxGeometry(1.02, 0.13, 2.25), 0x0072bc, { y: 0.2, z: 0.06 });
+    add(new THREE.BoxGeometry(0.98, 0.055, 2.15), 0x9ff3e0, { y: 0.29, z: 0.04 });
+    // Sleek window corner pillars + light roof canopy above both heads
+    add(new THREE.BoxGeometry(0.7, 0.2, 0.48), 0xb9a6ff, { y: 0.52, z: 0.62, rx: 0.34 });
+    for (const [px, pz] of [[-0.44, 0.32], [0.44, 0.32], [-0.44, -0.68], [0.44, -0.68]]) {
+      add(new THREE.BoxGeometry(0.07, 0.46, 0.07), 0x1d2a4d, { x: px, y: 0.72, z: pz });
     }
-    addPassengers(0.66, -0.06);
+    add(new THREE.BoxGeometry(0.98, 0.075, 1.24), 0xf8f8fb, { y: 0.98, z: -0.18 });
+    addPassengers(0.68, -0.06);
+  } else if (mode === 'taxi') {
+    // Classic Japanese crown taxi (Prussian ink + glowing sakura lantern + open cabin window)
+    add(new THREE.BoxGeometry(1.04, 0.38, 1.62), 0x1d2a4d, { y: 0.28 });
+    add(new THREE.BoxGeometry(0.94, 0.08, 1.66), 0x9ff3e0, { y: 0.28 });
+    add(new THREE.BoxGeometry(0.92, 0.075, 0.88), 0x1d2a4d, { y: 0.96, z: -0.06 });
+    add(new THREE.BoxGeometry(0.28, 0.13, 0.16), 0xff8fb1, { y: 1.06, z: -0.04 });
+    for (const [wx, wz] of [[-0.52, 0.48], [0.52, 0.48], [-0.52, -0.48], [0.52, -0.48]]) {
+      add(new THREE.CylinderGeometry(0.16, 0.16, 0.11, 8), 0x262a3a, { x: wx, y: 0.16, z: wz, rz: Math.PI / 2 });
+    }
+    addPassengers(0.68, -0.04);
   } else if (mode === 'boat') {
     // Ukiyo-e canal / bay wooden-holo cruise boat
-    add(new THREE.BoxGeometry(0.92, 0.28, 1.52), 0x8e5d4c, { y: 0.18 });
-    add(new THREE.ConeGeometry(0.56, 0.45, 4), 0x8e5d4c, { y: 0.18, z: 0.94, rx: Math.PI / 2, ry: Math.PI / 4 });
-    add(new THREE.BoxGeometry(0.98, 0.07, 1.54), 0x9ff3e0, { y: 0.34 });
-    addPassengers(0.56, 0.05);
+    add(new THREE.BoxGeometry(1.02, 0.32, 1.64), 0x8e5d4c, { y: 0.2 });
+    add(new THREE.ConeGeometry(0.62, 0.52, 4), 0x8e5d4c, { y: 0.2, z: 1.02, rx: Math.PI / 2, ry: Math.PI / 4 });
+    add(new THREE.BoxGeometry(1.08, 0.08, 1.66), 0x9ff3e0, { y: 0.38 });
+    addPassengers(0.66, 0.04);
   } else {
-    // Yamanote / Metro green-band commuter car ('train')
-    add(new THREE.BoxGeometry(0.88, 0.66, 1.72), 0xf7f7f5, { y: 0.42 });
-    add(new THREE.BoxGeometry(0.92, 0.14, 1.74), 0x80c342, { y: 0.3 });
-    add(new THREE.BoxGeometry(0.9, 0.24, 1.15), 0xb9a6ff, { y: 0.56 });
-    addPassengers(0.68, 0.0);
+    // Yamanote / Metro green-band commuter car ('train') with open scenic window framing both heads
+    add(new THREE.BoxGeometry(0.96, 0.44, 1.88), 0xf7f7f5, { y: 0.28 });
+    add(new THREE.BoxGeometry(1.02, 0.15, 1.9), 0x80c342, { y: 0.22 });
+    for (const [px, pz] of [[-0.44, 0.62], [0.44, 0.62], [-0.44, -0.62], [0.44, -0.62]]) {
+      add(new THREE.BoxGeometry(0.07, 0.48, 0.07), 0x1d2a4d, { x: px, y: 0.72, z: pz });
+    }
+    add(new THREE.BoxGeometry(0.98, 0.08, 1.88), 0xf7f7f5, { y: 0.99 });
+    addPassengers(0.68, 0.02);
   }
 
   const merged = mergeRiggedGeos(THREE, parts);
@@ -644,6 +690,8 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
 
     dispose() {
       if (activeWalk) { activeWalk.resolve(); activeWalk = null; }
+      figA.skeleton.dispose();
+      figB.skeleton.dispose();
       figA.bodyGeo.dispose();
       figA.outlineGeo.dispose();
       figB.bodyGeo.dispose();
@@ -761,39 +809,71 @@ export function mountCharacterSelect(el, { selected = null, theme = 'light', onC
   };
   root.addEventListener('keydown', onKey);
 
-  // Lazy-boot 3D turntable on the shared WebGLRenderer when WebGL is available
+  // Dedicated crisp AA + DPR 2 renderer for the short-lived character-select turntable (disposed cleanly on destroy!)
   let sharedU = null;
+  let shadowA = null;
+  let shadowB = null;
+  let shadowGeo = null;
+  let shadowMat = null;
+
   async function boot3D() {
     if (destroyed || !supports3D()) return;
     try {
       const { THREE, BufferGeometryUtils } = await loadThreeLibs();
       if (destroyed) return;
-      renderer = getSharedRendererForSelect(THREE, canvasWrap);
-      if (!renderer) return;
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        stencil: false,
+        depth: true,
+        powerPreference: 'high-performance',
+        failIfMajorPerformanceCaveat: false,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      canvasWrap.appendChild(renderer.domElement);
 
       kit = createKit(THREE, BufferGeometryUtils);
       threeScene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(34, 16 / 10, 0.2, 40);
-      camera.position.set(0, 1.85, 5.1);
-      camera.lookAt(0, 0.92, 0);
+      camera = new THREE.PerspectiveCamera(32, 16 / 10, 0.2, 40);
+      camera.position.set(0, 1.78, 5.15);
+      camera.lookAt(0, 0.94, 0);
 
       turnGroup = new THREE.Group();
-      baseDisc = kit.makeBaseDisc(1.75, kit.PALETTE.sakura);
+      baseDisc = kit.makeBaseDisc(1.8, kit.PALETTE.sakura);
       turnGroup.add(baseDisc.group);
 
       sharedU = {
         uTime: { value: 0 },
         uTheme: { value: currentTheme === 'dark' ? 1 : 0 },
-        uLightDir: { value: new THREE.Vector3(0.45, 0.85, 0.7).normalize() },
+        uLightDir: { value: new THREE.Vector3(0.42, 0.86, 0.72).normalize() },
       };
       bodyMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: COUPLE_FRAG, uniforms: { ...sharedU, uOutline: { value: 0 } } });
-      outlineMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { ...sharedU, uOutline: { value: 0.025 } } });
+      outlineMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { ...sharedU, uOutline: { value: 0.017 } } });
 
-      figA = buildChibiFigurine(THREE, false, bodyMat, outlineMat);
-      figB = buildChibiFigurine(THREE, true, bodyMat, outlineMat);
+      figA = buildChibiFigurine(THREE, false, bodyMat, outlineMat, { highRes: true });
+      figB = buildChibiFigurine(THREE, true, bodyMat, outlineMat, { highRes: true });
       figA.root.position.set(-0.66, 0, 0);
       figB.root.position.set(0.66, 0, 0);
       turnGroup.add(figA.root, figB.root);
+
+      // Soft radial contact shadow under each figurine
+      shadowGeo = new THREE.PlaneGeometry(0.95, 0.95);
+      shadowGeo.rotateX(-Math.PI / 2);
+      shadowMat = new THREE.ShaderMaterial({
+        vertexShader: SHADOW_VERT,
+        fragmentShader: SHADOW_FRAG,
+        transparent: true,
+        depthWrite: false,
+        uniforms: { uTheme: sharedU.uTheme },
+      });
+      shadowA = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowB = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowA.position.set(-0.64, 0.012, stepA);
+      shadowB.position.set(0.64, 0.012, stepB);
+      turnGroup.add(shadowA, shadowB);
+
       threeScene.add(turnGroup);
 
       const applyTheme = () => {
@@ -808,6 +888,7 @@ export function mountCharacterSelect(el, { selected = null, theme = 'light', onC
         if (!renderer || !camera) return;
         const w = Math.max(120, canvasWrap.clientWidth || 320);
         const h = Math.max(120, canvasWrap.clientHeight || 200);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -826,29 +907,41 @@ export function mountCharacterSelect(el, { selected = null, theme = 'light', onC
         sharedU.uTime.value = simT;
         kit.setTime(simT);
 
-        // Chosen figurine steps forward & waves; other politely bows!
-        const goalAngle = currentRole === 'me' ? 0.36 : -0.36;
+        // Chosen figurine steps forward & waves; other politely bows; gentle breathing, sway & hair bob
+        const goalAngle = currentRole === 'me' ? 0.34 : -0.34;
         [turnAngle, turnVel] = springStep(turnAngle, turnVel, goalAngle, 5.2, dt);
-        turnGroup.rotation.y = turnAngle + (reduced ? 0 : Math.sin(simT * 0.7) * 0.05);
+        turnGroup.rotation.y = turnAngle + (reduced ? 0 : Math.sin(simT * 0.7) * 0.045);
 
-        const goalA = currentRole === 'me' ? 0.48 : -0.14;
-        const goalB = currentRole === 'her' ? 0.48 : -0.14;
+        const goalA = currentRole === 'me' ? 0.46 : -0.14;
+        const goalB = currentRole === 'her' ? 0.46 : -0.14;
         stepA += (goalA - stepA) * Math.min(1, dt * 6);
         stepB += (goalB - stepB) * Math.min(1, dt * 6);
+        const breathA = reduced ? 0 : Math.sin(simT * 2.4) * 0.022;
+        const breathB = reduced ? 0 : Math.sin(simT * 2.4 + 0.9) * 0.022;
+        const swayA = reduced ? 0 : Math.sin(simT * 1.45) * 0.032;
+        const swayB = reduced ? 0 : Math.sin(simT * 1.45 + 1.1) * 0.032;
+
         figA.root.position.set(-0.64, 0, stepA);
         figB.root.position.set(0.64, 0, stepB);
+        shadowA.position.set(-0.64, 0.012, stepA);
+        shadowB.position.set(0.64, 0.012, stepB);
 
-        const wave = reduced ? 0 : Math.sin(simT * 8.5) * 0.34;
+        const wave = reduced ? 0 : Math.sin(simT * 8.2) * 0.32;
+        const hairBob = reduced ? 0 : Math.sin(simT * 3.1) * 0.045;
         const meSel = currentRole === 'me';
-        // Mykola waves his OUTER left arm if chosen, bows politely if other
-        figA.bones.body.rotation.x = meSel ? 0 : 0.44;
-        figA.bones.head.rotation.x = meSel ? -0.05 : 0.25;
-        figA.bones.armL.rotation.set(meSel ? -2.45 : 0.12, 0, meSel ? -0.46 + wave : -0.08);
+
+        // Mykola: gentle breathing/sway, waves OUTER left arm if chosen, bows politely if other
+        figA.bones.body.position.y = 0.55 + breathA;
+        figA.bones.body.rotation.set(meSel ? 0 : 0.42, 0, swayA);
+        figA.bones.head.rotation.set(meSel ? -0.04 : 0.24, 0, hairBob);
+        figA.bones.armL.rotation.set(meSel ? -2.42 : 0.12, 0, meSel ? -0.46 + wave : -0.08);
         figA.bones.armR.rotation.set(-0.08, 0, 0.12);
-        // Киця waves her OUTER right arm if chosen, bows politely if other
-        figB.bones.body.rotation.x = meSel ? 0.44 : 0;
-        figB.bones.head.rotation.x = meSel ? 0.25 : -0.05;
-        figB.bones.armR.rotation.set(meSel ? 0.12 : -2.45, 0, meSel ? 0.08 : 0.46 - wave);
+
+        // Киця: gentle breathing/sway + hair bob, waves OUTER right arm if chosen, bows politely if other
+        figB.bones.body.position.y = 0.52 + breathB;
+        figB.bones.body.rotation.set(meSel ? 0.42 : 0, 0, swayB);
+        figB.bones.head.rotation.set(meSel ? 0.24 : -0.04, 0, -hairBob * 1.15);
+        figB.bones.armR.rotation.set(meSel ? 0.12 : -2.42, 0, meSel ? 0.08 : 0.46 - wave);
         figB.bones.armL.rotation.set(-0.08, 0, -0.12);
 
         size();
@@ -880,13 +973,17 @@ export function mountCharacterSelect(el, { selected = null, theme = 'light', onC
       if (rafId) cancelAnimationFrame(rafId);
       root.removeEventListener('keydown', onKey);
       detachHolo();
-      if (figA) { figA.bodyGeo.dispose(); figA.outlineGeo.dispose(); }
-      if (figB) { figB.bodyGeo.dispose(); figB.outlineGeo.dispose(); }
+      if (figA) { figA.skeleton.dispose(); figA.bodyGeo.dispose(); figA.outlineGeo.dispose(); }
+      if (figB) { figB.skeleton.dispose(); figB.bodyGeo.dispose(); figB.outlineGeo.dispose(); }
       if (bodyMat) bodyMat.dispose();
       if (outlineMat) outlineMat.dispose();
+      if (shadowGeo) shadowGeo.dispose();
+      if (shadowMat) shadowMat.dispose();
       if (kit && turnGroup) kit.disposeObject(turnGroup);
-      if (renderer && renderer.domElement.parentNode === canvasWrap) {
-        canvasWrap.removeChild(renderer.domElement);
+      if (renderer) {
+        if (renderer.domElement.parentNode === canvasWrap) canvasWrap.removeChild(renderer.domElement);
+        renderer.dispose();
+        renderer = null;
       }
       el.innerHTML = '';
     },
