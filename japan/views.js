@@ -41,6 +41,13 @@ function passHTML(f) {
     ${f.cabin || f.aircraft || f.bags ? `<div class="pass-cut" aria-hidden="true"></div><dl>${f.cabin ? `<div><dt>Cabin</dt><dd>${esc(f.cabin)}</dd></div>` : ''}${f.aircraft ? `<div><dt>Aircraft</dt><dd>${esc(f.aircraft)}</dd></div>` : ''}${f.bags ? `<div style="grid-column:1/-1"><dt>Bags</dt><dd>${esc(f.bags)}</dd></div>` : ''}</dl>` : ''}
    </article>`;
 }
+function stayTips(raw) {
+  const tips = arr(raw).map(str).map(t => t.trim()).filter(Boolean);
+  if (!tips.length) return '';
+  const list = rows => `<ul class="stay-tips-list">${rows.map(t => `<li class="pill">${esc(t)}</li>`).join('')}</ul>`;
+  const extra = tips.slice(3);
+  return `<section class="stay-tips"><h4>${ic('info')}Stay tips</h4>${list(tips.slice(0, 3))}${extra.length ? `<details><summary>${extra.length} more ${extra.length === 1 ? 'tip' : 'tips'}${ic('chev')}</summary>${list(extra)}</details>` : ''}</section>`;
+}
 function stayHTML(s) {
   const c = cityOf(s.city), q = num(s.lat) && num(s.lng) ? `${s.lat},${s.lng}` : [s.name, s.address].filter(Boolean).join(', ');
   const dates = (a, b) => `<div class="sd"><div><small>Check-in</small><b>${dDM(s.checkin)}</b><span>${dW(s.checkin)}${a || ''}</span></div><div class="ar">${ic('arrow')}</div><div><small>Check-out</small><b>${dDM(s.checkout)}</b><span>${dW(s.checkout)}${b || ''}</span></div></div>`;
@@ -52,6 +59,7 @@ function stayHTML(s) {
      ${dates()}
      ${s.todo ? `<p class="todo-txt">${esc(str(s.todo))}</p>` : ''}
      ${areas.length ? `<div class="areas">${areas.map(a => { const n = typeof a === 'string' ? a : (a.name || a.title || a.area || ''); const w = typeof a === 'object' ? (a.why || a.about || a.note || '') : ''; const aq = typeof a === 'object' && num(a.lat) && num(a.lng) ? `hotels near ${a.lat},${a.lng}` : `hotels in ${n}, ${s.city}`; return `<a class="area" href="${mapsUrl(aq)}" target="_blank" rel="noopener">${ic('pin')}<span><b>${esc(n)}</b>${w ? `<span>${esc(str(w))}</span>` : ''}</span></a>`; }).join('')}</div>` : ''}
+     ${stayTips(s.tips)}
      <div class="sacts"><a class="lk" href="https://www.booking.com/searchresults.html?ss=${ss}&checkin=${esc(s.checkin)}&checkout=${esc(s.checkout)}&group_adults=2&no_rooms=1" target="_blank" rel="noopener">${ic('search')}Search Booking.com</a><a class="lk" href="${mapsUrl('hotels in ' + (s.city || 'Tokyo'))}" target="_blank" rel="noopener">${ic('pin')}Hotels on the map</a></div>
     </article>`;
   }
@@ -62,6 +70,7 @@ function stayHTML(s) {
     <p class="eyebrow"><i class="cdot" aria-hidden="true"></i>${esc(s.city)} · ${esc(s.nights || '')} nights</p><h3>${esc(s.name)}</h3>${s.ja ? `<p class="ja" lang="ja">${esc(s.ja)}</p>` : ''}
     ${dates(s.checkinFrom ? ` · from ${esc(s.checkinFrom)}` : '', s.checkoutBy ? ` · by ${esc(s.checkoutBy)}` : '')}
     ${s.room ? `<p class="srow">${ic('bed')}${esc(s.room)}</p>` : ''}${cancel}${s.pay ? `<p class="srow">${ic('yen')}${esc(s.pay)}</p>` : ''}${s.address ? `<p class="srow">${ic('pin')}${esc(s.address)}</p>` : ''}
+    ${stayTips(s.tips)}
     <div class="sacts"><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a><button type="button" class="lk" data-jbig="stay:${esc(s.id)}">${ic('taxi')}Show driver</button>${s.phone ? `<a class="lk" href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ''))}">${ic('phone')}${esc(s.phone)}</a>` : ''}</div>
    </article>`;
 }
