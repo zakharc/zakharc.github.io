@@ -1133,7 +1133,7 @@ export function mountHero(el, options = {}) {
     }, { threshold: [0, 0.1, 0.25] });
     io.observe(slot);
 
-    // Preload observer: mounts 1 crisp frame after idle when within 650px of viewport (zero ongoing rAF until visible >= 10%)
+    // Preload observer: mounts 1 crisp frame after idle when within 150px of viewport (never fetches Three.js off-screen at load; zero ongoing rAF until visible >= 10%)
     bootIo = new IntersectionObserver((entries) => {
       const ent = entries[entries.length - 1];
       if (ent && ent.isIntersecting) {
@@ -1142,7 +1142,7 @@ export function mountHero(el, options = {}) {
         bootIo.disconnect();
         bootIo = null;
       }
-    }, { rootMargin: '650px 0px' });
+    }, { rootMargin: '150px 0px' });
     bootIo.observe(slot);
   } else {
     visible = true;
