@@ -97,7 +97,9 @@ for (const entry of SCENE_FILES) {
       }
     }
 
-    // Run ambient update across multiple frames & themes
+    // Run ambient update across multiple frames, interactive hooks & themes
+    if (typeof built.setProgress === 'function') built.setProgress(0.65);
+    if (typeof built.onTap === 'function') built.onTap('j7-02', { x: -0.9, y: 0.5, z: 1.3 });
     for (const [t, dt] of [[0, 0.016], [1.5, 0.033], [6.2, 0.033], [14.0, 0.033]]) {
       built.update(t, dt);
     }
