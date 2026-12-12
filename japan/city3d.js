@@ -198,30 +198,37 @@ void main() {
   vec3 V = normalize(vViewDir);
   vec3 L = normalize(uLightDir);
   float ndl = dot(N, L) * 0.5 + 0.5;
-  // Woodblock stepped diffuse shading
-  float cel = smoothstep(0.18, 0.24, ndl) * 0.36 + smoothstep(0.54, 0.62, ndl) * 0.34 + 0.32;
-  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);
+  // Crisp woodblock cel shading
+  float cel = smoothstep(0.18, 0.25, ndl) * 0.34 + smoothstep(0.56, 0.64, ndl) * 0.32 + 0.36;
+  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  float fresnel = pow(1.0 - ndv, 1.85);
 
-  float phase = dot(N, V) * 0.65 + (vWorldPos.x + vWorldPos.y * 0.8) * 0.08
-    + uTilt.x * 0.45 + uTilt.y * 0.3 + uTime * 0.07;
+  // Thin-film view-angle + drag/tilt phase + subtle diagonal holo shimmer sweep
+  float phase = ndv * 0.95 + (vWorldPos.x * 0.16 + vWorldPos.y * 0.22 - vWorldPos.z * 0.08)
+    + uTilt.x * 0.72 + uTilt.y * 0.45 + uTime * 0.11;
   vec3 irid = holoSpectrum(phase);
+  float sweep = pow(max(0.0, sin(vWorldPos.x * 0.95 + vWorldPos.y * 0.65 - uTime * 1.45 + uTilt.x * 3.1)), 7.0);
 
-  vec3 baseCol = mix(uBase, uAccent, clamp(vUv.y * 0.45 + fresnel * 0.35, 0.0, 1.0));
-  vec3 darkBase = baseCol * mix(1.0, 0.68, uTheme);
+  vec3 baseCol = mix(uBase, uAccent, clamp(vUv.y * 0.4 + fresnel * 0.28, 0.0, 1.0));
+  vec3 darkBase = baseCol * mix(1.0, 0.74, uTheme);
   vec3 lit = darkBase * cel;
 
-  // Thin-film iridescent blend
-  float iridAmt = uIridescence * (0.28 + fresnel * 0.72);
-  vec3 col = mix(lit, irid, clamp(iridAmt, 0.0, 0.85));
-  col += irid * fresnel * (0.22 + uTheme * 0.28 + uGlow * 0.45);
-  col += uAccent * uGlow * (0.35 + uTheme * 0.35);
+  // Matte surfaces stay clean platform-white; hero landmarks gleam with thin-film iridescence
+  float heroMask = smoothstep(0.14, 0.32, uIridescence);
+  float iridAmt = uIridescence * (0.34 + fresnel * 0.66) * heroMask;
+  vec3 col = mix(lit, irid, clamp(iridAmt, 0.0, 0.88));
+  col += irid * fresnel * (0.38 + uTheme * 0.34 + uGlow * 0.42) * heroMask;
+  col += (irid * 0.65 + vec3(0.35)) * sweep * uIridescence * 0.34 * heroMask;
+  col += uAccent * uGlow * (0.32 + uTheme * 0.38);
 
-  // Subtle Prussian ink woodblock rim on light theme
-  vec3 inkCol = mix(vec3(0.114, 0.165, 0.302), vec3(0.796, 0.847, 1.0), uTheme);
-  float rim = smoothstep(0.76, 0.94, 1.0 - clamp(dot(N, V), 0.0, 1.0)) * uInkRim;
-  col = mix(col, inkCol, rim * (0.48 - uTheme * 0.16));
+  // Bold consistent Prussian ink woodblock contour rim
+  vec3 inkCol = mix(vec3(0.114, 0.165, 0.302), vec3(0.82, 0.87, 1.0), uTheme);
+  float rim = smoothstep(0.71, 0.90, 1.0 - ndv) * uInkRim;
+  col = mix(col, inkCol, rim * (0.62 - uTheme * 0.18));
 
-  gl_FragColor = vec4(col, uOpacity);
+  // Soft-shoulder clamp to [0, 1] so WebKit premultiplied alpha never overflows
+  col = clamp(col / (vec3(1.0) + max(col - vec3(0.85), vec3(0.0)) * 0.65), 0.0, 1.0);
+  gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
 }
 `;
 
@@ -342,7 +349,7 @@ export function createKit(THREE, BufferGeometryUtils) {
     });
   }
 
-  function getInkLineMat(color = PALETTE.ink, opacity = 0.82) {
+  function getInkLineMat(color = PALETTE.ink, opacity = 0.9) {
     const mat = new THREE.LineBasicMaterial({
       color,
       transparent: opacity < 1,
@@ -352,7 +359,7 @@ export function createKit(THREE, BufferGeometryUtils) {
     return mat;
   }
 
-  function inkEdges(geometry, thresholdAngle = 24, color = PALETTE.ink, opacity = 0.78) {
+  function inkEdges(geometry, thresholdAngle = 24, color = PALETTE.ink, opacity = 0.88) {
     const edgesGeo = new THREE.EdgesGeometry(geometry, thresholdAngle);
     const mat = getInkLineMat(color, opacity);
     return new THREE.LineSegments(edgesGeo, mat);
@@ -368,18 +375,19 @@ export function createKit(THREE, BufferGeometryUtils) {
     return { mesh, lines };
   }
 
-  function makeBaseDisc(radius = 5.4, accentHex = PALETTE.tokyo) {
+  function makeBaseDisc(radius = 4.9, accentHex = PALETTE.tokyo) {
     const g = new THREE.Group();
-    const topGeo = new THREE.CylinderGeometry(radius, radius * 0.96, 0.34, 48);
-    topGeo.translate(0, -0.17, 0);
+    const topGeo = new THREE.CylinderGeometry(radius, radius * 0.96, 0.32, 48);
+    topGeo.translate(0, -0.16, 0);
+    // Clean matte platform-white base so holographic hero landmarks pop
     const baseMat = HoloMaterial({
       base: 0xf7f7f5,
-      accent: 0xe6ecfb,
-      iridescence: 0.22,
-      inkRim: 0.45,
+      accent: 0xf0f2f7,
+      iridescence: 0.06,
+      inkRim: 0.42,
     });
     const baseMesh = new THREE.Mesh(topGeo, baseMat);
-    const rimLines = inkEdges(topGeo, 28, PALETTE.ink, 0.55);
+    const rimLines = inkEdges(topGeo, 28, PALETTE.ink, 0.72);
     baseMesh.add(rimLines);
     g.add(baseMesh);
 
@@ -390,15 +398,15 @@ export function createKit(THREE, BufferGeometryUtils) {
     const ringMat = HoloMaterial({
       base: accentHex,
       accent: PALETTE.mint,
-      iridescence: 0.45,
-      glow: 0.2,
+      iridescence: 0.55,
+      glow: 0.22,
       inkRim: 0.1,
     });
     g.add(new THREE.Mesh(ringGeo, ringMat));
 
     themeCallbacks.push((isDark) => {
       baseMat.uniforms.uBase.value.setHex(isDark ? 0x1a233d : 0xf7f7f5);
-      baseMat.uniforms.uAccent.value.setHex(isDark ? 0x2c3b68 : 0xe6ecfb);
+      baseMat.uniforms.uAccent.value.setHex(isDark ? 0x26345c : 0xf0f2f7);
     });
 
     return { group: g, baseMesh, baseMat, ringMat };
@@ -410,6 +418,10 @@ export function createKit(THREE, BufferGeometryUtils) {
 
   function setTilt(x, y) {
     sharedUniforms.uTilt.value.set(x, y);
+  }
+
+  function setLightDir(x, y, z) {
+    sharedUniforms.uLightDir.value.set(x, y, z).normalize();
   }
 
   function setTheme(theme) {
@@ -461,9 +473,17 @@ export function createKit(THREE, BufferGeometryUtils) {
     place,
     setTime,
     setTilt,
+    setLightDir,
     setTheme,
     disposeObject,
   };
+}
+
+function hasOrientationSensor() {
+  if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return false;
+  if (getQueryFlag('tilt') === '1') return true;
+  if (typeof window.DeviceOrientationEvent.requestPermission === 'function') return true;
+  return Boolean(window.matchMedia?.('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0);
 }
 
 // ── Hero Mount ──────────────────────────────────────────────────────────────
@@ -506,6 +526,8 @@ export function mountHero(el, options = {}) {
   const bus = options.bus || null;
   const onLandmark = typeof options.onLandmark === 'function' ? options.onLandmark : null;
 
+  const showTilt = options.tiltButton !== false && hasOrientationSensor();
+
   // Build slot DOM (poster-first!)
   el.innerHTML = '';
   const slot = document.createElement('div');
@@ -516,7 +538,7 @@ export function mountHero(el, options = {}) {
       <div class="c3d-canvas-wrap" aria-hidden="true"></div>
       <div class="holo-sheen"></div>
       <div class="holo-foil"></div>
-      ${options.tiltButton !== false ? `<div class="c3d-controls"><button type="button" class="c3d-tilt-btn" aria-pressed="${isTiltEnabled() ? 'true' : 'false'}" title="Enable motion tilt">✨ Tilt</button></div>` : ''}
+      ${showTilt ? `<div class="c3d-controls"><button type="button" class="c3d-tilt-btn" aria-label="Enable motion tilt" aria-pressed="${isTiltEnabled() ? 'true' : 'false'}" title="Enable motion tilt">✨ Tilt</button></div>` : ''}
       ${debugMode ? '<div class="c3d-debug">3D init…</div>' : ''}
     </div>
   `;
@@ -548,13 +570,19 @@ export function mountHero(el, options = {}) {
   let activeSceneId = null;
   let raycaster = null;
 
-  // Camera & orbit spring state
+  // Camera, mood & orbit spring state
   const camPos = [0, 5.2, 10.2];
   const camPosV = [0, 0, 0];
   const camTarget = [0, 1.2, 0];
   const camTargetV = [0, 0, 0];
   let goalPos = [0, 5.2, 10.2];
   let goalTarget = [0, 1.2, 0];
+  let goalMood = null;
+  let skyCol = null;
+  let goalSkyCol = null;
+  let currentLightDir = [0.55, 0.85, 0.65];
+  let goalLightDir = [0.55, 0.85, 0.65];
+  let progressVal = null;
 
   const MAX_YAW = 25 * Math.PI / 180;
   const MAX_PITCH = 11 * Math.PI / 180;
@@ -622,14 +650,36 @@ export function mountHero(el, options = {}) {
     if (posterEl) posterEl.innerHTML = poster(currentSceneId, { theme: currentTheme });
   }
 
-  function applySceneBackground() {
-    if (!threeScene || !THREE) return;
+  function computeMood(f) {
     const isDark = currentTheme === 'dark';
-    threeScene.background = new THREE.Color(isDark ? PALETTE.darkBg : PALETTE.paper);
-    threeScene.fog = new THREE.FogExp2(isDark ? PALETTE.darkBg : PALETTE.paper, 0.022);
-    if (kit) kit.setTheme(currentTheme);
+    const m = (f && f.mood) || {};
+    const effectiveNight = isDark || Boolean(m.night);
+    const skyHex = isDark
+      ? (m.darkSky ?? PALETTE.darkBg)
+      : (m.sky ?? (m.night ? 0x161d38 : PALETTE.paper));
+    const light = m.lightDir || (effectiveNight ? [-0.35, 0.72, 0.65] : [0.55, 0.85, 0.65]);
+    return { skyHex, light, effectiveNight };
+  }
+
+  function applySceneBackground(snap = true) {
+    if (!threeScene || !THREE) return;
+    const { skyHex, light, effectiveNight } = computeMood(goalMood);
+    if (!skyCol) skyCol = new THREE.Color(skyHex);
+    if (!goalSkyCol) goalSkyCol = new THREE.Color(skyHex);
+    goalSkyCol.setHex(skyHex);
+    goalLightDir = [...light];
+    if (snap) {
+      skyCol.copy(goalSkyCol);
+      currentLightDir = [...goalLightDir];
+    }
+    threeScene.background = skyCol;
+    threeScene.fog = new THREE.FogExp2(skyCol.getHex(), 0.02);
+    if (kit) {
+      kit.setTheme(effectiveNight ? 'dark' : 'light');
+      kit.setLightDir(currentLightDir[0], currentLightDir[1], currentLightDir[2]);
+    }
     if (activeScene && typeof activeScene.setTheme === 'function') {
-      activeScene.setTheme(currentTheme);
+      activeScene.setTheme(effectiveNight ? 'dark' : 'light');
     }
   }
 
@@ -654,18 +704,22 @@ export function mountHero(el, options = {}) {
   function snapCameraToFocus(f) {
     goalPos = [...f.pos];
     goalTarget = [...f.target];
+    goalMood = f;
     for (let i = 0; i < 3; i++) {
       camPos[i] = goalPos[i];
       camTarget[i] = goalTarget[i];
       camPosV[i] = 0;
       camTargetV[i] = 0;
     }
+    applySceneBackground(true);
   }
 
   function setCameraGoal(f) {
     goalPos = [...f.pos];
     goalTarget = [...f.target];
-    wake(1800);
+    goalMood = f;
+    applySceneBackground(false);
+    wake(2200);
   }
 
   function disposeActiveScene() {
@@ -730,11 +784,15 @@ export function mountHero(el, options = {}) {
     pulseRing.visible = false;
     threeScene.add(pulseRing);
 
-    applySceneBackground();
-
     const f = getFocusPoint(activeScene, currentDay, currentFocus);
     if (snap) snapCameraToFocus(f);
     else setCameraGoal(f);
+    if (progressVal != null && typeof activeScene.setProgress === 'function') {
+      activeScene.setProgress(progressVal);
+    }
+    if (typeof activeScene.setDay === 'function') {
+      activeScene.setDay(currentDay);
+    }
 
     stats.scene = sceneId;
     stats.dayId = currentDay;
@@ -758,11 +816,26 @@ export function mountHero(el, options = {}) {
       kit.setTilt(orbitYaw / MAX_YAW + deviceTiltX * 0.6, orbitPitch / MAX_PITCH + deviceTiltY * 0.6);
     }
 
-    // Spring camera toward day focus
-    const omega = 5.4;
+    // Smooth ~1.2s spring fly-over between day compositions
+    const override = activeScene && typeof activeScene.getCameraOverride === 'function'
+      ? activeScene.getCameraOverride(currentDay)
+      : null;
+    const effGoalPos = override?.pos || goalPos;
+    const effGoalTarget = override?.target || goalTarget;
+
+    const omega = 3.9;
     for (let i = 0; i < 3; i++) {
-      [camPos[i], camPosV[i]] = springStep(camPos[i], camPosV[i], goalPos[i], omega, dt);
-      [camTarget[i], camTargetV[i]] = springStep(camTarget[i], camTargetV[i], goalTarget[i], omega, dt);
+      [camPos[i], camPosV[i]] = springStep(camPos[i], camPosV[i], effGoalPos[i], omega, dt);
+      [camTarget[i], camTargetV[i]] = springStep(camTarget[i], camTargetV[i], effGoalTarget[i], omega, dt);
+    }
+
+    // Smooth per-day mood sky & light-dir transition
+    if (skyCol && goalSkyCol) {
+      const k = 1 - Math.exp(-4.2 * Math.max(0.016, dt));
+      skyCol.lerp(goalSkyCol, k);
+      if (threeScene.fog) threeScene.fog.color.copy(skyCol);
+      for (let i = 0; i < 3; i++) currentLightDir[i] += (goalLightDir[i] - currentLightDir[i]) * k;
+      if (kit) kit.setLightDir(currentLightDir[0], currentLightDir[1], currentLightDir[2]);
     }
 
     // Orbit spring-back when not dragging
@@ -936,6 +1009,7 @@ export function mountHero(el, options = {}) {
     );
     raycaster.setFromCamera(ndc, camera);
     let hitId = null;
+    let hitPoint = null;
     if (typeof activeScene.pick === 'function') {
       hitId = activeScene.pick(raycaster);
     }
@@ -946,12 +1020,17 @@ export function mountHero(el, options = {}) {
         while (cur) {
           if (cur.userData && cur.userData.stopId) {
             hitId = cur.userData.stopId;
+            hitPoint = h.point;
             break;
           }
           cur = cur.parent;
         }
         if (hitId) break;
       }
+    }
+    if (hitId && activeScene && typeof activeScene.onTap === 'function') {
+      activeScene.onTap(hitId, hitPoint);
+      wake(2200);
     }
     if (hitId && onLandmark) onLandmark(hitId);
   }
@@ -1082,8 +1161,21 @@ export function mountHero(el, options = {}) {
           wake(1800);
         }
       } else if (activeScene) {
+        if (typeof activeScene.setDay === 'function') activeScene.setDay(currentDay);
         setCameraGoal(getFocusPoint(activeScene, currentDay, currentFocus));
         if (isReducedMotion()) renderOneFrame(performance.now(), 0);
+      }
+    },
+
+    setProgress(p) {
+      if (destroyed) return;
+      progressVal = Math.max(0, Math.min(1, Number(p) || 0));
+      if (activeScene && typeof activeScene.setProgress === 'function') {
+        activeScene.setProgress(progressVal);
+        if (loaded) {
+          renderOneFrame(performance.now(), 0.016);
+          wake(1000);
+        }
       }
     },
 
@@ -1163,9 +1255,19 @@ export function mountHero(el, options = {}) {
   return controller;
 }
 
+function cityToScene(name) {
+  const s = String(name || '').toLowerCase();
+  if (s.includes('osaka')) return 'osaka';
+  if (s.includes('kyoto')) return 'kyoto';
+  if (s.includes('nara')) return 'nara';
+  if (s.includes('himeji') || s.includes('kobe')) return 'himeji-kobe';
+  if (s.includes('bay') || s.includes('toyosu')) return 'tokyo-bay';
+  return 'tokyo';
+}
+
 // ── City / Flight Transitions (ALWAYS resolves, <= 1.6s, tap-skippable) ─────
 export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {}) {
-  if (typeof document === 'undefined' || isReducedMotion() || getQueryFlag('3d') === '0' || isSaveData()) {
+  if (typeof document === 'undefined' || isReducedMotion() || getQueryFlag('3d') === '0' || isSaveData() || !supports3D()) {
     return Promise.resolve();
   }
 
@@ -1181,28 +1283,35 @@ export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {})
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
     if (kind === 'flight') {
+      const home = safeTo.toLowerCase().includes('munich') || safeTo.toLowerCase().includes('muc');
       overlay.innerHTML = `
         <div class="c3d-trans-stage">
-          <div class="c3d-poster">${poster(safeTo.toLowerCase().includes('munich') ? 'flight-home' : 'flight-out', { theme })}</div>
+          <div class="c3d-poster">${poster(home ? 'flight-home' : 'flight-out', { theme })}</div>
           <svg viewBox="0 0 640 400" style="position:absolute;inset:0;width:100%;height:100%;z-index:4">
-            <path class="c3d-trans-arc" d="M120 264 Q320 82 522 238" fill="none" stroke="#ff8fb1" stroke-width="5" stroke-linecap="round"/>
+            <path class="c3d-trans-arc" d="${home ? 'M522 264 Q320 82 118 240' : 'M120 264 Q320 82 522 238'}" fill="none" stroke="#ff8fb1" stroke-width="5" stroke-linecap="round"/>
           </svg>
           <div class="c3d-trans-label">
-            <span>${safeFrom || 'MUC'} → ${safeTo || 'HND'}</span>
+            <span>${safeFrom || (home ? 'HND' : 'MUC')} → ${safeTo || (home ? 'MUC' : 'HND')}</span>
             <span class="c3d-trans-skip">Tap to skip</span>
           </div>
         </div>`;
     } else {
+      const destScene = cityToScene(safeTo);
       overlay.innerHTML = `
         <div class="c3d-trans-stage">
-          <div class="c3d-poster">${poster('shinkansen', { theme })}</div>
-          <div class="c3d-trans-door c3d-trans-door-l"></div>
-          <div class="c3d-trans-door c3d-trans-door-r"></div>
+          <div class="c3d-poster">${poster(destScene, { theme })}</div>
+          <div class="c3d-trans-door c3d-trans-door-l">
+            <div style="position:absolute;inset:0;opacity:0.42;overflow:hidden">${poster('shinkansen', { theme })}</div>
+          </div>
+          <div class="c3d-trans-door c3d-trans-door-r">
+            <div style="position:absolute;inset:0;opacity:0.42;overflow:hidden">${poster('shinkansen', { theme })}</div>
+          </div>
           <div class="c3d-trans-train">
             <svg viewBox="0 0 640 400" style="width:100%;height:100%">
-              <path d="M20 218 H392 C464 218 524 240 572 268 C582 274 576 282 560 282 H20 Z" fill="#f7f7f5" stroke="#1d2a4d" stroke-width="3"/>
-              <path d="M20 256 H538" stroke="#0072bc" stroke-width="8"/>
-              <path d="M20 268 H520" stroke="#9ff3e0" stroke-width="3"/>
+              <path d="M18 214 H392 C464 214 524 236 574 266 C584 272 578 282 560 282 H18 Z" fill="#f7f7f5" stroke="#1d2a4d" stroke-width="3.2"/>
+              <path d="M18 254 H542" stroke="#0072bc" stroke-width="8"/>
+              <path d="M18 266 H522" stroke="#9ff3e0" stroke-width="3"/>
+              <path d="M396 226 C428 226 456 236 476 248 H396 Z" fill="#b9a6ff" stroke="#1d2a4d" stroke-width="2"/>
             </svg>
           </div>
           <div class="c3d-trans-label">
