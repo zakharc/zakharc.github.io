@@ -26,11 +26,11 @@ void main() {
   float twilight = exp(-pow(ndl * 4.5, 2.0));
   float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.4);
 
-  vec3 dayCol = mix(vec3(0.93, 0.96, 1.0), vec3(0.62, 0.95, 0.88), fresnel * 0.45);
+  vec3 dayCol = mix(vec3(0.74, 0.83, 0.98), vec3(0.62, 0.95, 0.88), fresnel * 0.5);
   vec3 nightCol = vec3(0.11, 0.16, 0.30);
   vec3 col = mix(nightCol, dayCol, dayMask * mix(1.0, 0.72, uTheme));
-  col += vec3(1.0, 0.56, 0.69) * twilight * 0.36;
-  col += vec3(0.72, 0.65, 1.0) * fresnel * (0.28 + uTheme * 0.22);
+  col += vec3(1.0, 0.56, 0.69) * twilight * 0.48;
+  col += vec3(0.72, 0.65, 1.0) * fresnel * (0.32 + uTheme * 0.24);
   col = clamp(col, 0.0, 1.0);
   gl_FragColor = vec4(col, 1.0);
 }
@@ -161,8 +161,8 @@ function buildHimejiKobe(THREE, kit) {
   const focus = {
     default: { pos: [-2.8, 3.8, 10.6], target: [-0.65, 1.5, -0.3], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
     j6: { pos: [-3.2, 3.5, 9.8], target: [-0.95, 1.55, -0.35], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
-    kobe: { pos: [6.0, 2.35, 5.1], target: [2.15, 1.45, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
-    'j6-kobe': { pos: [6.0, 2.35, 5.1], target: [2.15, 1.45, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
+    kobe: { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
+    'j6-kobe': { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
   };
 
   return {
@@ -428,7 +428,11 @@ function buildFlight(THREE, kit, reverse = false) {
 
   // 220 Instanced dot-matrix points wrapping the globe (1 draw call!)
   const DOT_COUNT = 220;
-  const dotInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 6, 5), GlowMaterial({ color: PALETTE.mint, opacity: 0.92 }), DOT_COUNT);
+  const dotInst = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.042, 6, 5),
+    HoloMaterial({ base: PALETTE.ink, accent: PALETTE.mint, iridescence: 0.45, glow: 0.16, inkRim: 0.1 }),
+    DOT_COUNT,
+  );
   const dummy = new THREE.Object3D();
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < DOT_COUNT; i++) {
@@ -527,15 +531,15 @@ function buildFlight(THREE, kit, reverse = false) {
   const dayKey = reverse ? 'j14' : 'j0';
   const focus = {
     default: {
-      pos: [0.0, 2.35, 8.2],
-      target: [0.0, 0.85, 0.0],
+      pos: [0.0, 2.75, 9.6],
+      target: [0.0, 0.75, 0.0],
       mood: reverse
         ? { night: true, sky: 0x171d3a, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
         : { sky: 0xf0f4fd, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
     },
     [dayKey]: {
-      pos: [0.0, 2.35, 8.2],
-      target: [0.0, 0.85, 0.0],
+      pos: [0.0, 2.75, 9.6],
+      target: [0.0, 0.75, 0.0],
       mood: reverse
         ? { night: true, sky: 0x171d3a, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
         : { sky: 0xf0f4fd, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
