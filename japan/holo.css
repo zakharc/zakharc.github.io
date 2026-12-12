@@ -506,12 +506,14 @@
 .sb-nav-btn {
   min-width: 44px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: var(--radius-pill, 999px);
   border: 1.5px solid var(--rule-strong, #99a6b3);
   background: var(--paper, #ffffff);
   color: var(--ink-primary, #18243a);
   font: 650 var(--type-label, 14px)/1 var(--font-ui, Inter, system-ui, sans-serif);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -532,18 +534,17 @@
 
 .sb-tabs {
   display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
   gap: 6px;
-  overflow-x: auto;
-  padding: 10px 14px 8px;
+  padding: 10px 14px;
   background: var(--platform, #f7f7f5);
   border-bottom: 1px solid var(--rule, #d3dae0);
-  scrollbar-width: none;
 }
-.sb-tabs::-webkit-scrollbar { display: none; }
 
 .sb-tab {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: var(--radius-pill, 999px);
   border: 1.5px solid var(--rule, #d3dae0);
   background: var(--paper, #ffffff);
@@ -552,7 +553,7 @@
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
 }
 

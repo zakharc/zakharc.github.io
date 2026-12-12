@@ -242,7 +242,7 @@ export function openStampBook(ctx, { city } = {}) {
         <div class="sb-page" data-sb-page></div>
       </div>
       <div class="sb-foot">
-        <button type="button" class="sb-nav-btn" data-sb-prev aria-label="Previous city page">← Prev</button>
+        <button type="button" class="sb-nav-btn" data-sb-prev aria-label="Previous city page">← Previous</button>
         <span class="sb-foot-hint">Hold 450 ms (or Enter) to press stamp · Swipe or ←/→ to turn</span>
         <button type="button" class="sb-nav-btn" data-sb-next aria-label="Next city page">Next →</button>
       </div>
@@ -320,21 +320,21 @@ export function openStampBook(ctx, { city } = {}) {
           let visual = `<div class="sb-empty-pad">Hold<br>to stamp</div>`;
           if (me && her) {
             visual = `
-              <div class="sb-stamp-stack">
+              <div class="sb-stamp-stack" aria-hidden="true">
                 <div class="sb-stamp sb-stamp-main${fresh}">${stampArt({ city: it.city, title: it.title, date: it.date, who: 'me' })}</div>
                 <div class="sb-stamp sb-stamp-second${fresh}">${stampArt({ city: it.city, title: it.title, date: it.date, who: 'her' })}</div>
               </div>`;
           } else if (me || her) {
             const who = me ? 'me' : 'her';
-            visual = `<div class="sb-stamp-stack"><div class="sb-stamp sb-stamp-main${fresh}">${stampArt({ city: it.city, title: it.title, date: it.date, who })}</div></div>`;
+            visual = `<div class="sb-stamp-stack" aria-hidden="true"><div class="sb-stamp sb-stamp-main${fresh}">${stampArt({ city: it.city, title: it.title, date: it.date, who })}</div></div>`;
           }
-          return `<button type="button" class="sb-cell${any ? ' sb-pressed' : ''}" data-key="${esc(it.key)}" aria-label="${esc(it.title)} — ${any ? 'stamped' : 'hold to stamp'}">
+          return `<button type="button" class="sb-cell${any ? ' sb-pressed' : ''}" data-key="${esc(it.key)}">
             ${visual}
             <span class="sb-cell-label">${esc(it.title)}</span>
             <span class="sb-cell-who">
-              ${me ? '<span class="sb-who-me" aria-label="Mykola stamped">●</span>' : ''}
-              ${her ? '<span class="sb-who-her" aria-label="Киця stamped">◆</span>' : ''}
-              ${!any ? `<span>${esc(it.date)}</span>` : ''}
+              ${me ? '<span class="sb-who-me" aria-hidden="true">●</span>' : ''}
+              ${her ? '<span class="sb-who-her" aria-hidden="true">◆</span>' : ''}
+              <span>${esc(it.date)}</span>
             </span>
           </button>`;
         }).join('')}
