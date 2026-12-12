@@ -2,3 +2,6 @@
 files.zip
 .DS_Store
 .build-stamp
+
+# local dev harnesses (never published)
+*/dev/
