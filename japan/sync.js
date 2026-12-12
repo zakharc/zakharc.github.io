@@ -1,12 +1,14 @@
 // sync.js — live sync of marks with Firestore trips/<TRIP_ID> (Lane A). Local-first: marks.js works offline.
 import { EV } from './contracts.js';
-import { $, bus, TRIP_ID, TRIP, toast, esc, nameOf, titleOfKey } from './core.js';
+import { $, bus, TRIP_ID, TRIP, LK, store, save, toast, esc, nameOf, titleOfKey } from './core.js';
 import { S, role, other, applyRemote, clearPending } from './marks.js';
 
-const FB = { cfg: null, fs: null, ref: null, status: 'off', first: true, inflight: {}, updatedAt: null, view: '' };
+const FB = { cfg: null, fs: null, ref: null, status: 'off', first: true, inflight: {}, updatedAt: store(LK('synced'), null), view: '' };
 try { FB.cfg = JSON.parse($('#firebase-config').textContent); } catch (e) {}
 
 export const status = () => FB.status;
+/** epoch ms of the last Firestore snapshot (persisted), or null */
+export const updatedAt = () => FB.updatedAt;
 function setSync(s) {
   FB.status = s;
   bus.emit(EV.SYNC_STATUS, { state: s, pending: Object.keys(S.pending).length, updatedAt: FB.updatedAt });
@@ -30,7 +32,7 @@ export async function start() {
       const d = snap.data() || {}, next = { hearts: d.hearts || {}, stamps: d.stamps || {}, picks: d.picks || {}, presence: d.presence || {} };
       const prevPresence = S.remote.presence || {};
       const { prev, diff } = applyRemote(next), wasFirst = FB.first;
-      FB.updatedAt = Date.now();
+      FB.updatedAt = Date.now(); save(LK('synced'), FB.updatedAt);
       if (FB.status !== 'live') setSync('live');
       if (wasFirst) { FB.first = false; flush(); beat(); }
       notifyPartner(prev, next, wasFirst);

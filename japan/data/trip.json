@@ -101,7 +101,9 @@
    "room": "Standard Double Room",
    "freeCancelUntil": "2027-05-01T23:59+09:00",
    "phone": "+81 6-6233-3311",
-   "pay": "Pay at the property"
+   "pay": "Pay at the property",
+   "jaName": "ホテルフォルツァ大阪北浜",
+   "addrJa": "〒541-0042 大阪府大阪市中央区今橋2-2-21"
   },
   {
    "id": "stay-kyoto",
@@ -120,7 +122,9 @@
    "room": "Double Room",
    "freeCancelUntil": "2027-05-05T23:59+09:00",
    "phone": "+81 75-532-3131",
-   "pay": "Booking.com charges the card automatically"
+   "pay": "Booking.com charges the card automatically",
+   "jaName": "ホテルSUI京都清水",
+   "addrJa": "〒605-0901 京都府京都市東山区朱雀町423"
   },
   {
    "id": "stay-tokyo-2",
@@ -139,7 +143,9 @@
    "room": "Moderate Queen Plus Room, 16–17th floor, non-smoking",
    "freeCancelUntil": "2027-05-09T23:59+09:00",
    "phone": "+81 3-5962-4000",
-   "pay": "Booking.com charges the card automatically"
+   "pay": "Booking.com charges the card automatically",
+   "jaName": "ホテルJALシティ東京 豊洲",
+   "addrJa": "〒135-0061 東京都江東区豊洲6-4-20"
   }
  ],
  "days": [
@@ -207,6 +213,12 @@
       "note": "Arrival next day (30 Apr) at 06:55 JST"
      }
     }
+   ],
+   "code": "MU00",
+   "scene": "flight-out",
+   "focus": [
+    "muc",
+    "hnd"
    ]
   },
   {
@@ -321,7 +333,26 @@
        "cool": "Thick latte in a cup with the turret logo; good jet-lag rescue.",
        "price": "≈¥600–900",
        "hours": "07:00–17:00 (Sun 08:00–16:00); closed Wednesdays",
-       "url": "https://www.google.com/maps/search/?api=1&query=Turret+Coffee+Tsukiji"
+       "url": "https://www.google.com/maps/search/?api=1&query=Turret+Coffee+Tsukiji",
+       "open": {
+        "d": [
+         [
+          "07:00",
+          "17:00"
+         ]
+        ],
+        "byDay": {
+         "0": [
+          [
+           "08:00",
+           "16:00"
+          ]
+         ]
+        },
+        "closedDays": [
+         3
+        ]
+       }
       },
       {
        "id": "j1-04-b",
@@ -338,7 +369,19 @@
         "10 min walk from Nihombashi station; expect a 20–40 min queue."
        ]
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "07:00",
+        "14:00"
+       ]
+      ],
+      "closedDays": [
+       0
+      ],
+      "closedHolidays": true
+     }
     },
     {
      "id": "j1-05",
@@ -375,7 +418,16 @@
        "hours": "≈12:00–22:00 (Sun to 19:00; check)",
        "url": "https://cafedelambre.com/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ],
+      "last": "16:30"
+     }
     },
     {
      "id": "j1-06",
@@ -479,7 +531,29 @@
        "cool": "Silky, rich, unlike any ramen in Europe.",
        "price": "≈¥1,300–1,800",
        "hours": "11:00–22:00 (Sat–Sun to 21:30); queue, online waitlist",
-       "url": "https://www.google.com/maps/search/?api=1&query=Ginza+Kagari+Honten"
+       "url": "https://www.google.com/maps/search/?api=1&query=Ginza+Kagari+Honten",
+       "open": {
+        "d": [
+         [
+          "11:00",
+          "22:00"
+         ]
+        ],
+        "byDay": {
+         "0": [
+          [
+           "11:00",
+           "21:30"
+          ]
+         ],
+         "6": [
+          [
+           "11:00",
+           "21:30"
+          ]
+         ]
+        }
+       }
       }
      ]
     },
@@ -499,6 +573,12 @@
       "You will probably wake at 4–5 am — that's what the Asakusa sunrise plan is for."
      ]
     }
+   ],
+   "code": "TK01",
+   "scene": "tokyo",
+   "focus": [
+    "tsukiji",
+    "ginza"
    ]
   },
   {
@@ -617,9 +697,51 @@
        "cool": "Cheap, fast and very Japanese.",
        "price": "≈¥600–1,000 pp",
        "hours": "24 h",
-       "url": "https://www.city.taito.lg.jp/"
+       "url": "https://www.city.taito.lg.jp/",
+       "open": {
+        "d": [
+         [
+          "00:00",
+          "24:00"
+         ]
+        ]
+       }
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "08:00",
+        "21:00"
+       ]
+      ],
+      "byDay": {
+       "0": [
+        [
+         "08:00",
+         "23:00"
+        ]
+       ],
+       "5": [
+        [
+         "08:00",
+         "23:00"
+        ]
+       ],
+       "6": [
+        [
+         "08:00",
+         "23:00"
+        ]
+       ]
+      },
+      "hol": [
+       [
+        "08:00",
+        "23:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j2-04",
@@ -693,9 +815,42 @@
        "cool": "The Hōryū-ji treasures gallery is a hushed, modernist jewel.",
        "price": "¥1,000",
        "hours": "09:30–17:00 (Fri & Sat to 20:00); closed Mon",
-       "url": "https://www.tnm.jp/?lang=en"
+       "url": "https://www.tnm.jp/?lang=en",
+       "open": {
+        "d": [
+         [
+          "09:30",
+          "17:00"
+         ]
+        ],
+        "byDay": {
+         "5": [
+          [
+           "09:30",
+           "20:00"
+          ]
+         ],
+         "6": [
+          [
+           "09:30",
+           "20:00"
+          ]
+         ]
+        },
+        "closedDays": [
+         1
+        ]
+       }
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "05:00",
+        "23:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j2-07",
@@ -795,7 +950,19 @@
       "Enter via the Shinjuku Gate or Ōkido Gate; exit via Shinjuku Gate towards the station."
      ],
      "url": "https://policies.env.go.jp/national-garden/shinjukugyoen/index.html",
-     "warn": "Golden Week Saturdays are busy but the garden is huge; last entry 17:30 sharp."
+     "warn": "Golden Week Saturdays are busy but the garden is huge; last entry 17:30 sharp.",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "18:00"
+       ]
+      ],
+      "last": "17:30",
+      "closedDays": [
+       1
+      ]
+     }
     },
     {
      "id": "j2-11",
@@ -879,6 +1046,12 @@
      ],
      "url": "https://goldengai.jp/"
     }
+   ],
+   "code": "TK02",
+   "scene": "tokyo",
+   "focus": [
+    "sensoji",
+    "skytree"
    ]
   },
   {
@@ -937,7 +1110,15 @@
       "Write a wish on an ema plaque (≈¥1,000).",
       "The barrels of sake and Burgundy wine along the approach make a great photo."
      ],
-     "url": "https://www.meijijingu.or.jp/en/"
+     "url": "https://www.meijijingu.or.jp/en/",
+     "open": {
+      "d": [
+       [
+        "05:00",
+        "18:10"
+       ]
+      ]
+     }
     },
     {
      "id": "j3-03",
@@ -1043,7 +1224,15 @@
      "tips": [
       "Free viewpoints: the window of the Shibuya Station Mark City walkway or Magnet by Shibuya 109's rooftop (paid).",
       "Shibuya Yokochō under Miyashita Park is an option for dinner later."
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j3-07",
@@ -1100,7 +1289,16 @@
       "Rules and prices may change by 2027 — check before going."
      ],
      "url": "https://www.shibuya-scramble-square.com/sky/",
-     "warn": "If it rains or is very windy the rooftop may close (indoor deck stays open)."
+     "warn": "If it rains or is very windy the rooftop may close (indoor deck stays open).",
+     "open": {
+      "d": [
+       [
+        "10:00",
+        "22:30"
+       ]
+      ],
+      "last": "21:20"
+     }
     },
     {
      "id": "j3-09",
@@ -1150,6 +1348,12 @@
       "Optional: hotel desks can send a suitcase ahead by takkyūbin (≈¥2,500–3,500, usually next-day; Golden Week may add a day)."
      ]
     }
+   ],
+   "code": "TK03",
+   "scene": "tokyo",
+   "focus": [
+    "meiji",
+    "shibuya"
    ]
   },
   {
@@ -1308,7 +1512,35 @@
        "hours": "≈12:00–19:00 (check)",
        "url": "https://shelf-keybridge.com/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "11:00",
+        "19:00"
+       ]
+      ],
+      "byDay": {
+       "0": [
+        [
+         "10:30",
+         "19:00"
+        ]
+       ],
+       "6": [
+        [
+         "10:30",
+         "19:00"
+        ]
+       ]
+      },
+      "hol": [
+       [
+        "10:30",
+        "19:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j4-07",
@@ -1328,7 +1560,15 @@
      "tips": [
       "Peak bloom is usually mid-May; early May you'll catch the first flush."
      ],
-     "url": "https://osaka-chuokokaido.com/en"
+     "url": "https://osaka-chuokokaido.com/en",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j4-08",
@@ -1385,7 +1625,15 @@
       "Tombori River Cruise (≈20 min) runs along the canal in the evening — check current price/times."
      ],
      "url": "https://osaka-info.jp/en/spot/dotonbori/",
-     "warn": "Golden Week evening = very crowded on Ebisu Bridge; mind bags."
+     "warn": "Golden Week evening = very crowded on Ebisu Bridge; mind bags.",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j4-11",
@@ -1432,7 +1680,16 @@
        "hours": "≈17:00–23:00",
        "url": "https://osaka-info.jp/spot/gastronomy-hozenjiyokocho/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "11:00",
+        "22:00"
+       ]
+      ],
+      "last": "21:00"
+     }
     },
     {
      "id": "j4-12",
@@ -1451,6 +1708,11 @@
       "Back to Kitahama: Sakaisuji Line from Nippombashi (≈4 min) or taxi ≈¥1,500."
      ]
     }
+   ],
+   "code": "OS04",
+   "scene": "osaka",
+   "focus": [
+    "dotonbori"
    ]
   },
   {
@@ -1511,7 +1773,16 @@
       "Children's Day koinobori carp streamers often fly in Osaka parks this week."
      ],
      "url": "https://www.osakacastle.net/",
-     "warn": "Golden Week: expect 30–60+ min entry queues after 10:00."
+     "warn": "Golden Week: expect 30–60+ min entry queues after 10:00.",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "18:00"
+       ]
+      ],
+      "last": "17:30"
+     }
     },
     {
      "id": "j5-03",
@@ -1615,7 +1886,15 @@
      "tips": [
       "The Tower Slider is a 60 m tube slide down the outside of the tower — 10 seconds of joy."
      ],
-     "url": "https://www.tsutenkaku.co.jp/"
+     "url": "https://www.tsutenkaku.co.jp/",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "21:45"
+       ]
+      ]
+     }
     },
     {
      "id": "j5-08",
@@ -1678,7 +1957,16 @@
       "From Kitahama: Midōsuji Line Yodoyabashi → Umeda, then 10 min walk through the underpass.",
       "Arrive by 18:15 to see daylight → dusk → night."
      ],
-     "url": "https://www.skybldg.co.jp/en/"
+     "url": "https://www.skybldg.co.jp/en/",
+     "open": {
+      "d": [
+       [
+        "09:30",
+        "22:30"
+       ]
+      ],
+      "last": "22:00"
+     }
     },
     {
      "id": "j5-11",
@@ -1711,6 +1999,13 @@
       }
      ]
     }
+   ],
+   "code": "OS05",
+   "scene": "osaka",
+   "focus": [
+    "castle",
+    "tsutenkaku",
+    "umeda"
    ]
   },
   {
@@ -1804,7 +2099,17 @@
        "hours": "Shrine ≈06:00–17:00 (Apr–Sep)",
        "url": "https://www.sumiyoshitaisha.net/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ],
+      "last": "16:00",
+      "holidayNote": "May stay open later in Golden Week"
+     }
     },
     {
      "id": "j6-03",
@@ -1824,7 +2129,16 @@
      "tips": [
       "Matcha with a sweet in the Sōjuan teahouse (small fee) is a lovely pause."
      ],
-     "url": "https://www.himeji-machishin.jp/ryokka/kokoen/en/index.php"
+     "url": "https://www.himeji-machishin.jp/ryokka/kokoen/en/index.php",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ],
+      "last": "16:30"
+     }
     },
     {
      "id": "j6-04",
@@ -1934,7 +2248,16 @@
      "hours": "09:00–23:00 (last entry 22:30)",
      "need": "1–1.5 h",
      "booking": "Dated time-slot tickets online; slots can sell out on holidays — buy the morning of the day.",
-     "url": "https://www.kobe-port-tower.com/"
+     "url": "https://www.kobe-port-tower.com/",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "23:00"
+       ]
+      ],
+      "last": "22:30"
+     }
     },
     {
      "id": "j6-09",
@@ -1992,6 +2315,12 @@
       "cost": "≈¥700 pp"
      }
     }
+   ],
+   "code": "HM06",
+   "scene": "himeji-kobe",
+   "focus": [
+    "himeji",
+    "kobe"
    ]
   },
   {
@@ -2044,7 +2373,15 @@
      "price": "Grounds free; National Treasure Museum ≈¥700–900 (check)",
      "hours": "Museum 09:00–17:00",
      "need": "30 min",
-     "url": "https://www.kohfukuji.com/"
+     "url": "https://www.kohfukuji.com/",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j7-03",
@@ -2065,7 +2402,15 @@
       "Show your empty hands when you're out of crackers; deer can nip or butt, especially males.",
       "Don't feed them anything but shika-senbei, and keep paper maps out of reach."
      ],
-     "url": "https://www.pref.nara.lg.jp/site/park/index.html"
+     "url": "https://www.pref.nara.lg.jp/site/park/index.html",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j7-04",
@@ -2086,7 +2431,15 @@
       "Arrive before 10:00 when school groups pour in.",
       "Pillar crawl: only if you fit easily!"
      ],
-     "url": "https://www.todaiji.or.jp/en/"
+     "url": "https://www.todaiji.or.jp/en/",
+     "open": {
+      "d": [
+       [
+        "07:30",
+        "17:30"
+       ]
+      ]
+     }
     },
     {
      "id": "j7-05",
@@ -2126,7 +2479,15 @@
      "tips": [
       "Wisteria ('fuji') in the shrine's Manyō botanical garden may still be blooming in early May (separate fee)."
      ],
-     "url": "https://www.kasugataisha.or.jp/en/about_en/basic/"
+     "url": "https://www.kasugataisha.or.jp/en/about_en/basic/",
+     "open": {
+      "d": [
+       [
+        "06:30",
+        "17:30"
+       ]
+      ]
+     }
     },
     {
      "id": "j7-07",
@@ -2252,6 +2613,12 @@
       }
      ]
     }
+   ],
+   "code": "NR07",
+   "scene": "nara",
+   "focus": [
+    "deer",
+    "todaiji"
    ]
   },
   {
@@ -2359,7 +2726,16 @@
      "price": "¥800",
      "hours": "10:00–17:00 (last entry 16:30)",
      "need": "1 h",
-     "url": "https://www.kenninji.jp/"
+     "url": "https://www.kenninji.jp/",
+     "open": {
+      "d": [
+       [
+        "10:00",
+        "17:00"
+       ]
+      ],
+      "last": "16:30"
+     }
     },
     {
      "id": "j8-06",
@@ -2405,7 +2781,18 @@
        "hours": "≈10:00–20:00 (check)",
        "url": "https://www.giontsujiri.co.jp/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "09:30",
+        "18:00"
+       ]
+      ],
+      "closedDays": [
+       1
+      ]
+     }
     },
     {
      "id": "j8-08",
@@ -2427,7 +2814,15 @@
       "Photography is banned in the private side alleys off Hanamikōji (signs; fines up to ¥10,000).",
       "Shirakawa-minami-dōri is the prettiest stretch."
      ],
-     "url": "https://www.yasaka-jinja.or.jp/en/"
+     "url": "https://www.yasaka-jinja.or.jp/en/",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j8-09",
@@ -2479,6 +2874,12 @@
      "cool": "The famous 'Kamo river couple spacing' is real.",
      "need": "30 min"
     }
+   ],
+   "code": "KY08",
+   "scene": "kyoto",
+   "focus": [
+    "gion",
+    "pontocho"
    ]
   },
   {
@@ -2537,7 +2938,15 @@
       "Best photo of the stage: from the Okuno-in platform across the valley."
      ],
      "url": "https://www.kiyomizudera.or.jp/en/",
-     "warn": "By 09:30 on a Saturday the approach lanes are packed — this is the reason for the alarm clock."
+     "warn": "By 09:30 on a Saturday the approach lanes are packed — this is the reason for the alarm clock.",
+     "open": {
+      "d": [
+       [
+        "06:00",
+        "18:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j9-03",
@@ -2588,7 +2997,15 @@
        "hours": "≈09:00–18:00",
        "url": "https://arabica.com/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "08:00",
+        "20:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j9-05",
@@ -2608,7 +3025,16 @@
      "tips": [
       "Then slip through Ishibe-kōji, a stone-walled lane of ryokan that feels like a film set."
      ],
-     "url": "https://www.kodaiji.com/"
+     "url": "https://www.kodaiji.com/",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:30"
+       ]
+      ],
+      "last": "17:00"
+     }
     },
     {
      "id": "j9-06",
@@ -2675,7 +3101,16 @@
      "price": "Grounds & aqueduct free; Sanmon ¥600; Hōjō garden ¥600",
      "hours": "08:40–17:00 (Mar–Nov; last entry 16:40)",
      "need": "1 h",
-     "url": "https://www.nanzenji.or.jp/"
+     "url": "https://www.nanzenji.or.jp/",
+     "open": {
+      "d": [
+       [
+        "08:40",
+        "17:00"
+       ]
+      ],
+      "last": "16:40"
+     }
     },
     {
      "id": "j9-09",
@@ -2695,7 +3130,15 @@
      "tips": [
       "Detour: Ōtoyo Shrine guarded by stone mice instead of lions.",
       "Hōnen-in's thatched gate and sand mounds are a 3-min side trip (free grounds)."
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j9-10",
@@ -2732,7 +3175,15 @@
      "tips": [
       "Enter by ≈16:15 — the gate closes at 17:00."
      ],
-     "url": "https://www.shokoku-ji.jp/en/ginkakuji/"
+     "url": "https://www.shokoku-ji.jp/en/ginkakuji/",
+     "open": {
+      "d": [
+       [
+        "08:30",
+        "17:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j9-12",
@@ -2775,6 +3226,12 @@
       "cost": "≈¥2,500 total"
      }
     }
+   ],
+   "code": "KY09",
+   "scene": "kyoto",
+   "focus": [
+    "kiyomizu",
+    "yasaka"
    ]
   },
   {
@@ -2834,7 +3291,15 @@
       "Walk up to Kameyama Park's viewpoint over the Hozu river gorge (free, 5 min)."
      ],
      "url": "https://www.kyoto.travel/en/",
-     "warn": "From ≈09:00 on weekends it's a slow-moving crowd — dawn is the only way."
+     "warn": "From ≈09:00 on weekends it's a slow-moving crowd — dawn is the only way.",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j10-03",
@@ -2850,7 +3315,15 @@
      "cool": "Morning mist on the river and rowing boats tied up below.",
      "price": "Free",
      "hours": "Always",
-     "need": "15 min"
+     "need": "15 min",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j10-04",
@@ -2887,7 +3360,16 @@
      "tips": [
       "Exit by the north gate straight into the bamboo grove → Ōkōchi Sansō."
      ],
-     "url": "https://www.tenryuji.com/en/"
+     "url": "https://www.tenryuji.com/en/",
+     "open": {
+      "d": [
+       [
+        "08:30",
+        "17:00"
+       ]
+      ],
+      "last": "16:50"
+     }
     },
     {
      "id": "j10-06",
@@ -2904,7 +3386,15 @@
      "price": "¥1,000 (matcha + sweet included)",
      "hours": "09:00–17:00",
      "need": "1–1.25 h",
-     "url": "https://www.google.com/maps/search/?api=1&query=Okochi+Sanso+Garden+Kyoto"
+     "url": "https://www.google.com/maps/search/?api=1&query=Okochi+Sanso+Garden+Kyoto",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j10-07",
@@ -2937,7 +3427,18 @@
        "hours": "≈11:00–17:00 (check)",
        "url": "https://yoshimura-gr.com/arashiyama/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "11:00",
+        "14:00"
+       ]
+      ],
+      "closedDays": [
+       4
+      ]
+     }
     },
     {
      "id": "j10-08",
@@ -2992,9 +3493,25 @@
        "url": "http://www.ryoanji.jp/",
        "tips": [
         "20 min walk west from Kinkaku-ji."
-       ]
+       ],
+       "open": {
+        "d": [
+         [
+          "08:00",
+          "17:00"
+         ]
+        ]
+       }
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j10-10",
@@ -3052,6 +3569,12 @@
       }
      ]
     }
+   ],
+   "code": "KY10",
+   "scene": "kyoto",
+   "focus": [
+    "arashiyama",
+    "kinkakuji"
    ]
   },
   {
@@ -3109,7 +3632,15 @@
       "Buy a little fox-face ema plaque and draw your own face on it."
      ],
      "url": "https://inari.jp/en/",
-     "warn": "By 10:00 the lower tunnels are jammed — early morning makes this a different place. (Sunrise ≈04:55 if you want it completely empty.)"
+     "warn": "By 10:00 the lower tunnels are jammed — early morning makes this a different place. (Sunrise ≈04:55 if you want it completely empty.)",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     },
     {
      "id": "j11-03",
@@ -3179,7 +3710,16 @@
      "hours": "Garden 08:45–17:30 (last entry 17:15); interior tours 09:30–16:10",
      "need": "1–1.5 h",
      "booking": "Phoenix Hall interior: numbered same-day tickets from 09:10 at the hall, every 20 min — get one first, then explore.",
-     "url": "https://www.byodoin.or.jp/en/"
+     "url": "https://www.byodoin.or.jp/en/",
+     "open": {
+      "d": [
+       [
+        "08:45",
+        "17:30"
+       ]
+      ],
+      "last": "17:15"
+     }
     },
     {
      "id": "j11-06",
@@ -3214,7 +3754,15 @@
        "hours": "≈10:00–17:00 (check)",
        "url": "https://www.tsujirihei.co.jp/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "10:00",
+        "17:30"
+       ]
+      ]
+     }
     },
     {
      "id": "j11-07",
@@ -3349,10 +3897,24 @@
        "url": "https://www.gankofood.co.jp/shop/detail/ya-nijyoen/",
        "tips": [
         "Reservations by phone only (075-223-3456) — ask your hotel to call."
-       ]
+       ],
+       "open": {
+        "d": [
+         [
+          "11:00",
+          "22:00"
+         ]
+        ],
+        "last": "21:00"
+       }
       }
      ]
     }
+   ],
+   "code": "KY11",
+   "scene": "kyoto",
+   "focus": [
+    "inari"
    ]
   },
   {
@@ -3507,7 +4069,20 @@
       "Afternoon is quiet — trading is over — but the corridors, exhibits and rooftop are open.",
       "Want the tuna auction? Thu 13 May is a market day, but your taxi leaves at 06:45: only for night owls (walkway opens 05:00, 7 min walk)."
      ],
-     "url": "https://www.english.metro.tokyo.lg.jp/w/016-101-003992"
+     "url": "https://www.english.metro.tokyo.lg.jp/w/016-101-003992",
+     "open": {
+      "d": [
+       [
+        "05:00",
+        "17:00"
+       ]
+      ],
+      "closedDays": [
+       0,
+       3
+      ],
+      "closedHolidays": true
+     }
     },
     {
      "id": "j12-08",
@@ -3562,7 +4137,16 @@
       "Avoid skirts: some rooms have mirror floors.",
       "Lockers are free; phones can come in but a waterproof pouch helps."
      ],
-     "url": "https://www.teamlab.art/e/planets/"
+     "url": "https://www.teamlab.art/e/planets/",
+     "open": {
+      "d": [
+       [
+        "08:00",
+        "22:00"
+       ]
+      ],
+      "last": "21:00"
+     }
     },
     {
      "id": "j12-11",
@@ -3638,8 +4222,22 @@
       "The life-size Unicorn Gundam at DiverCity was removed in Aug 2026 — the Gundam Base shop remains (check).",
       "Yurikamome back to Shin-Toyosu ≈16 min; last trains ≈midnight."
      ],
-     "url": "https://www.tptc.co.jp/en/park/01_02"
+     "url": "https://www.tptc.co.jp/en/park/01_02",
+     "open": {
+      "d": [
+       [
+        "00:00",
+        "24:00"
+       ]
+      ]
+     }
     }
+   ],
+   "code": "TK12",
+   "scene": "tokyo-bay",
+   "focus": [
+    "bay",
+    "teamlab"
    ]
   },
   {
@@ -3738,7 +4336,18 @@
      "hours": "08:00–18:00",
      "closed": "Mondays",
      "need": "45 min",
-     "url": "https://www.kayaba-coffee.com/"
+     "url": "https://www.kayaba-coffee.com/",
+     "open": {
+      "d": [
+       [
+        "08:00",
+        "18:00"
+       ]
+      ],
+      "closedDays": [
+       1
+      ]
+     }
     },
     {
      "id": "j13-04",
@@ -3826,7 +4435,29 @@
        "hours": "Rooftop ≈07:00–23:00",
        "url": "https://ginza6.tokyo/"
       }
-     ]
+     ],
+     "open": {
+      "d": [
+       [
+        "11:00",
+        "22:00"
+       ]
+      ],
+      "byDay": {
+       "0": [
+        [
+         "11:00",
+         "21:30"
+        ]
+       ],
+       "6": [
+        [
+         "11:00",
+         "21:30"
+        ]
+       ]
+      }
+     }
     },
     {
      "id": "j13-07",
@@ -3932,8 +4563,23 @@
       "From Ningyōchō: taxi ≈20 min (≈¥3,000) or Hibiya Line to Kamiyachō + 7 min walk.",
       "Taxi back to Toyosu ≈15–20 min (≈¥3,000–3,500)."
      ],
-     "url": "https://www.tokyotower.co.jp/"
+     "url": "https://www.tokyotower.co.jp/",
+     "open": {
+      "d": [
+       [
+        "09:00",
+        "23:00"
+       ]
+      ],
+      "last": "22:30"
+     }
     }
+   ],
+   "code": "TK13",
+   "scene": "tokyo",
+   "focus": [
+    "nezu",
+    "tower"
    ]
   },
   {
@@ -4035,6 +4681,12 @@
       "cost": "—"
      }
     }
+   ],
+   "code": "MU14",
+   "scene": "flight-home",
+   "focus": [
+    "hnd",
+    "muc"
    ]
   }
  ],

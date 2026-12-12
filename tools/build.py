@@ -101,6 +101,34 @@ def version_japan(page):
     blob = json.dumps({"imports": dict(sorted(out.items()))}, ensure_ascii=False, separators=(",", ":"))
     return page[:im.start()] + im.group(1) + blob + im.group(3) + page[im.end():]
 
+def write_japan_sw(page, build):
+    """Fill japan/sw.js: BUILD (cache name) + ASSETS (precache list = the page's hashed URLs, importmap targets,
+    icons, manifest, data, vendor files). Replaces the two declarations, so re-running never appends."""
+    sw_path = os.path.join(JAPAN, "sw.js")
+    if not os.path.exists(sw_path):
+        return
+    assets = re.findall(r'(?:src|href)="((?:[\w-]+/)*[\w.-]+\.(?:js|mjs|css)\?v=[\w]+)"', page)
+    im = re.search(r'<script type="importmap"[^>]*>(.*?)</script>', page, re.S)
+    if im:
+        assets += [v for v in json.loads(im.group(1) or "{}").get("imports", {}).values() if _local(v)]
+    for sub in ("icons", "vendor"):
+        d = os.path.join(JAPAN, sub)
+        if os.path.isdir(d):
+            for f in sorted(os.listdir(d)):
+                if f.startswith(".") or f == "og.png":  # og.png is for link previews only
+                    continue
+                key = "./" + sub + "/" + f
+                if not any(a.split("?")[0] in (key, key[2:]) for a in assets):
+                    assets.append(key)
+    assets += ["./manifest.webmanifest", "./data/trip.json"]
+    norm = sorted({a if a.startswith("./") else "./" + a for a in assets})
+    src = open(sw_path, encoding="utf-8").read()
+    new, n1 = re.subn(r"^const BUILD = '[^']*';", f"const BUILD = '{build}';", src, count=1, flags=re.M)
+    new, n2 = re.subn(r"^const ASSETS = \[.*?\];", "const ASSETS = " + json.dumps(norm, separators=(",", ":")).replace('"', "'") + ";", new, count=1, flags=re.M | re.S)
+    assert n1 == 1 and n2 == 1, "BUILD / ASSETS declarations not found in japan/sw.js"
+    if new != src:
+        open(sw_path, "w", encoding="utf-8").write(new)
+
 # ---- same build stamp in the hub and (once it exists) the Japan app; deploy.sh waits for the hub's stamp
 # ROAMEO_SKIP_JAPAN_STAMP=1 leaves japan/index.html alone (e.g. while another session is editing it)
 stamped = [("index.html", True)] + ([] if os.environ.get("ROAMEO_SKIP_JAPAN_STAMP") else [(os.path.join("japan", "index.html"), False)])
@@ -117,6 +145,7 @@ for rel, required in stamped:
     #   through the page's <script type="importmap"> — so module files themselves are never rewritten.
     if rel.startswith("japan"):
         page = version_japan(page)
+        write_japan_sw(page, stamp)
     if stamps:
         open(page_path, "w", encoding="utf-8").write(page)
     else:
