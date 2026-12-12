@@ -24,7 +24,7 @@ const nav = { goDay, open: id => sheet.open(id), show: tab => { location.hash = 
  * ctx handed to every view. T is the EFFECTIVE plan (base + agreed changes; == ctx.plan()); core.base() is the base.
  * roles: roles.js (review, proposals, duel, approve, quiz, moments) · play: optional v3.1 modules (see below).
  */
-const ctx = { T, core, marks, bus, nav, search, roles, plan: roles.plan, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt(), hero: () => hero3d, play: null };
+const ctx = { T, core, marks, bus, nav, search, roles, plan: roles.plan, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt(), hero: () => heroApi, play: null };
 /** [module, slot selector] — mounted in order once trip.json is loaded; every bus event is forwarded to update(evt). */
 const VIEWS = [[route, '#route'], [day, '#day'], [board, '#board'], [sheet, '#sheet'], [views, '#main']];
 const mounted = [];
@@ -138,24 +138,89 @@ function load3D() {
       slot.hidden = false;
       const focus = (d && d.focus) || null;
       if (hero3d) hero3d.setDay(id, { scene, focus });
-      else hero3d = m.mountHero(slot, { dayId: id, scene, focus, bus, onLandmark: x => nav.open(x) });
+      else hero3d = m.mountHero(slot, { dayId: id, scene, focus, bus, couple: true, onLandmark: x => nav.open(x) });
+      syncTrail(id);
     };
     showScene(curDay);
     // theme + sheet:open/close are handled by city3d through `bus`
     bus.on(EV.DAY_CHANGE, x => safe(() => showScene(x.id)));
-    bus.on(EV.STAMP_PRESS, x => safe(() => hero3d && hero3d.pulseStamp(x.key)));
+    bus.on(EV.STAMP_PRESS, x => heroApi.pulseStamp(x.key));
+    bus.on(EV.PLAN_CHANGE, () => syncTrail(curDay));
     const feed = () => { if (hero3d && typeof hero3d.setProgress === 'function') { const b = core.getBoard(); if (b.inAir) safe(() => hero3d.setProgress(b.inAir.p)); } };
     bus.on(EV.TICK_MIN, feed); feed();
   }).catch(e => console.warn('3d', e && e.message));
 }
+/* ---- the couple on the day's trail: a safe facade for views (ctx.hero()) ---- */
+const off3d = () => qs.get('3d') === '0';
+const TRAIL_SKIP = new Set(['transit', 'flight']);
+let trailDay = null, trailStops = [];
+/** Effective plan stops of a day for the 3D trail (no transit/flight legs; removed stops are already gone from T). */
+const trailFor = dayId => { const d = T.dayById[dayId]; return d ? d.items.filter(it => it && !TRAIL_SKIP.has(it.kind) && !it._removed)
+  .map(it => ({ id: it.id, kind: it.kind, title: it.title, t: it.t || '', lat: it.lat, lng: it.lng })) : []; };
+function syncTrail(dayId) {
+  trailDay = dayId; trailStops = trailFor(dayId);
+  if (hero3d && typeof hero3d.setTrail === 'function') safe(() => hero3d.setTrail(dayId, trailStops));
+}
+const ARRIVE = { food: 'heart', cafe: 'heart', sight: 'photo', experience: 'photo', nature: 'point', night: 'cheer', shop: 'cheer', stay: 'wave', transit: 'wave', flight: 'wave' };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+/**
+ * ctx.hero(): always an object, never null. Every call is a guarded no-op when the 3D hero isn't mounted, under ?3d=0
+ * or (for movement) reduced motion; travelTo always resolves within 1.5 s (true = the couple walked).
+ */
+const heroApi = {
+  get available() { return !!hero3d && !off3d(); },
+  get raw() { return hero3d; },
+  stopIndex: itemId => trailStops.findIndex(x => x.id === itemId),
+  setTrail(dayId, stops) { if (hero3d && hero3d.setTrail) safe(() => hero3d.setTrail(dayId, stops || trailFor(dayId))); },
+  setTrailProgress(p, o) { if (hero3d && !off3d() && hero3d.setTrailProgress) safe(() => hero3d.setTrailProgress(p, o)); },
+  travelTo(i, o) {
+    if (!hero3d || off3d() || RM.matches || !hero3d.travelTo) return Promise.resolve(false);
+    if (typeof i === 'string') i = heroApi.stopIndex(i);
+    if (!(i >= 0)) return Promise.resolve(false);
+    let p; try { p = Promise.resolve(hero3d.travelTo(i, Object.assign({ duration: 1100 }, o || {}))); } catch (e) { return Promise.resolve(false); }
+    return Promise.race([p.then(() => true, () => false), wait(1500).then(() => true)]);
+  },
+  gesture(name) { if (hero3d && !off3d() && hero3d.gesture && name) safe(() => hero3d.gesture(name)); },
+  setCompact(on) { if (hero3d && hero3d.setCompact) safe(() => hero3d.setCompact(!!on)); },
+  setCouple(on) { if (hero3d && hero3d.setCouple) safe(() => hero3d.setCouple(!!on)); },
+  pulseStamp(key) { if (hero3d && hero3d.pulseStamp) safe(() => hero3d.pulseStamp(key)); },
+  getStats() { return Object.assign({ mode: 'none' }, hero3d && hero3d.getStats ? safe(() => hero3d.getStats()) : {}, { couple: !!hero3d && !off3d(), trailDay, trailStops: trailStops.length }); },
+};
+// arrival gestures: a stop sheet opens (after travel or a tap) → the stop's moment gesture, else by kind
+bus.on(EV.SHEET_OPEN, ({ id }) => { const r = T.itemById[id]; if (!r) return; const m = roles.momentFor(id); heroApi.gesture((m && m.gesture) || ARRIVE[r.it.kind] || 'photo'); });
+bus.on(EV.REVIEW_CHANGE, d => { if (!d.remote && d.state === 'heart') heroApi.gesture('heart'); });
+
+/* ---- city changes: first arrival in a city → interlude (once per city per device), else a short transition ---- */
 const USER_NAV = new Set(['route', 'nav', 'key', 'swipe', 'board']);
-/** Shinkansen / flight interlude when the city changes on user navigation. Never blocks: the day swaps underneath. */
+const cityName = d => d.city === 'Munich' ? 'Munich' : core.cityMeta(d.city).name;
+/** Full city interlude (Lane B's interlude.js, else Lane C's 3D/poster interlude); ≤ 8 s, skippable, always resolves. */
+async function playInterlude(fromDay, toDay) {
+  const kind = fromDay.city === 'Munich' || toDay.city === 'Munich' ? 'flight' : 'shinkansen';
+  const run = async () => {
+    const m = await loadPlay('interlude');
+    if (m && typeof m.playCityInterlude === 'function') return m.playCityInterlude(ctx, fromDay.city, toDay.city);
+    if (c3d && typeof c3d.playInterlude === 'function') return c3d.playInterlude(kind, { from: cityName(fromDay), to: cityName(toDay),
+      lines: [`Day ${toDay._i} · ${kind === 'flight' ? 'wheels up' : 'the Nozomi slows down…'}`, `${cityName(fromDay)}, that was wonderful.`, `Hello, ${cityName(toDay)}.`] });
+    if (c3d && typeof c3d.playTransition === 'function') return c3d.playTransition(kind, { from: cityName(fromDay), to: cityName(toDay) });
+  };
+  try { await Promise.race([run(), wait(8000)]); } catch (e) { console.warn('interlude', e && e.message); }
+}
 function cityTransition(prevId, nextId, source) {
   const a = T.dayById[prevId], b = T.dayById[nextId];
-  if (!c3d || typeof c3d.playTransition !== 'function' || !a || !b || a.city === b.city || !USER_NAV.has(source)) return;
+  if (!a || !b || a.city === b.city || !USER_NAV.has(source)) return;       // never during scrub-drag / hash / plan
+  const seen = store('jp27-interlude-seen', {});
+  // arriving = moving forward into the city (browsing back to an earlier city only gets the short transition)
+  if (!seen[b.city] && b._i > a._i) { seen[b.city] = Date.now(); save('jp27-interlude-seen', seen); playInterlude(a, b); return; }
+  if (!c3d || typeof c3d.playTransition !== 'function') return;
   const kind = a.city === 'Munich' || b.city === 'Munich' ? 'flight' : 'shinkansen';
-  const name = d => d.city === 'Munich' ? 'Munich' : core.cityMeta(d.city).name;
-  safe(() => Promise.race([c3d.playTransition(kind, { from: name(a), to: name(b) }), new Promise(r => setTimeout(r, 1600))]).catch(() => {}));
+  safe(() => Promise.race([c3d.playTransition(kind, { from: cityName(a), to: cityName(b) }), wait(1600)]).catch(() => {}));
+}
+/** During the trip the interlude plays by itself only on the first app open of a new city's day. */
+function bootInterlude() {
+  const b = core.getBoard(); if (b.phase !== 'trip' || !b.day) return;
+  const d = b.day, prev = T.days[d._i - 1]; if (!prev || prev.city === d.city || d.id !== curDay) return;
+  const seen = store('jp27-interlude-seen', {}); if (seen[d.city]) return;
+  seen[d.city] = Date.now(); save('jp27-interlude-seen', seen); playInterlude(prev, d);
 }
 /** Journey poster for #hero-art-slot (Lane B decides visibility/styling): scene by trip phase. */
 export async function fillHeroArt() {
@@ -195,6 +260,8 @@ ctx.play = {
     save('jp27-welcomed', Date.now()); setPlayMode('trip');
     return marks.role;
   },
+  /** City interlude by city name or day id: ctx.play.interlude('Tokyo', 'Osaka'). */
+  interlude: (from, to) => { const f = T.days.find(d => d.id === from || d.city === from), t = T.days.find(d => d.id === to || d.city === to); return f && t ? playInterlude(f, t) : Promise.resolve(); },
   review: async () => { const m = await loadPlay('review'); if (m && m.openReview) { setPlayMode('review'); try { await m.openReview(ctx); } finally { setPlayMode('trip'); } } },
   summary: async () => { const m = await loadPlay('review'); if (m && m.openSummary) return m.openSummary(ctx); },
   game: async () => { const m = await loadPlay('game'); if (m && m.openGame) return m.openGame(ctx); },
@@ -293,7 +360,7 @@ function start(t) {
   if (['stays', 'stamps', 'info'].includes(h)) show(h); else show('journey');
   paintBadge();
   maybeWelcome();
-  const go = () => { sync.start(); load3D(); fillHeroArt(); ['propose', 'duel', 'quiz'].forEach(n => loadPlay(n).then(m => { if (m && m.mount) try { m.mount(ctx); } catch (e) { console.error(n, e); } })); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
+  const go = () => { sync.start(); load3D(); fillHeroArt(); if (!qs.has('welcome') || qs.get('welcome') === '0') bootInterlude(); ['propose', 'duel', 'quiz'].forEach(n => loadPlay(n).then(m => { if (m && m.mount) try { m.mount(ctx); } catch (e) { console.error(n, e); } })); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
 /** Never leave the skeleton up: a blank state with a Retry button. */
 function failState(title, msg, retry) {
