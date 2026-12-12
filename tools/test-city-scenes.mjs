@@ -196,6 +196,10 @@ for (const entry of SCENE_FILES) {
 
     assert.ok(drawCalls <= 30, `${sid}: ${drawCalls} estimated draw calls exceeds 30`);
     assert.ok(triangles <= 20000, `${sid}: ${triangles} triangles exceeds 20,000`);
+    // Combined v3.1 budget: scene + couple (5 draws, 3220 tris) + trail (2 draws, ~600 tris) <= 36 draws & <= 24,000 tris
+    assert.ok(drawCalls + 7 <= 36, `${sid}: combined with couple+trail (${drawCalls + 7} draws) exceeds 36`);
+    assert.ok(triangles + 3900 <= 24000, `${sid}: combined with couple+trail (${triangles + 3900} tris) exceeds 24,000`);
+    assert.ok(built.trailAnchors && Object.keys(built.trailAnchors).length > 0, `${sid}: missing trailAnchors`);
 
     // Track geometry disposal
     const disposed = new Set();

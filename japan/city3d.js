@@ -862,7 +862,7 @@ export function mountHero(el, options = {}) {
     const isGlobe = activeSceneId === 'flight-out' || activeSceneId === 'flight-home';
     coupleInst = coupleMod.createCouple(THREE, kit, {
       theme: currentTheme,
-      scale: isGlobe ? 0.36 : 0.48,
+      scale: isGlobe ? 0.36 : 0.58,
     });
     threeScene.add(coupleInst.group);
     if (trailCurve) {
@@ -989,8 +989,8 @@ export function mountHero(el, options = {}) {
 
     if (compactMode && coupleInst && coupleInst.group.visible) {
       const cp = coupleInst.group.position;
-      effGoalPos = [cp.x + 0.85, cp.y + 1.45, cp.z + 3.45];
-      effGoalTarget = [cp.x, cp.y + 0.52, cp.z];
+      effGoalPos = [cp.x + 0.45, cp.y + 1.25, cp.z + 2.75];
+      effGoalTarget = [cp.x, cp.y + 0.56, cp.z];
     }
 
     const omega = compactMode ? 6.5 : 3.9;
@@ -1461,6 +1461,7 @@ export function mountHero(el, options = {}) {
       await coupleInst.walkTo(pts, { mode, duration });
       trailProgress = targetP;
       if (!destroyed && coupleInst && coupleMod?.gestureForStop) {
+        if (camera) coupleInst.lookAt(camera.position);
         coupleInst.setGesture(coupleMod.gestureForStop(stop));
         wake(1800);
       }
@@ -1469,6 +1470,7 @@ export function mountHero(el, options = {}) {
     gesture(name) {
       if (destroyed) return;
       if (coupleInst) {
+        if (camera && name !== 'idle') coupleInst.lookAt(camera.position);
         coupleInst.setGesture(name);
         wake(2000);
       } else {

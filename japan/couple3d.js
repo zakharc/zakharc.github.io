@@ -420,6 +420,7 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
   };
   const vehicleMesh = new THREE.Mesh(vehicleGeos.train, vehicleMat);
   vehicleMesh.visible = false;
+  vehicleMesh.scale.setScalar(1.38);
   group.add(vehicleMesh);
 
   // Animation & gesture state
@@ -839,16 +840,16 @@ export function mountCharacterSelect(el, { selected = null, theme = 'light', onC
 
         const wave = reduced ? 0 : Math.sin(simT * 8.5) * 0.34;
         const meSel = currentRole === 'me';
-        // Mykola: wave if chosen, bow if other
+        // Mykola waves his OUTER left arm if chosen, bows politely if other
         figA.bones.body.rotation.x = meSel ? 0 : 0.44;
         figA.bones.head.rotation.x = meSel ? -0.05 : 0.25;
-        figA.bones.armR.rotation.set(meSel ? -2.45 : 0.12, 0, meSel ? 0.48 + wave : 0.08);
-        figA.bones.armL.rotation.set(-0.08, 0, -0.1);
-        // Киця: wave if chosen, bow if other
+        figA.bones.armL.rotation.set(meSel ? -2.45 : 0.12, 0, meSel ? -0.46 + wave : -0.08);
+        figA.bones.armR.rotation.set(-0.08, 0, 0.12);
+        // Киця waves her OUTER right arm if chosen, bows politely if other
         figB.bones.body.rotation.x = meSel ? 0.44 : 0;
         figB.bones.head.rotation.x = meSel ? 0.25 : -0.05;
-        figB.bones.armL.rotation.set(meSel ? 0.12 : -2.45, 0, meSel ? -0.08 : -0.48 - wave);
-        figB.bones.armR.rotation.set(-0.08, 0, 0.1);
+        figB.bones.armR.rotation.set(meSel ? 0.12 : -2.45, 0, meSel ? 0.08 : 0.46 - wave);
+        figB.bones.armL.rotation.set(-0.08, 0, -0.12);
 
         size();
         renderer.render(threeScene, camera);
