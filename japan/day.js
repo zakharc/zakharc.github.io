@@ -1,6 +1,6 @@
 // day.js — the day page (sign + itinerary cards), mark painting (hearts/stamps) and stamp/heart effects (Lane B after CP1)
 import { EV } from './contracts.js';
-import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, kindOf, MODE, cityOf, cleanHol, stampable, optKey, nameOf, DAY, DAYS, ITEM, STAY } from './core.js';
+import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, getBoard, fmtTime, now, tzOf, T, kindOf, MODE, cityOf, cleanHol, stampable, optKey, nameOf, DAY, DAYS, ITEM, STAY } from './core.js';
 import { role, other, heart, stamp } from './marks.js';
 import { heartBurst, chime } from './delights.js';
 
@@ -27,7 +27,9 @@ export function mount(el, ctx) {
 let cur = null;
 /** day:change detail here also carries {anim:boolean, align:boolean} from app.js */
 export function update(evt) {
-  if (!root || evt.type !== EV.DAY_CHANGE) return;
+  if(!root)return;
+  if(evt.type===EV.TICK_MIN){paintTimeline(evt.detail.ms);return;}
+  if(evt.type!==EV.DAY_CHANGE)return;
   const d = DAY[evt.detail.id]; if (!d) return;
   const first = evt.detail.prev == null; cur = d.id;
   const align = () => { const r = root.getBoundingClientRect().top, rt = $('#route'), want = $('.hdr').offsetHeight + (getComputedStyle(rt).position === 'sticky' ? rt.offsetHeight : 0) - 6;
@@ -107,7 +109,21 @@ function renderDay(d) {
     ${d.items.length ? `<ol class="tl">${d.items.map((it, k) => cardHTML(it, d, k)).join('')}</ol>` : `<div class="blank"><b>A blank page</b><p>This day is still being planned. Check back soon — or simply wander.</p></div>`}
     ${next ? `<button type="button" class="day-next" data-day="${esc(next.id)}"><span><small>Next · ${dEn(next.date)} · ${esc(next.city || '')}</small><b>${esc(next.title || next.city || '')}</b></span>${ic('arrow')}</button>` : ''}
    </div></div>`;
-  paintAll(root);
+  paintAll(root);paintTimeline(now());
+}
+function paintTimeline(ms){
+  const list=root?.querySelector('.tl');if(!cur||!list)return;
+  const live=getBoard(ms), rows=T.flat.filter(r=>r.day.id===cur), today=live.phase==='trip'&&live.day?.id===cur;
+  let line=list.querySelector('.timeline-now');
+  for(const row of rows){const el=document.getElementById('it-'+row.it.id);if(!el)continue;
+    el.classList.toggle('is-past',row.en<=ms);el.classList.toggle('is-now',today&&live.now?.it.id===row.it.id);
+  }
+  if(!today){line?.remove();return;}
+  if(!line){line=document.createElement('li');line.className='timeline-now';line.innerHTML='<span></span>';}
+  line.firstChild.textContent=`Now · ${fmtTime(ms,tzOf(live.day))}`;
+  const at=(live.now?.day.id===cur?live.now:rows.find(r=>r.st>ms));
+  const next=at&&document.getElementById('it-'+at.it.id);
+  if(next){if(line.nextElementSibling!==next)list.insertBefore(line,next);}else if(line!==list.lastElementChild)list.append(line);
 }
 
 /* ================= mark painting (shared by day, sheet, views) ================= */
