@@ -47,7 +47,7 @@ Trip companion for 29 Apr – 13 May 2027 (Tokyo · Osaka · Kyoto · Tokyo, wit
 
 **Offline.** On built pages `sw.js` precaches the shell, every hashed module and stylesheet, the icons, `trip.json` and the Three.js files. A cold start without network renders the trip from cache. `trip.json` is served from cache and refreshed in the background, and the app also keeps a copy in `localStorage` (`jp27-trip`; the fetch gives up after 4 s). Hearts, stamps and picks made offline are queued and sync when the phone is back online. A new deploy shows **Update ready — tap to refresh**. The worker never handles the hub or `korea.html`.
 
-**Dev harnesses.** `japan/dev/*.html` (for example `b-board.html`, `b-route.html`, `b-delights.html`, `c-scenes.html`) test single modules with fixture data. They are not linked from the app and are removed before release. Unbuilt copies don't register the service worker unless `?sw=1`.
+**Dev harnesses.** `japan/dev/*.html` (for example `b-board.html`, `b-route.html`, `b-delights.html`, `c-scenes.html`) test single modules with fixture data. They are not linked from the app and never published: `deploy.sh` takes every `*/dev/` folder out of the commit it pushes (the files stay on disk, untracked), and refuses to publish if any are still staged. Unbuilt copies don't register the service worker unless `?sw=1`.
 
 ## Build and test
 
@@ -127,7 +127,7 @@ The Korea app (`korea.html`, formerly `index.html`) is a single-file trip compan
 
 The first run logs you into GitHub in the browser, creates the public repo `zakharc.github.io` (a GitHub *user site*, served at the domain root) and switches GitHub Pages on. Every later run just pushes your changes and prints the live URL once the new build is served.
 
-Site: `https://zakharc.github.io/` — a GitHub *user site* served at the domain root: hub at `/`, Korea at `/korea.html`, Japan at `/japan/` (link previews point at `https://zakharc.github.io/japan/`). The repo was renamed from `seoul-busan`, and the tiny `zakharc/seoul-busan` repo redirects every old `…/seoul-busan/…` link, keeping query and #hash; the Japan app and its service worker use relative paths, so they also work under the old prefix. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
+Site: `https://zakharc.github.io/` — a GitHub *user site* served at the domain root: hub at `/`, Korea at `/korea.html`, Japan at `/japan/` (link previews point at `https://zakharc.github.io/japan/`). The repo was renamed from `seoul-busan`, and the tiny `zakharc/seoul-busan` repo redirects every old `…/seoul-busan/…` link, keeping query and #hash; the Japan app and its service worker use relative paths, so they also work under the old prefix. The move itself is scripted in `tools/move_to_user_site.sh --redirect-dir <redirect site> [--dry-run]`: it renames the repo, points Pages and `origin` at it, publishes the redirect repo under the old name and verifies both with curl. `deploy.sh` derives the live URL from the repo `origin` actually points at. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
 
 ## On the phone
 

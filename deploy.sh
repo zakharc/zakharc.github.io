@@ -69,10 +69,22 @@ if ! git remote get-url origin >/dev/null 2>&1; then
   ok "Repo ready"
 fi
 REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
-if [[ "$REPO_NAME" == "$OWNER.github.io" ]]; then SITE="https://$OWNER.github.io/"; else SITE="https://$OWNER.github.io/$REPO_NAME/"; fi
+# The live URL follows the repo origin really points at (renamed repos resolve to their new name), not REPO_NAME:
+# <owner>/<owner>.github.io is the user site at the root, anything else a project site under /<repo>/.
+# tools/move_to_user_site.sh renames seoul-busan → <owner>.github.io and re-points origin.
+if [[ "${REPO#*/}" == "$OWNER.github.io" ]]; then SITE="https://$OWNER.github.io/"; else SITE="https://$OWNER.github.io/${REPO#*/}/"; fi
+[[ "${REPO#*/}" == "$REPO_NAME" ]] || warn "origin is $REPO, not $OWNER/$REPO_NAME — publishing to $SITE (run tools/move_to_user_site.sh to move to the root)"
 
 # ---- 4. commit + push ------------------------------------------------------
-git add -A
+# Dev harnesses (japan/dev/, any */dev/) are for local testing only: GitHub Pages publishes main as-is (.nojekyll),
+# so they are taken out of the published commit. The files stay on disk (untracked) for local use.
+DEV_DIRS="$(git ls-files | grep -E '^([^/]+/)+dev/' | sed -E 's#^(([^/]+/)*dev)/.*#\1#' | sort -u || true)"
+if [[ -n "$DEV_DIRS" ]]; then
+  while IFS= read -r d; do git rm -r -q --cached --ignore-unmatch -- "$d"; done <<< "$DEV_DIRS"
+  warn "Not publishing dev harnesses: $(echo $DEV_DIRS)"
+fi
+git add -A -- . ':(exclude)*/dev/**' ':(exclude)dev/**'
+if git ls-files | grep -qE '(^|/)dev/'; then die "dev harness files are still staged — refusing to publish"; fi
 if git diff --cached --quiet; then
   warn "Nothing new to commit — pushing anyway."
 else
