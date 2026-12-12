@@ -42,7 +42,9 @@ function paint() {
   if (el && (d.state === 'tie' || d.state === 'won') && prev && prev !== d.state && !RM.matches) {
     const rv = $('.pl-reveal', el); if (rv) { rv.classList.add('pl-shaking'); setTimeout(() => rv.classList.remove('pl-shaking'), 900); }
     vib(d.state === 'won' ? [20, 60, 20] : 12);
-    const hero = ctx && ctx.hero && ctx.hero(); if (hero && hero.gesture) try { hero.gesture(d.state === 'won' && d.winner === role ? 'cheer' : 'rps'); } catch (e) {}
+    // couple: throw ('rps'), then cheer / sad for the local player (think on a draw)
+    const hero = ctx && ctx.hero && ctx.hero();
+    if (hero && hero.gesture) { hero.gesture('rps'); setTimeout(() => hero.gesture(d.state === 'tie' ? 'think' : d.winner === role ? 'cheer' : 'sad'), 950); }
   }
 }
 export function mount(c) {
