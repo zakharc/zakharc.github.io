@@ -54,9 +54,8 @@ self.addEventListener('fetch', e => {
   const url = req.url;
   if (RUNTIME_HOSTS.test(url)) { e.respondWith(staleWhileRevalidate(req, RUNTIME)); return; }
   if (!url.startsWith(SCOPE)) {                           // outside japan/ (hub, korea.html, APIs): never touched,
-    if (url.startsWith(self.location.origin + '/') && /[?&]v=/.test(url) && SHARED.has(url))   // except hashed shared
-      e.respondWith(cacheFirst(req));                       // modules the app imports (e.g. ../scene-motion.js?v=…)
-    return;
+    if (SHARED.has(url)) e.respondWith(cacheFirst(req));    // except precached shared files the app uses
+    return;                                                 // (../scene-motion.js?v=…, ../fonts/inter….woff2)
   }
   if (req.mode === 'navigate') { e.respondWith(navigate(req)); return; }
   const u = new URL(url);

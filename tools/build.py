@@ -104,7 +104,25 @@ def version_japan(page):
             elif spec in imports:
                 pass  # bare specifier, already versioned above
     blob = json.dumps({"imports": dict(sorted(out.items()))}, ensure_ascii=False, separators=(",", ":"))
-    return page[:im.start()] + im.group(1) + blob + im.group(3) + page[im.end():]
+    page = page[:im.start()] + im.group(1) + blob + im.group(3) + page[im.end():]
+    # modulepreload exactly the static import graph of the entry module(s): no waterfall, nothing lazy (3D, art for
+    # posters, scenes, vendor) on the critical path. Existing modulepreload links are replaced, so re-runs are stable.
+    entries = re.findall(r'<script type="module" src="([^"?]+)', page)
+    static, stack = [], [os.path.normpath(os.path.join(JAPAN, e)) for e in entries]
+    while stack:
+        f = stack.pop(0)
+        if f in static or not os.path.isfile(f) or not f.startswith(ROOT_N + os.sep):
+            continue
+        static.append(f)
+        src = open(f, encoding="utf-8").read()
+        for spec in _IMPORT_RES[0].findall(src) + _IMPORT_RES[1].findall(src):
+            spec = spec.split("?")[0]
+            if spec.startswith(("./", "../")):
+                stack.append(os.path.normpath(os.path.join(os.path.dirname(f), spec)))
+    links = "".join(f'<link rel="modulepreload" href="{out.get(_japan_key(f), _japan_key(f))}">\n' for f in static)
+    page = re.sub(r'<link rel="modulepreload" href="[^"]*">\n?', "", page)
+    im = re.search(r'<script type="importmap"[^>]*>.*?</script>\n?', page, re.S)
+    return page[:im.end()] + links + page[im.end():]
 
 def write_japan_sw(page, build):
     """Fill japan/sw.js: BUILD (cache name) + ASSETS (precache list = the page's hashed URLs, importmap targets,
@@ -125,6 +143,16 @@ def write_japan_sw(page, build):
                 key = "./" + sub + "/" + f
                 if not any(a.split("?")[0] in (key, key[2:]) for a in assets):
                     assets.append(key)
+    # web fonts: <link rel=preload as=font> in the page and url(…woff2) inside the linked stylesheets
+    fonts = re.findall(r'<link rel="preload" href="([^"?]+\.woff2)"', page)
+    for css in re.findall(r'<link rel="stylesheet" href="([^"?]+\.css)', page):
+        cp = os.path.join(JAPAN, css)
+        if os.path.isfile(cp):
+            for u in re.findall(r'url\(["\']?([^"\')?]+\.woff2)', open(cp, encoding="utf-8").read()):
+                fonts.append(os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(cp), u)), JAPAN).replace(os.sep, "/"))
+    for ft in fonts:
+        if os.path.isfile(os.path.normpath(os.path.join(JAPAN, ft))):
+            assets.append(ft if ft.startswith("../") else "./" + ft.lstrip("./"))
     assets += ["./manifest.webmanifest", "./data/trip.json"]
     norm = sorted({a if a.startswith(("./", "../")) else "./" + a for a in assets})
     src = open(sw_path, encoding="utf-8").read()
