@@ -480,7 +480,7 @@ export function stampArt({ city = 'Tokyo', title = '', date = '', who = 'me' } =
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="${escXml(cleanTitle)} eki stamp" style="color:${color}">
   <defs>
     <path id="${uid}-top" d="M22,60 A38,38 0 0,1 98,60"/>
-    <path id="${uid}-bot" d="M96,64 A36,36 0 0,1 24,64"/>
+    <path id="${uid}-bot" d="M19,61 A41,41 0 0,0 101,61"/>
   </defs>
   <g opacity="0.93">
     ${outerFrame}

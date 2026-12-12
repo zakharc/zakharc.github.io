@@ -633,10 +633,16 @@ export function mountHero(el, options = {}) {
     }
   }
 
+  let lastW = 0;
+  let lastH = 0;
+
   function resize() {
     if (!renderer || !camera || sharedRendererOwner !== slot) return;
     const w = Math.max(1, canvasWrap.clientWidth || slot.clientWidth || 360);
     const h = Math.max(1, canvasWrap.clientHeight || slot.clientHeight || 225);
+    if (w === lastW && h === lastH) return;
+    lastW = w;
+    lastH = h;
     const coarse = isCoarsePointer();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
     renderer.setSize(w, h, false);
@@ -739,9 +745,11 @@ export function mountHero(el, options = {}) {
     if (!renderer || !threeScene || !camera || !activeScene) return;
     if (sharedRendererOwner !== slot) {
       sharedRendererOwner = slot;
+      lastW = 0;
+      lastH = 0;
       canvasWrap.appendChild(renderer.domElement);
-      resize();
     }
+    resize();
 
     const t0 = performance.now();
     simTime += dt;

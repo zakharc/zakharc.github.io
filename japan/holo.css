@@ -134,7 +134,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  max-height: 260px;
+  max-height: 360px;
   border-radius: 16px;
   overflow: hidden;
   background: #f7f7f5;
@@ -144,6 +144,12 @@
   user-select: none;
   -webkit-user-select: none;
   isolation: isolate;
+}
+
+@media (max-width: 640px) {
+  .c3d-slot {
+    max-height: 260px;
+  }
 }
 
 [data-theme="dark"] .c3d-slot {
