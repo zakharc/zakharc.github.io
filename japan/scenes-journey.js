@@ -50,24 +50,29 @@ void main() {
 }
 `;
 
-// Compact [lat, lng] landmass polygons (Europe, Eurasia, India, SE Asia, Africa, UK/Scand, Japan)
+// Refined [lat, lng] landmass polygons: distinct Europe, Scandinavia, Mediterranean, Russia, China, India, SE Asia, Africa, Japan
 const LAND_POLYS = [
-  // Western + Central Europe & Scandinavia
-  [[36,-9],[43,-9],[49,-4],[54,8],[59,5],[70,22],[68,42],[56,42],[46,32],[42,18],[44,8],[37,15],[36,-5]],
+  // Iberia, France, Central & Eastern Europe
+  [[36,-9],[43,-9],[44,-2],[49,-5],[51,2],[54,8],[55,14],[59,24],[60,32],[52,40],[45,38],[46,30],[41,29],[40,20],[45,14],[41,16],[44,9],[42,3],[37,-1],[36,-6]],
   // UK & Ireland
-  [[50,-6],[58,-5],[58,2],[51,2]],
+  [[50,-6],[55,-6],[58,-5],[58,0],[53,1],[51,1]],
+  // Scandinavia
+  [[56,8],[59,5],[64,10],[70,20],[70,30],[65,28],[60,22],[56,16]],
   // Russia, Siberia & Central Asia
-  [[42,36],[68,40],[72,95],[70,150],[62,166],[52,141],[44,132],[38,124],[42,96],[36,75],[38,52]],
+  [[44,38],[60,32],[68,42],[72,82],[73,112],[69,150],[62,166],[54,142],[44,132],[42,126],[45,112],[42,88],[38,72],[40,54],[46,48]],
   // China, Korea & Mongolia
-  [[44,132],[38,129],[34,127],[31,122],[22,114],[20,104],[28,96],[36,76],[45,86],[49,118]],
-  // India & Middle East
-  [[38,28],[38,54],[34,74],[24,88],[8,78],[14,72],[25,60],[14,44],[26,34],[32,34]],
-  // SE Asia
-  [[22,96],[22,108],[10,106],[2,103],[10,98]],
-  // North & East Africa
-  [[35,-8],[37,10],[31,32],[12,50],[-10,40],[-18,22],[6,2],[16,-16]],
-  // Japan Archipelago (Honshu, Hokkaido, Kyushu)
-  [[31,130],[35,132],[37,137],[41,140],[45,142],[44,146],[39,142],[35,140],[33,135],[31,131]],
+  [[44,132],[40,129],[35,129],[35,126],[39,124],[37,122],[31,122],[23,116],[21,108],[23,100],[28,96],[35,78],[43,84],[48,108],[49,124]],
+  // India & Sri Lanka
+  [[34,74],[30,80],[26,88],[22,88],[15,80],[8,77],[15,73],[23,68],[28,70]],
+  // Arabian Peninsula & Anatolia
+  [[41,28],[41,42],[37,48],[30,48],[24,58],[13,44],[16,41],[28,34],[36,35],[37,27]],
+  // SE Asia & Malay Peninsula
+  [[22,96],[22,106],[16,108],[10,106],[13,101],[3,103],[8,98],[16,95]],
+  // North & East Africa (Mediterranean gap clearly visible!)
+  [[35,-6],[37,10],[32,15],[31,32],[12,50],[0,42],[-16,35],[-20,20],[4,9],[6,-6],[15,-17],[28,-12]],
+  // Japan Archipelago (Kyushu, Honshu, Hokkaido)
+  [[31,130],[33.5,130],[35,132.5],[36.5,136.5],[38.5,139],[41.2,140.5],[40.5,142],[37.5,141],[35.2,140.5],[33.8,136],[33,132],[31,131.5]],
+  [[41.6,140.2],[45.2,141.8],[44,145.5],[42.2,143.5]],
 ];
 
 function ptInPoly(lat, lng, poly) {
@@ -101,6 +106,7 @@ function buildHimejiKobe(THREE, kit) {
 
   const matteMat = HoloMaterial({ base: 0xffffff, accent: 0xf0f4fc, iridescence: 0.14, inkRim: 0.68 });
   const roofMat = HoloMaterial({ base: 0xcfd9f3, accent: PALETTE.lilac, iridescence: 0.82, glow: 0.16, inkRim: 0.72 });
+  const graniteMat = HoloMaterial({ base: 0xc8ceda, accent: 0xb4bdd0, iridescence: 0.12, inkRim: 0.56 });
   const inkMat = InkMaterial({ color: PALETTE.ink, darkColor: 0x223059 });
   const kobeMat = HoloMaterial({ base: 0xf05248, accent: PALETTE.sakura, iridescence: 0.84, glow: 0.28, inkRim: 0.56 });
   const waterMat = HoloMaterial({
@@ -113,21 +119,21 @@ function buildHimejiKobe(THREE, kit) {
     HoloMaterial({ base: 0x1b78cc, accent: PALETTE.mint, iridescence: 0.74, glow: 0.2, inkRim: 0.52 }),
   ];
 
-  // Larger, detailed White Heron Castle stone ishigaki foundation + minor keep (-0.95, 0, -0.5)
+  // Refined lighter granite-grey sloped ishigaki stone base with Prussian ink edges (-0.95, 0, -0.5)
   const hx = -0.95, hz = -0.5;
   const { mesh: stoneBase } = makeMerged([
-    cylGeo(1.42, 1.92, 0.94, 4, hx, 0.47, hz, 0, Math.PI / 4),
-    cylGeo(0.76, 1.02, 0.62, 4, hx - 1.24, 0.31, hz + 0.48, 0, Math.PI / 4),
-    boxGeo(0.75, 0.42, 0.44, hx - 0.72, 0.76, hz + 0.26, 0, -0.35),
-  ], inkMat, { edges: false, stopId: 'j6-02' });
+    cylGeo(1.18, 1.54, 0.66, 4, hx, 0.33, hz, 0, Math.PI / 4),
+    cylGeo(0.62, 0.84, 0.46, 4, hx - 1.15, 0.23, hz + 0.44, 0, Math.PI / 4),
+    boxGeo(0.62, 0.3, 0.36, hx - 0.68, 0.54, hz + 0.24, 0, -0.35),
+  ], graniteMat, { threshold: 22, stopId: 'j6-02' });
   group.add(stoneBase);
 
   // 4 assembling White Heron main-keep tiers (stacked curved eaves + gables + bold ink outlines)
   const floorDefs = [
-    { y: 0.94, w: 1.88, h: 0.48, r: 1.76, delay: 0.0 },
-    { y: 1.54, w: 1.48, h: 0.44, r: 1.44, delay: 0.32 },
-    { y: 2.08, w: 1.12, h: 0.4, r: 1.14, delay: 0.64 },
-    { y: 2.58, w: 0.8, h: 0.38, r: 0.9, delay: 0.96 },
+    { y: 0.66, w: 1.84, h: 0.48, r: 1.72, delay: 0.0 },
+    { y: 1.26, w: 1.46, h: 0.44, r: 1.42, delay: 0.32 },
+    { y: 1.8, w: 1.12, h: 0.4, r: 1.12, delay: 0.64 },
+    { y: 2.3, w: 0.8, h: 0.38, r: 0.88, delay: 0.96 },
   ];
   const floors = floorDefs.map((f, idx) => {
     const fg = new THREE.Group();
@@ -226,8 +232,8 @@ function buildHimejiKobe(THREE, kit) {
 
   // Static white architectural batch: Himeji minor keep (ko-tenshu) + Kobe maritime museum
   const { mesh: museumMesh } = makeMerged([
-    boxGeo(0.86, 0.44, 0.78, hx - 1.24, 0.84, hz + 0.48),
-    cylGeo(0.38, 0.86, 0.24, 4, hx - 1.24, 1.14, hz + 0.48, 0, Math.PI / 4),
+    boxGeo(0.76, 0.38, 0.7, hx - 1.15, 0.65, hz + 0.44),
+    cylGeo(0.34, 0.76, 0.22, 4, hx - 1.15, 0.92, hz + 0.44, 0, Math.PI / 4),
     boxGeo(0.95, 0.32, 0.65, kx - 0.95, 0.16, kz + 0.95, 0, 0.3),
     coneGeo(0.56, 0.52, 4, kx - 0.95, 0.52, kz + 0.95, 0, 0.7),
   ], matteMat, { threshold: 22, stopId: 'j6-08' });
@@ -448,16 +454,19 @@ function buildNara(THREE, kit) {
   };
 }
 
-// ── 3. Flights (j0 MUC->HND, j14 HND->MUC): Dot-Matrix Eurasia & Japan Globe + Progress Holo Trail
+// ── 3. Flights (j0 MUC->HND, j14 HND->MUC): Full Eurasia/Japan Dot-Matrix Globe + Progress Holo Trail
 function buildFlight(THREE, kit, reverse = false) {
   const { PALETTE, HoloMaterial, GlowMaterial, makeMerged, boxGeo, cylGeo, sphereGeo } = kit;
   const group = new THREE.Group();
-  const R = 2.65;
-  const CY = -0.15;
+  const globeGroup = new THREE.Group();
+  group.add(globeGroup);
+
+  const R = 2.15;
+  const CY = 0.0;
   const center = new THREE.Vector3(0, CY, 0);
 
   const globeUniforms = {
-    uSunDir: { value: new THREE.Vector3(0.68, 0.45, 0.58).normalize() },
+    uSunDir: { value: new THREE.Vector3(reverse ? -0.68 : 0.68, 0.42, 0.58).normalize() },
     uTheme: { value: 0 },
   };
   const globeMat = new THREE.ShaderMaterial({
@@ -467,9 +476,9 @@ function buildFlight(THREE, kit, reverse = false) {
   });
   const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 36, 26), globeMat);
   globe.position.y = CY;
-  group.add(globe);
+  globeGroup.add(globe);
 
-  // Helper: lat/lng (deg) -> 3D point on globe centered on Eurasia (76°E facing +Z camera)
+  // Lat/lng (deg) -> 3D point on globe oriented so Munich (11.6°E) is LEFT and Tokyo (139.8°E) is RIGHT
   function ll(lat, lng, alt = 0) {
     const phi = (90 - lat) * Math.PI / 180;
     const th = (lng - 76) * Math.PI / 180;
@@ -477,29 +486,28 @@ function buildFlight(THREE, kit, reverse = false) {
     return new THREE.Vector3(r * Math.sin(phi) * Math.sin(th), CY + r * Math.cos(phi), r * Math.sin(phi) * Math.cos(th));
   }
 
-  // Procedural dot-matrix landmasses: sample spherical grid & keep ONLY land points + crisp Japan archipelago dots
+  // Finer, denser dot-matrix landmasses (~650-800 flat hex dots, 1 draw call!) so continents & Japan read crisply
   const landPts = [];
-  for (let lat = -20; lat <= 74; lat += 4.5) {
-    const stepLng = Math.max(4.5, 4.5 / Math.max(0.25, Math.cos(lat * Math.PI / 180)));
+  for (let lat = -22; lat <= 74; lat += 3.0) {
+    const stepLng = Math.max(3.0, 3.0 / Math.max(0.24, Math.cos(lat * Math.PI / 180)));
     for (let lng = -16; lng <= 168; lng += stepLng) {
       if (isLand(lat, lng)) landPts.push([lat, lng, 1.0]);
     }
   }
-  // Extra dense highlight dots along the Japanese islands so Honshu/Hokkaido/Kyushu read crisply
+  // Crisp highlight dots tracing Kyushu, Honshu & Hokkaido
   const jpDots = [
-    [31.5,130.5],[33.2,130.8],[34.0,132.5],[34.7,135.5],[35.0,136.9],[35.6,139.7],
-    [36.5,137.2],[37.9,139.0],[38.3,140.9],[40.6,140.7],[43.1,141.3],[43.8,143.9],
+    [31.5,130.5],[33.2,130.6],[34.0,132.5],[34.7,135.5],[35.0,136.9],[35.6,139.7],
+    [36.5,137.2],[37.9,139.0],[38.3,140.9],[40.6,140.7],[42.8,141.4],[43.8,144.0],
   ];
   for (const [la, ln] of jpDots) landPts.push([la, ln, 1.25]);
 
-  const dotGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.022, 6);
-  dotGeo.rotateX(Math.PI / 2);
-  const dotMat = HoloMaterial({ base: PALETTE.ink, accent: PALETTE.mint, iridescence: 0.52, glow: 0.16, inkRim: 0.1 });
+  const dotGeo = new THREE.CircleGeometry(0.032, 6);
+  const dotMat = HoloMaterial({ base: PALETTE.ink, accent: PALETTE.mint, iridescence: 0.42, glow: 0.14, inkRim: 0.1 });
   const dotInst = new THREE.InstancedMesh(dotGeo, dotMat, landPts.length);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < landPts.length; i++) {
     const [la, ln, sc] = landPts[i];
-    const p = ll(la, ln, 0.024);
+    const p = ll(la, ln, 0.018);
     dummy.position.copy(p);
     dummy.lookAt(p.clone().add(p.clone().sub(center)));
     dummy.scale.setScalar(sc);
@@ -507,11 +515,11 @@ function buildFlight(THREE, kit, reverse = false) {
     dotInst.setMatrixAt(i, dummy.matrix);
   }
   dotInst.instanceMatrix.needsUpdate = true;
-  group.add(dotInst);
+  globeGroup.add(dotInst);
 
-  // Great-circle arc MUC <-> HND lifted gracefully above globe surface
-  const pMuc = ll(48.14, 11.58, 0.04);
-  const pHnd = ll(35.55, 139.78, 0.04);
+  // Great-circle arc MUC (left) <-> HND (right) lifted gracefully inside frame
+  const pMuc = ll(48.14, 11.58, 0.03);
+  const pHnd = ll(35.55, 139.78, 0.03);
   const pFrom = reverse ? pHnd : pMuc;
   const pTo = reverse ? pMuc : pHnd;
 
@@ -521,37 +529,33 @@ function buildFlight(THREE, kit, reverse = false) {
   for (let i = 0; i <= 48; i++) {
     const u = i / 48;
     const dir = v0.clone().lerp(v1, u).normalize();
-    const lift = Math.sin(u * Math.PI) * 0.56;
-    arcPts.push(center.clone().addScaledVector(dir, R + 0.04 + lift));
+    const lift = Math.sin(u * Math.PI) * 0.52;
+    arcPts.push(center.clone().addScaledVector(dir, R + 0.035 + lift));
   }
   const curve = new THREE.CatmullRomCurve3(arcPts);
 
-  // Base full route arc (translucent Prussian/lilac track)
-  const baseArcGeo = new THREE.TubeGeometry(curve, 48, 0.02, 6, false);
+  const baseArcGeo = new THREE.TubeGeometry(curve, 48, 0.018, 6, false);
   const baseArcMat = HoloMaterial({
     base: PALETTE.ink, accent: PALETTE.lilac, iridescence: 0.35, opacity: 0.36, transparent: true, inkRim: 0.1,
   });
-  group.add(new THREE.Mesh(baseArcGeo, baseArcMat));
+  globeGroup.add(new THREE.Mesh(baseArcGeo, baseArcMat));
 
-  // Glowing holographic progress trail from 0 -> p via zero-alloc drawRange!
   const TRAIL_SEGS = 48;
-  const trailGeo = new THREE.TubeGeometry(curve, TRAIL_SEGS, 0.042, 6, false);
+  const trailGeo = new THREE.TubeGeometry(curve, TRAIL_SEGS, 0.038, 6, false);
   const trailTotalIdx = trailGeo.index ? trailGeo.index.count : trailGeo.attributes.position.count;
   const trailMat = GlowMaterial({ color: reverse ? PALETTE.peach : PALETTE.sakura, opacity: 0.98 });
-  const trailMesh = new THREE.Mesh(trailGeo, trailMat);
-  group.add(trailMesh);
+  globeGroup.add(new THREE.Mesh(trailGeo, trailMat));
 
-  // MUC (#d6336c) & HND (#0f9488) airport beacon pins + halo rings
   function addPin(pt, color, stopId) {
     const n = pt.clone().sub(center).normalize();
-    const head = pt.clone().addScaledVector(n, 0.14);
-    const pin = new THREE.Mesh(sphereGeo(0.095, 10, 8, head.x, head.y, head.z), GlowMaterial({ color }));
+    const head = pt.clone().addScaledVector(n, 0.12);
+    const pin = new THREE.Mesh(sphereGeo(0.082, 10, 8, head.x, head.y, head.z), GlowMaterial({ color }));
     pin.userData.stopId = stopId;
-    const ringGeo = new THREE.RingGeometry(0.11, 0.155, 18);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    const ringGeo = new THREE.RingGeometry(0.1, 0.145, 18);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
     ring.position.copy(pt).addScaledVector(n, 0.02);
     ring.lookAt(head);
-    group.add(pin, ring);
+    globeGroup.add(pin, ring);
   }
   const flStop = reverse ? 'j14-04' : 'j0-02';
   addPin(pMuc, PALETTE.me, flStop);
@@ -561,21 +565,20 @@ function buildFlight(THREE, kit, reverse = false) {
   const planeGroup = new THREE.Group();
   const planeMat = HoloMaterial({ base: 0xffffff, accent: PALETTE.lilac, iridescence: 0.78, glow: 0.25, inkRim: 0.65 });
   const { mesh: planeMesh } = makeMerged([
-    cylGeo(0.032, 0.05, 0.46, 8, 0, 0, 0, Math.PI / 2),
-    boxGeo(0.54, 0.022, 0.12, 0, 0, 0.03),
-    boxGeo(0.21, 0.02, 0.07, 0, 0, -0.17),
-    boxGeo(0.022, 0.14, 0.095, 0, 0.072, -0.18),
+    cylGeo(0.028, 0.044, 0.42, 8, 0, 0, 0, Math.PI / 2),
+    boxGeo(0.48, 0.02, 0.11, 0, 0, 0.025),
+    boxGeo(0.19, 0.018, 0.065, 0, 0, -0.15),
+    boxGeo(0.02, 0.125, 0.085, 0, 0.064, -0.16),
   ], planeMat, { threshold: 22, stopId: flStop });
   planeGroup.add(planeMesh);
-  group.add(planeGroup);
+  globeGroup.add(planeGroup);
 
-  // Trailing circular eki-stamp tokens on flight-home (j14)
   let stampsInst = null;
   if (reverse) {
-    const stGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.022, 14);
+    const stGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.02, 14);
     stGeo.rotateX(Math.PI / 2);
     stampsInst = new THREE.InstancedMesh(stGeo, GlowMaterial({ color: PALETTE.sakura, opacity: 0.92 }), 7);
-    group.add(stampsInst);
+    globeGroup.add(stampsInst);
   }
 
   let explicitProgress = null;
@@ -583,7 +586,6 @@ function buildFlight(THREE, kit, reverse = false) {
 
   function placePlane(p, t) {
     const u = Math.max(0.01, Math.min(0.99, p));
-    // Update glowing trail drawRange cleanly in multiples of radial faces (6*6=36 indices per tubular segment)
     const segs = Math.max(1, Math.round(u * TRAIL_SEGS));
     trailGeo.setDrawRange(0, Math.min(trailTotalIdx, Math.floor((segs / TRAIL_SEGS) * trailTotalIdx / 3) * 3));
 
@@ -597,7 +599,7 @@ function buildFlight(THREE, kit, reverse = false) {
       for (let i = 0; i < 7; i++) {
         const su = Math.max(0.01, u - 0.06 - i * 0.058);
         const sp = curve.getPointAt(su);
-        dummy.position.set(sp.x + Math.sin(t * 2 + i) * 0.12, sp.y + Math.cos(t * 1.8 + i) * 0.12, sp.z);
+        dummy.position.set(sp.x + Math.sin(t * 2 + i) * 0.1, sp.y + Math.cos(t * 1.8 + i) * 0.1, sp.z);
         dummy.rotation.set(t + i, t * 0.8 + i, 0);
         dummy.scale.setScalar(0.84 - i * 0.06);
         dummy.updateMatrix();
@@ -609,10 +611,10 @@ function buildFlight(THREE, kit, reverse = false) {
   placePlane(0.55, 0);
 
   const dayKey = reverse ? 'j14' : 'j0';
-  // Camera frames Eurasia + Japan + lifted MUC↔HND arc cleanly on a 16:10 phone slot
+  // Whole globe + full lifted MUC->HND arc framed cleanly inside 16:10 phone slot with generous margin!
   const camFocus = {
-    pos: [0.0, 2.95, 7.25],
-    target: [0.0, 1.38, 0.35],
+    pos: [0.0, 2.35, 9.65],
+    target: [0.0, 0.35, 0.0],
     mood: reverse
       ? { night: true, sky: 0x161c38, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
       : { sky: 0xedf2fc, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
@@ -631,7 +633,13 @@ function buildFlight(THREE, kit, reverse = false) {
     },
     update(t) {
       simT = t;
-      globeUniforms.uSunDir.value.set(Math.cos(t * 0.12 + 0.72), 0.38, Math.sin(t * 0.12 + 0.72)).normalize();
+      // Gentle slow breathing drift only (keeps Munich left & Tokyo right clearly readable)
+      globeGroup.rotation.y = Math.sin(t * 0.18) * 0.065;
+      globeUniforms.uSunDir.value.set(
+        (reverse ? -0.68 : 0.68) + Math.sin(t * 0.1) * 0.12,
+        0.4,
+        0.58,
+      ).normalize();
       const p = explicitProgress != null ? explicitProgress : (0.14 + ((t * 0.08) % 0.76));
       placePlane(p, t);
     },
