@@ -1,6 +1,9 @@
-/* Chronicles of Novartis — a tiny satirical runner hidden in the trip app.
-   Self-contained: injects its own styles, a full-screen game dialog, a "More" menu entry
-   and an occasional invite. Only reads the app's localStorage keys (names, role, sound). */
+/* Chronicles of Novartis — a tiny satirical runner hidden in the trip apps.
+   Self-contained: injects its own styles and a full-screen game dialog. Two level sets:
+   - "korea" (default, korea.html): also adds a "More" menu entry and an occasional invite, exactly as before.
+   - "japan" (japan/game.js, or <script data-level-set="japan">): Japan levels, own best-score key, no Korea menu/invite.
+   API: window.NovartisGame = { open({levelSet, names, role, onClose}), close(), levelSets }.
+   Only reads the apps' localStorage keys (names, role, sound, best score). */
 (() => {
   "use strict";
   // the app strips ?as=/?fb= (and everything else but ?trip=) from the address bar before deferred scripts run
@@ -8,11 +11,19 @@
   const qs = new URLSearchParams(location.search + "&" + (new URL(navUrl, location.href).search.slice(1)));
   if (qs.has("visual-preview") || window.__novartisGame) return;
   window.__novartisGame = true;
+  // classic <script data-level-set="japan"> picks the Japan set; loaded as a module (japan/game.js) currentScript is null
+  const script = document.currentScript, DEFAULT_SET = script && script.dataset && script.dataset.levelSet === "japan" ? "japan" : "korea";
 
-  const KEY = { sound: "sbtrip-novartis-sound-v1", best: "sbtrip-novartis-best-v1", invite: "sbtrip-novartis-invite-v1", played: "sbtrip-novartis-played-v1" };
+  const KEYS = {
+    korea: { sound: "sbtrip-novartis-sound-v1", best: "sbtrip-novartis-best-v1", invite: "sbtrip-novartis-invite-v1", played: "sbtrip-novartis-played-v1" },
+    japan: { sound: "jp27-novartis-sound", best: "jp27-novartis-best", invite: "jp27-novartis-invite", played: "jp27-novartis-played" }
+  };
+  let KEY = KEYS.korea;
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
-  const names = () => Object.assign({ me: "Mykola", her: "Киця" }, read("sbtrip-names-v1", {}));
+  let NAMES = null, ROLE = null; // names/role passed to open() win over the Korea app's stored names
+  const names = () => Object.assign({ me: "Mykola", her: "Киця" }, read("sbtrip-names-v1", {}), NAMES || {});
+  let FF = "Outfit, Manrope"; // canvas font family (Korea loads Outfit; Japan uses Inter)
   const touchFirst = () => matchMedia("(pointer: coarse)").matches;
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -270,6 +281,9 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
 @keyframes nvx-time{to{transform:scaleX(0)}}
 @media (min-width:900px){ .nvx-invite{left:auto;right:24px;width:430px;bottom:calc(var(--bar-h,68px) + 36px)} }
 @media (prefers-reduced-motion: reduce){ .nvx-invite.in{animation-duration:.01s} .nvx-inv-art .orb,.nvx-invite::before,#nvx-game h2{animation:none} }
+/* standalone host (Japan app): the page has no full-screen dialog reset and no Outfit/Manrope */
+dialog#nvx-game.nvx-solo{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;outline:none;--body:var(--font-ui,Inter,system-ui,sans-serif);--display:var(--font-ui,Inter,system-ui,sans-serif);--ease:cubic-bezier(.2,.8,.2,1)}
+dialog#nvx-game.nvx-solo .nvx-level small,dialog#nvx-game.nvx-solo .nvx-lvlname{letter-spacing:.06em}
 `;
   const style = document.createElement("style");
   style.id = "nvx-style";
@@ -296,7 +310,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     return [ex, ey, a2];
   }
   function text(c, s, x, y, size, col, weight = 800, align = "center") {
-    c.font = `${weight} ${size}px Outfit, Manrope, system-ui, sans-serif`; c.textAlign = align; c.textBaseline = "middle";
+    c.font = `${weight} ${size}px ${FF}, system-ui, sans-serif`; c.textAlign = align; c.textBaseline = "middle";
     c.fillStyle = col; c.fillText(s, x, y);
   }
 
@@ -436,7 +450,41 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       ok: ["Moo-ved on", "Udderly avoided", "Cow politely ignored"] },
     rock: { w: 62, h: 46, min: 0, label: "Landslide (again)", vars: [""],
       hit: ["Road closed due to landslide. Detour: also closed.", "Volcanic rock. Very authentic. Very hard.", "Rental insurance does not cover rocks."],
-      ok: ["Rock hopped", "Boulder dodged", "Lava-ly jump"] }
+      ok: ["Rock hopped", "Boulder dodged", "Lava-ly jump"] },
+    /* ---- Japan set ---- */
+    suitcase: { w: 66, h: 74, min: 0, label: "Overweight suitcase", vars: ["23.4 kg", "HND", "FRAGILE", "OMIYAGE"],
+      hit: ["Overweight by 0.4 kg. Repack on the floor. In public.", "It's full of KitKats. 31 flavours.", "A wheel broke. It now only turns left."],
+      ok: ["Bag tagged", "Under 23 kg (barely)", "Omiyage secured"] },
+    vending: { w: 52, h: 96, min: 0, label: "Vending machine · 500 drinks", vars: ["HOT", "COLD", "¥130"],
+      hit: ["Bought a hot corn soup. It's 27 °C.", "It said “arigatō”. You said “sorry” back. Twice.", "47 × ¥1 coins. Accepted: none."],
+      ok: ["Resisted the vending machine", "Only bought one (1) drink", "Exact change!"] },
+    crowd: { w: 128, h: 66, min: 0, label: "The scramble crossing", vars: [""],
+      hit: ["Swept three blocks in the wrong direction.", "You're now in 400 tourist selfies.", "Green light. 3,000 people. One of them is you."],
+      ok: ["Crossed diagonally like a local", "Scramble survived", "Clean line through the crowd"] },
+    trolley: { w: 76, h: 70, min: 0, label: "Wagon service · ekiben!", vars: ["EKIBEN", "ICE ✦", "BEER"],
+      hit: ["Bought three ekiben and an ice cream as hard as a brick.", "The trolley lady bowed. You bowed. Fuji passed.", "The ice cream needs 20 minutes to thaw. Fuji needs 4."],
+      ok: ["Ekiben acquired", "Polite bow, perfect timing", "Trolley dodged"] },
+    conductor: { w: 46, h: 86, min: 0, label: "Conductor bowing at the door", vars: [""],
+      hit: ["He bowed. You bowed. He bowed deeper. You lost.", "Ticket check: wrong car. Car 7 is that way.", "Precisely 0 seconds late. Unacceptable."],
+      ok: ["Bowed back 🙇", "Ticket valid", "On time to the second"] },
+    crab: { w: 98, h: 58, min: 0, label: "A crab escaped from its sign", vars: [""],
+      hit: ["Pinched! The crab wanted a selfie.", "Crab 1 – QA 0.", "It walks sideways. Now so do you."],
+      ok: ["Crab sidestepped", "Snip snap — missed", "Crab politely ignored"] },
+    deer: { w: 84, h: 72, min: 0, label: "Nara deer (bows… then eats papers)", vars: ["", "", "paper"],
+      hit: ["The deer ate your boarding pass.", "It bowed. You bowed. It ate the Vollmacht.", "No cracker? Then it takes your map."],
+      ok: ["Deer bowed back 🙇‍♀️", "Papers saved from the deer", "Deer distracted by a cracker"] },
+    tour: { w: 132, h: 94, min: .04, label: "Tour group · follow the flag", vars: ["TOUR 42", "GROUP B", "TOUR 7"],
+      hit: ["You've joined Tour 42. Next stop: a souvenir shop.", "Headcount: 31. You're number 31.", "The flag said “follow me”. You did."],
+      ok: ["Overtook the tour group", "Left the group politely", "Flag dodged"] },
+    fox: { w: 50, h: 82, min: 0, label: "Fox guardian (wants paperwork)", vars: [""],
+      hit: ["The fox asked for form 27B/6. In triplicate.", "Offering required: one inari sushi. You have a granola bar.", "Gate 4,712 of 10,000. The fox is counting."],
+      ok: ["Fox approved", "Offering accepted", "Passed the fox"] },
+    kids: { w: 104, h: 64, min: 0, label: "Children's Day parade", vars: [""],
+      hit: ["A tiny samurai challenged you to a duel. You lost.", "Mini carp streamer to the face.", "They're faster than you. They're six."],
+      ok: ["Parade passed", "Bowed to the tiny samurai", "High-fived a carp"] },
+    umbrella: { w: 96, h: 86, min: 0, label: "Umbrella traffic", vars: [""],
+      hit: ["Umbrella spoke to the eye. Classic.", "Your ¥500 umbrella flipped inside out.", "Shared someone's umbrella. You're dating now."],
+      ok: ["Ducked under the umbrellas", "Kept dry (ish)", "Umbrella etiquette: perfect"] }
   };
   function drawObstacle(c, o, t) {
     const w = o.w;
@@ -551,6 +599,188 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       c.save(); c.translate(w - 2, -2); c.fillStyle = "#8d93a6"; c.fillRect(-1.5, -40, 3, 40);
       c.fillStyle = "#ffcc00"; c.beginPath(); c.moveTo(0, -60); c.lineTo(12, -40); c.lineTo(-12, -40); c.closePath(); c.fill(); c.strokeStyle = "#c7332f"; c.lineWidth = 2; c.stroke(); text(c, "!", 0, -46, 10, "#111628", 900); c.restore();
       for (let i = 0; i < 3; i++) { const k = (t * 1.2 + i / 3 + o.seed) % 1; c.fillStyle = `rgba(120,110,100,${.4 * (1 - k)})`; c.beginPath(); c.arc(30 + (i - 1) * 14, -40 - k * 30, 3 + k * 5, 0, Math.PI * 2); c.fill(); }
+    } else drawObstacleJP(c, o, t);
+  }
+
+  /* ---------- Japan obstacles (same conventions: origin at the left of the footprint, y up is negative) ---------- */
+  function shadowE(c, w) { c.fillStyle = "rgba(17,22,40,.12)"; c.beginPath(); c.ellipse(w / 2, 0, w / 2, 4, 0, 0, Math.PI * 2); c.fill(); }
+  function bubble(c, x, y, msg, size = 7.4, col = "#111628") {
+    c.font = `900 ${size}px ${FF}, system-ui`; const w = c.measureText(msg).width + 12;
+    c.fillStyle = "rgba(255,255,255,.96)"; rr(c, x - w / 2, y - 8, w, 16, 8); c.fill(); c.beginPath(); c.moveTo(x - 3, y + 7); c.lineTo(x + 4, y + 7); c.lineTo(x - 1, y + 13); c.fill();
+    text(c, msg, x, y, size, col, 900);
+  }
+  /* a small passer-by, feet at y = 0, centred on x */
+  function folk(c, x, j, top, hair, o = {}) {
+    const skin = o.skin || P.skin, s = o.s || 1;
+    c.save(); c.translate(x, 0); c.scale(s, s);
+    c.fillStyle = o.legs || "#2f3650"; c.fillRect(-5, -14, 3.6, 14); c.fillRect(1.4, -14, 3.6, 14);
+    c.fillStyle = top; rr(c, -7, -33 + j, 14, 20, 5); c.fill();
+    c.fillStyle = skin; c.beginPath(); c.arc(0, -40 + j, 8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = hair; c.beginPath(); c.arc(0, -42 + j, 8.4, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+    if (o.hat) { c.fillStyle = o.hat; c.beginPath(); c.ellipse(0, -46 + j, 12, 3, 0, 0, Math.PI * 2); c.fill(); rr(c, -6.5, -53 + j, 13, 7, 4); c.fill(); }
+    c.fillStyle = "#2b1f1d"; c.beginPath(); c.arc(2.5, -40 + j, 1.1, 0, Math.PI * 2); c.arc(-2.5, -40 + j, 1.1, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function drawObstacleJP(c, o, t) {
+    const w = o.w, sd = o.seed;
+    if (o.type === "suitcase") {
+      shadowE(c, w);
+      c.fillStyle = "#1d2133"; [12, w - 12].forEach(x => { c.beginPath(); c.arc(x, -4, 4, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = "#5b6178"; c.fillRect(w / 2 - 11, -76, 3, 14); c.fillRect(w / 2 + 8, -76, 3, 14); rr(c, w / 2 - 12, -79, 24, 4.5, 2); c.fill();
+      // omiyage boxes poking out of the strained zip
+      ["#e23b4e", "#ffd166", "#7cc4ff", "#8be38b"].forEach((col, i) => { c.save(); c.translate(12 + i * 13, -62); c.rotate((i - 1.5) * .22 + Math.sin(t * 3 + i + sd * 5) * .05); c.fillStyle = col; rr(c, -6, -9, 12, 12, 2); c.fill(); c.restore(); });
+      const bulge = 1 + Math.sin(t * 5 + sd * 9) * .025;
+      c.save(); c.translate(w / 2, -34); c.scale(bulge, 1); c.translate(-w / 2, 34);
+      c.fillStyle = "#e8557a"; rr(c, 3, -64, w - 6, 58, 10); c.fill();
+      c.fillStyle = "rgba(255,255,255,.18)"; for (let i = 0; i < 4; i++) c.fillRect(12 + i * 13, -60, 4, 50);
+      c.strokeStyle = "#b9365c"; c.lineWidth = 1.4; c.setLineDash([3, 2]); c.beginPath(); c.moveTo(6, -38); c.lineTo(w - 6, -38); c.stroke(); c.setLineDash([]);
+      c.restore();
+      c.save(); c.translate(w - 10, -48); c.rotate(.18 + Math.sin(t * 4 + sd * 3) * .08); c.fillStyle = "#fffbe0"; rr(c, -2, 0, 26, 14, 2); c.fill(); c.strokeStyle = "#8d93a6"; c.lineWidth = 1; c.beginPath(); c.moveTo(-6, -2); c.lineTo(0, 4); c.stroke();
+      text(c, o.v, 11, 7, o.v.length > 5 ? 5 : 6.4, o.v === "23.4 kg" ? "#d7263d" : "#2a2f45", 900); c.restore();
+      if (o.v === "23.4 kg" && (t * .6 + sd * 2) % 2 < 1.2) bubble(c, w / 2, -94, "+0.4 kg!", 7, "#d7263d");
+    } else if (o.type === "vending") {
+      c.fillStyle = "rgba(17,22,40,.14)"; c.fillRect(2, -2, w - 4, 3);
+      c.fillStyle = "#f4f6fa"; rr(c, 0, -96, w, 95, 4); c.fill(); c.strokeStyle = "rgba(17,22,40,.18)"; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = "#e23b4e"; rr(c, 0, -96, w, 12, 4); c.fill(); c.fillRect(0, -88, w, 4); text(c, "DRINKS", w / 2, -90, 6.4, "#fff", 900);
+      c.fillStyle = "#dfe9f5"; rr(c, 4, -82, w - 8, 44, 3); c.fill();
+      const cans = ["#e23b4e", "#2fb3a0", "#ffd166", "#4f8fe6", "#8a5a3c", "#f2a25c", "#8be38b", "#c9b4f0"];
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) { const cx = 8 + q * ((w - 16) / 3.4), cy = -78 + r * 14; c.fillStyle = cans[(r * 4 + q + Math.floor(sd * 8)) % 8]; rr(c, cx, cy, 6, 10, 2); c.fill();
+        c.fillStyle = r === 0 && q < 2 ? "#e23b4e" : "#3b62d8"; c.fillRect(cx, cy + 11, 6, 2); }
+      c.fillStyle = "#c7ccd9"; c.fillRect(w - 14, -34, 8, 10); c.fillStyle = "#2a2f45"; c.fillRect(w - 11, -32, 2, 6);
+      c.fillStyle = "#2a2f45"; rr(c, 6, -20, w - 12, 12, 3); c.fill();
+      const drop = (t * .8 + sd) % 2.2; if (drop < 1) { c.fillStyle = "#2fb3a0"; rr(c, 14 + drop * 6, -18, 12, 6, 2); c.fill(); }
+      text(c, o.v, w / 2, -31, 6.6, o.v === "HOT" ? "#e23b4e" : o.v === "COLD" ? "#3b62d8" : "#2a2f45", 900);
+      if ((t * .5 + sd * 3) % 3 < 1.2) bubble(c, w / 2, -110, "ARIGATŌ!", 7.2);
+    } else if (o.type === "crowd") {
+      shadowE(c, w);
+      const tops = ["#3fb3a9", "#f2a25c", "#8a7be0", "#e8557a", "#4a5370"], hairs = ["#2b1f1d", "#6b4a33", "#2b1f1d", "#e4c27a", "#1d2133"];
+      for (let i = 0; i < 5; i++) {
+        const x = 14 + i * 25, j = Math.sin(t * 7 + i * 1.7 + sd * 5) * 1.6;
+        folk(c, x, j, tops[i], hairs[i], { s: .92 + (i % 2) * .08 });
+        if (i % 2 === 0) { c.fillStyle = "#1d2133"; c.save(); c.translate(x + 6, -50 + j); c.rotate(-.2); rr(c, -3, -6, 6, 10, 1.5); c.fill(); c.fillStyle = "rgba(160,220,255,.9)"; c.fillRect(-2, -5, 4, 7); c.restore();
+          c.strokeStyle = P.skin; c.lineWidth = 2.6; c.lineCap = "round"; c.beginPath(); c.moveTo(x + 4, -30 + j); c.lineTo(x + 6, -46 + j); c.stroke(); }
+      }
+      const flash = (t * 3 + sd * 4) % 1 < .12; if (flash) { c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(70, -58, 9, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = "#1d2133"; rr(c, w - 4, -64, 10, 22, 2); c.fill(); c.fillStyle = "#8d93a6"; c.fillRect(w, -42, 2, 42);
+      const go = Math.floor(t * .7 + sd * 3) % 2; c.fillStyle = go ? "#45d07a" : "#5a2b2b"; c.beginPath(); c.arc(w + 1, -58, 3.4, 0, Math.PI * 2); c.fill(); c.fillStyle = go ? "#5a2b2b" : "#ff5a5a"; c.beginPath(); c.arc(w + 1, -48, 3.4, 0, Math.PI * 2); c.fill();
+    } else if (o.type === "trolley") {
+      shadowE(c, w);
+      c.fillStyle = "#1d2133"; [10, 44].forEach(x => { c.beginPath(); c.arc(x, -4, 4, 0, Math.PI * 2); c.fill(); });
+      c.strokeStyle = "#8d93a6"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(2, -40); c.lineTo(-6, -52); c.stroke();
+      c.fillStyle = "#f3eee4"; rr(c, 0, -60, 54, 52, 6); c.fill(); c.strokeStyle = "rgba(17,22,40,.16)"; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = "#e8557a"; c.fillRect(0, -38, 54, 4);
+      [["#c7332f", "#2fb3a0", "#ffd166", "#8a5a3c"], ["#fff", "#4f8fe6", "#e23b4e", "#fff"]].forEach((row, r) => row.forEach((col, q) => { c.fillStyle = col; rr(c, 4 + q * 12.5, -56 + r * 11, 10, 8, 2); c.fill(); }));
+      c.fillStyle = "#fff"; rr(c, 6, -31, 42, 14, 3); c.fill(); text(c, o.v, 27, -24, o.v.length > 5 ? 6.4 : 7.4, "#e8557a", 900);
+      // the attendant, bowing every few seconds
+      const bow = Math.max(0, Math.sin(t * 1.6 + sd * 6)) * .75;
+      c.save(); c.translate(64, 0);
+      c.fillStyle = "#2f3650"; c.fillRect(-4, -16, 3.4, 16); c.fillRect(1, -16, 3.4, 16);
+      c.translate(0, -16); c.rotate(-bow); c.fillStyle = "#e8557a"; rr(c, -6, -20, 12, 22, 4); c.fill(); c.fillStyle = "#fff"; c.fillRect(-6, -8, 12, 3);
+      c.fillStyle = P.skin; c.beginPath(); c.arc(1, -27, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = "#2b1f1d"; c.beginPath(); c.arc(0, -29, 7.4, Math.PI * .95, Math.PI * 2.05); c.fill(); c.beginPath(); c.arc(-6, -27, 3.4, 0, Math.PI * 2); c.fill();
+      c.restore();
+    } else if (o.type === "conductor") {
+      shadowE(c, w);
+      const bow = Math.max(0, Math.sin(t * 1.3 + sd * 6)) ** 2 * 1.05, x = w / 2;
+      c.fillStyle = "#1d2a4d"; c.fillRect(x - 6, -30, 5, 30); c.fillRect(x + 1, -30, 5, 30); c.fillStyle = "#111628"; c.fillRect(x - 7, -3, 7, 3); c.fillRect(x + 1, -3, 7, 3);
+      c.save(); c.translate(x, -30); c.rotate(bow);
+      c.fillStyle = "#1d2a4d"; rr(c, -9, -34, 18, 36, 5); c.fill(); c.fillStyle = "#d59a17"; [-26, -18, -10].forEach(y => { c.beginPath(); c.arc(2, y, 1.3, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(-6, -6, 3.2, 0, Math.PI * 2); c.arc(7, -6, 3.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = P.skin; c.beginPath(); c.arc(1, -42, 8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#1d2a4d"; rr(c, -8, -55, 17, 8, 3); c.fill(); c.fillRect(-2, -49, 14, 2.4); c.fillStyle = "#d59a17"; c.fillRect(-1, -53, 4, 3);
+      c.fillStyle = "#2b1f1d"; c.beginPath(); c.arc(4, -42, 1.1, 0, Math.PI * 2); c.fill();
+      c.restore();
+      if (bow > .5) bubble(c, x + 2, -96, "🙇 …", 7.4);
+    } else if (o.type === "crab") {
+      shadowE(c, w);
+      const cx = w / 2, cy = -24, sc = Math.sin(t * 9 + sd * 7);
+      c.strokeStyle = "#c7332f"; c.lineWidth = 3.4; c.lineCap = "round";
+      for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 3; i++) { const a = Math.sin(t * 10 + i * 1.4 + (s > 0 ? 1 : 0)) * .18, bx = cx + s * (12 + i * 7);
+        c.beginPath(); c.moveTo(bx, cy + 4); c.lineTo(bx + s * 12, cy - 6 + a * 20); c.lineTo(bx + s * 18, 0); c.stroke(); }
+      c.fillStyle = "#e4472f"; c.beginPath(); c.ellipse(cx, cy, 30, 17, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#f0745b"; c.beginPath(); c.ellipse(cx - 6, cy - 6, 13, 5, -.2, 0, Math.PI * 2); c.fill();
+      for (let s = -1; s <= 1; s += 2) {
+        c.strokeStyle = "#c7332f"; c.lineWidth = 4; c.beginPath(); c.moveTo(cx + s * 22, cy - 6); c.lineTo(cx + s * 34, cy - 22); c.stroke();
+        c.save(); c.translate(cx + s * 36, cy - 26); c.rotate(s * .3); c.fillStyle = "#e4472f";
+        const open = .25 + .25 * (s > 0 ? sc : -sc);
+        c.beginPath(); c.ellipse(0, 0, 9, 6, 0, 0, Math.PI * 2); c.fill();
+        c.save(); c.rotate(-open); c.beginPath(); c.ellipse(s * 7, -4, 7, 3, 0, 0, Math.PI * 2); c.fill(); c.restore();
+        c.save(); c.rotate(open); c.beginPath(); c.ellipse(s * 7, 3, 6, 2.6, 0, 0, Math.PI * 2); c.fill(); c.restore();
+        c.restore();
+        c.strokeStyle = "#c7332f"; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + s * 7, cy - 14); c.lineTo(cx + s * 9, cy - 24); c.stroke();
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(cx + s * 9, cy - 26, 4, 0, Math.PI * 2); c.fill(); c.fillStyle = "#111628"; c.beginPath(); c.arc(cx + s * 9 + 1, cy - 26, 2, 0, Math.PI * 2); c.fill();
+      }
+      c.strokeStyle = "#8c1f1a"; c.lineWidth = 1.6; c.beginPath(); c.arc(cx, cy - 2, 6, .2 * Math.PI, .8 * Math.PI); c.stroke();
+      if ((t * .7 + sd * 3) % 2.6 < 1.2) bubble(c, cx + 34, -68, "SNIP SNAP!", 7);
+    } else if (o.type === "deer") {
+      shadowE(c, w);
+      const bow = Math.max(0, Math.sin(t * 1.5 + sd * 6)) ** 2;
+      c.fillStyle = "#7a4f2e"; [16, 24, 56, 64].forEach(x => c.fillRect(x, -26, 4.4, 26)); c.fillStyle = "#3a2a1d"; [16, 24, 56, 64].forEach(x => c.fillRect(x, -3, 4.4, 3));
+      c.fillStyle = "#a8703f"; rr(c, 10, -46, 62, 26, 13); c.fill();
+      c.fillStyle = "#f6ead8"; [[24, -38], [34, -41], [44, -37], [54, -41], [30, -32], [48, -31]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 1.8, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = "#fff4e6"; c.beginPath(); c.ellipse(11, -40, 5, 6, 0, 0, Math.PI * 2); c.fill();
+      c.save(); c.translate(66, -42); c.rotate(.15 + bow * 1.05);
+      c.fillStyle = "#a8703f"; c.beginPath(); c.moveTo(-6, 2); c.lineTo(6, 2); c.lineTo(9, -22); c.lineTo(-1, -24); c.closePath(); c.fill();
+      c.save(); c.translate(4, -26); c.fillStyle = "#a8703f"; rr(c, -6, -8, 22, 13, 6); c.fill();
+      c.fillStyle = "#3a2a1d"; c.beginPath(); c.arc(16, -2, 2.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#8a5a34"; c.beginPath(); c.ellipse(-4, -10, 3, 7, -.6, 0, Math.PI * 2); c.ellipse(4, -11, 3, 7, .3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#111628"; c.beginPath(); c.arc(7, -3, 1.6, 0, Math.PI * 2); c.fill();
+      if (o.v === "paper") { c.save(); c.translate(17, 3); c.rotate(.3 + Math.sin(t * 6) * .1); c.fillStyle = "#fffbe0"; c.fillRect(-2, -1, 16, 20); c.fillStyle = "#c7283b"; c.beginPath(); c.arc(10, 14, 3, 0, Math.PI * 2); c.fill(); text(c, "§", 6, 5, 7, "#3b2a22", 900); c.restore(); }
+      c.restore(); c.restore();
+      c.fillStyle = "#a8703f"; c.beginPath(); c.moveTo(8, -42); c.lineTo(2, -48); c.lineTo(9, -46); c.fill();
+      if (bow > .55) bubble(c, 72, -92, o.v === "paper" ? "*munch*" : "*bow*", 7.4);
+    } else if (o.type === "tour") {
+      shadowE(c, w);
+      const hats = ["#ffd166", "#fff", "#7cc4ff"], tops = ["#f2a25c", "#3fb3a9", "#c9b4f0"];
+      [0, 1, 2].forEach(i => folk(c, 58 + i * 26, Math.sin(t * 6 + i * 2 + sd * 3) * 1.4, tops[i], "#6b4a33", { hat: hats[i] }));
+      [0, 2].forEach(i => { const x = 58 + i * 26; c.fillStyle = "#1d2133"; rr(c, x - 3, -28, 9, 7, 2); c.fill(); c.fillStyle = "#9aa1b8"; c.beginPath(); c.arc(x + 1.5, -24.5, 2, 0, Math.PI * 2); c.fill(); });
+      folk(c, 18, Math.sin(t * 5 + sd) * 1, "#e23b4e", "#2b1f1d");
+      const wave = Math.sin(t * 3 + sd * 4) * .12;
+      c.save(); c.translate(24, -34); c.rotate(wave); c.strokeStyle = "#5b6178"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -58); c.stroke();
+      c.fillStyle = "#ffcc00"; c.beginPath(); c.moveTo(0, -58); c.quadraticCurveTo(22, -54 + Math.sin(t * 8) * 3, 40, -50); c.lineTo(0, -40); c.closePath(); c.fill();
+      text(c, o.v, 16, -50, 5.4, "#111628", 900); c.restore();
+      c.strokeStyle = P.skin; c.lineWidth = 2.6; c.lineCap = "round"; c.beginPath(); c.moveTo(20, -28); c.lineTo(24, -34); c.stroke();
+    } else if (o.type === "fox") {
+      c.fillStyle = "rgba(17,22,40,.14)"; c.fillRect(0, -2, w, 3);
+      c.fillStyle = "#9aa0ad"; rr(c, 2, -30, w - 4, 28, 2); c.fill(); c.fillStyle = "#b8bdc8"; c.fillRect(0, -34, w, 6); c.fillStyle = "#858b98"; c.fillRect(6, -22, w - 12, 2);
+      const cx = w / 2 - 2, tw = Math.sin(t * 2 + sd * 5) * .06;
+      c.save(); c.translate(cx + 12, -44); c.rotate(-.5 + tw); c.fillStyle = "#e8e6df"; c.beginPath(); c.ellipse(0, -14, 7, 20, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.ellipse(0, -30, 5, 6, 0, 0, Math.PI * 2); c.fill(); c.restore();
+      c.fillStyle = "#e8e6df"; rr(c, cx - 11, -62, 22, 28, 9); c.fill();
+      c.fillStyle = "#d7263d"; c.beginPath(); c.moveTo(cx - 10, -56); c.lineTo(cx + 10, -56); c.lineTo(cx, -44); c.closePath(); c.fill();
+      c.fillStyle = "#e8e6df"; c.beginPath(); c.moveTo(cx - 8, -66); c.lineTo(cx + 9, -66); c.lineTo(cx + 15, -72); c.lineTo(cx + 2, -78); c.lineTo(cx - 9, -72); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(cx - 8, -74); c.lineTo(cx - 6, -86); c.lineTo(cx - 1, -76); c.fill(); c.beginPath(); c.moveTo(cx + 3, -77); c.lineTo(cx + 7, -88); c.lineTo(cx + 9, -75); c.fill();
+      c.strokeStyle = "#c7332f"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx - 5, -71); c.lineTo(cx - 1, -70); c.moveTo(cx + 4, -71); c.lineTo(cx + 8, -70); c.stroke();
+      c.fillStyle = "#d59a17"; c.save(); c.translate(cx + 14, -67); c.rotate(.2); c.fillRect(0, -1.2, 10, 2.4); c.beginPath(); c.arc(11, 0, 2.6, 0, Math.PI * 2); c.fill(); c.restore();
+      if ((t * .5 + sd * 3) % 3 < 1.2) bubble(c, cx, -100, "FORM 27B?", 7.2, "#d7263d");
+    } else if (o.type === "kids") {
+      shadowE(c, w);
+      [0, 1, 2].forEach(i => {
+        const x = 16 + i * 34, j = Math.abs(Math.sin(t * 7 + i * 1.9 + sd * 4)) * -4;
+        c.save(); c.translate(0, j);
+        folk(c, x, 0, ["#3b62d8", "#e8557a", "#2fb3a0"][i], "#2b1f1d", { s: .72 });
+        c.fillStyle = "#3a3f5c"; c.beginPath(); c.ellipse(x, -33, 9, 4, 0, Math.PI, 0); c.fill(); c.beginPath(); c.arc(x, -34, 6.6, Math.PI, 0); c.fill();
+        c.strokeStyle = "#d59a17"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 2, -38); c.quadraticCurveTo(x - 9, -44, x - 7, -50); c.moveTo(x + 2, -38); c.quadraticCurveTo(x + 9, -44, x + 7, -50); c.stroke();
+        c.strokeStyle = "#8a5a3c"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + 6, -18); c.lineTo(x + 12, -52); c.stroke();
+        const cols = [["#e23b4e", "#ffd166"], ["#3b62d8", "#fff"], ["#1d2133", "#ffd166"]][i];
+        c.save(); c.translate(x + 12, -50); c.fillStyle = cols[0]; c.beginPath(); c.moveTo(0, 0);
+        for (let k = 0; k <= 6; k++) c.lineTo(k * 3.2, Math.sin(t * 9 + k * .9 + i) * 1.6 - 2.6);
+        for (let k = 6; k >= 0; k--) c.lineTo(k * 3.2, Math.sin(t * 9 + k * .9 + i) * 1.6 + 3.4);
+        c.closePath(); c.fill(); c.fillStyle = cols[1]; c.beginPath(); c.arc(3.5, .2, 1.6, 0, Math.PI * 2); c.fill(); c.restore();
+        c.restore();
+      });
+      if ((t * .6 + sd * 3) % 2.4 < 1.1) bubble(c, 30, -70, "EI! YA!", 7.2);
+    } else if (o.type === "umbrella") {
+      shadowE(c, w);
+      folk(c, 26, Math.sin(t * 6 + sd) * 1.2, "#4a5370", "#2b1f1d");
+      folk(c, 70, Math.sin(t * 6 + sd + 2) * 1.2, "#c9b4f0", "#6b4a33");
+      const brolly = (x, r, col, rim, clear) => {
+        c.strokeStyle = "#5b6178"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, -26); c.lineTo(x, -74); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.moveTo(x - r, -66); for (let k = 0; k <= 8; k++) { const a = Math.PI + k / 8 * Math.PI; c.lineTo(x + Math.cos(a) * r, -66 + Math.sin(a) * r * .55 + (k % 2 ? 0 : 3)); } c.closePath(); c.fill();
+        c.strokeStyle = rim; c.lineWidth = 1; for (let k = 1; k < 8; k++) { const a = Math.PI + k / 8 * Math.PI; c.beginPath(); c.moveTo(x, -66 - r * .55); c.lineTo(x + Math.cos(a) * r, -66 + Math.sin(a) * r * .55); c.stroke(); }
+        if (clear) { c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(x - r * .3, -76, r * .3, 3, -.2, 0, Math.PI * 2); c.fill(); }
+        for (let k = 0; k < 3; k++) { const f = (t * 1.4 + k / 3 + sd) % 1; c.fillStyle = `rgba(170,200,235,${.8 * (1 - f)})`; c.beginPath(); c.arc(x - r + 3 + k * r, -62 + f * 26, 1.4, 0, Math.PI * 2); c.fill(); }
+      };
+      brolly(26, 26, "rgba(225,235,245,.62)", "rgba(120,140,170,.6)", true);
+      brolly(70, 28, "#d23a3a", "#f2d29a", false);
     }
   }
 
@@ -580,21 +810,58 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#2fb3a0"; c.lineWidth = 2.4; c.stroke();
     c.save(); c.rotate(bob); c.translate(1, 8); c.scale(.36, .36); drawMoped(c, t, t * 8, false); c.restore();
   }
+  /* Japan: the rental mamachari (a leek in the basket, naturally), wheels on the ground at y = 0, facing right */
+  function drawBike(c, t, spin, on) {
+    c.save();
+    const wheel = x => { c.save(); c.translate(x, -12); c.strokeStyle = "#1d2133"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, 11.5, 0, Math.PI * 2); c.stroke();
+      c.rotate(spin); c.strokeStyle = "rgba(90,97,120,.7)"; c.lineWidth = .8; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(-11, 0); c.lineTo(11, 0); c.stroke(); } c.restore(); };
+    wheel(-24); wheel(26);
+    c.strokeStyle = "#e8557a"; c.lineWidth = 3.2; c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath(); c.moveTo(-24, -12); c.lineTo(-8, -36); c.lineTo(16, -30); c.lineTo(26, -12); c.moveTo(-8, -36); c.lineTo(0, -12); c.lineTo(16, -30); c.moveTo(-24, -12); c.lineTo(0, -12); c.stroke();
+    c.strokeStyle = "#5b6178"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(16, -30); c.lineTo(14, -50); c.lineTo(6, -52); c.moveTo(-8, -36); c.lineTo(-10, -42); c.stroke();
+    c.fillStyle = "#3a3f5c"; rr(c, -18, -46, 16, 5, 2.5); c.fill();
+    c.fillStyle = "#c8ccd8"; c.beginPath(); c.arc(0, -12, 4, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#8d93a6"; c.lineWidth = 2; c.beginPath(); c.arc(26, -12, 13.5, Math.PI * 1.1, Math.PI * 1.8); c.stroke(); c.beginPath(); c.arc(-24, -12, 13.5, Math.PI * 1.2, Math.PI * 1.9); c.stroke();
+    // basket with a leek and an omiyage bag
+    c.strokeStyle = "#4f9a58"; c.lineWidth = 3; c.beginPath(); c.moveTo(22, -50); c.lineTo(36, -74); c.stroke(); c.strokeStyle = "#f4f6ef"; c.beginPath(); c.moveTo(22, -50); c.lineTo(27, -59); c.stroke();
+    c.fillStyle = "#e23b4e"; rr(c, 14, -60, 10, 10, 2); c.fill();
+    c.fillStyle = "#c8ccd8"; rr(c, 12, -54, 22, 13, 2); c.fill(); c.strokeStyle = "#8d93a6"; c.lineWidth = 1; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(14 + i * 5, -54); c.lineTo(14 + i * 5, -41); c.stroke(); }
+    c.fillStyle = "#fff7c2"; c.beginPath(); c.arc(34, -38, 3, 0, Math.PI * 2); c.fill();
+    if (on) { const g = c.createRadialGradient(36, -38, 2, 50, -34, 60); g.addColorStop(0, "rgba(255,247,194,.45)"); g.addColorStop(1, "rgba(255,247,194,0)"); c.fillStyle = g; c.beginPath(); c.moveTo(36, -40); c.lineTo(100, -56); c.lineTo(100, -16); c.closePath(); c.fill(); }
+    c.fillStyle = "#d59a17"; c.beginPath(); c.arc(9, -52, 2.4, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function drawBikeToken(c, t, seed) {
+    const bob = Math.sin(t * 4 + seed * 6) * .1;
+    const g = c.createRadialGradient(0, 0, 3, 0, 0, 26); g.addColorStop(0, "rgba(255,143,177,.6)"); g.addColorStop(1, "rgba(255,143,177,0)"); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#e8557a"; c.lineWidth = 2.4; c.stroke();
+    c.save(); c.rotate(bob); c.translate(-1, 9); c.scale(.33, .33); drawBike(c, t, t * 8, false); c.restore();
+  }
 
   /* ---------- bonuses (centred) ---------- */
-  const BONUS = {
+  const BONUS_KR = {
     cake: { col: "255,214,140", label: "Homemade cheesecake", quip: "Homemade cheesecake: +1 ❤️ and morale fully restored", wt: 1.1 },
     massage: { col: "190,160,255", label: "Massage", quip: "Massage booked. The world slows down… shoulders unlocked 💆‍♀️", wt: 1 },
     yog: { col: "150,200,255", label: "Giant yoghurt", quip: "GIANT YOGHURT! Protein-powered QA — nothing can stop her 💪", wt: .9 },
     wine: { col: "240,120,160", label: "The wine box", quip: "Wine box opened 🍷 Problems look smaller · points ×2", wt: 1 }
   };
+  /* Japan: same four effects, Japanese treats */
+  const BONUS_JP = {
+    cake: { col: "255,236,200", label: "Konbini onigiri", quip: "Konbini onigiri: +1 ❤️ (tuna-mayo, obviously)", look: "onigiri" },
+    massage: { col: "150,210,255", label: "Onsen", quip: "Onsen soak ♨️ The world slows down… shoulders unlocked", look: "onsen" },
+    yog: { col: "160,230,140", label: "Giant matcha", quip: "GIANT MATCHA! Ceremonial-grade strength — nothing can stop her 💪", look: "matcha" },
+    wine: { col: "240,170,200", label: "The sake box", quip: "Sake box opened 🍶 Problems look smaller · points ×2", look: "sake" }
+  };
+  let BONUS = BONUS_KR;
   function drawBonus(c, b, t) {
-    if (b.type === "moped") { drawMopedToken(c, t, b.seed); return; }
+    if (b.type === "moped") { if (SET.ride === "bike") drawBikeToken(c, t, b.seed); else drawMopedToken(c, t, b.seed); return; }
     if (b.type === "heart") { c.fillStyle = "#e8557a"; heart(c, 0, 2, 9); c.fill(); c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.arc(-3, -2, 1.8, 0, Math.PI * 2); c.fill(); return; }
     const pulse = .75 + .25 * Math.sin(t * 5 + b.seed * 6), g = c.createRadialGradient(0, 0, 4, 0, 0, 34 * pulse);
     g.addColorStop(0, `rgba(${BONUS[b.type].col},.75)`); g.addColorStop(1, `rgba(${BONUS[b.type].col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 36, 0, Math.PI * 2); c.fill();
     c.save(); c.rotate(Math.sin(t * 2.4 + b.seed) * .08);
-    if (b.type === "cake") {
+    const look = BONUS[b.type].look;
+    if (look) drawTreatJP(c, look, t, b.seed);
+    else if (b.type === "cake") {
       c.fillStyle = "#c58b4b"; c.beginPath(); c.moveTo(-18, 10); c.lineTo(18, 10); c.lineTo(18, 5); c.lineTo(-18, 6.5); c.fill();
       c.fillStyle = "#fbe7bd"; c.beginPath(); c.moveTo(-18, 6.5); c.lineTo(18, 5); c.lineTo(18, -9); c.lineTo(-18, 0); c.fill();
       c.fillStyle = "#d8344f"; c.beginPath(); c.moveTo(-18, 0); c.lineTo(18, -9); c.lineTo(13, -14); c.lineTo(-21, -3); c.closePath(); c.fill();
@@ -623,9 +890,42 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     }
     c.restore();
   }
+  function drawTreatJP(c, look, t, seed) {
+    if (look === "onigiri") {
+      c.fillStyle = "#fdfdf8"; c.beginPath(); c.moveTo(0, -19); c.quadraticCurveTo(5, -18, 19, 6); c.quadraticCurveTo(21, 13, 13, 14); c.lineTo(-13, 14); c.quadraticCurveTo(-21, 13, -19, 6); c.quadraticCurveTo(-5, -18, 0, -19); c.fill();
+      c.strokeStyle = "rgba(17,22,40,.12)"; c.lineWidth = 1; c.stroke();
+      c.fillStyle = "#1f3b2c"; rr(c, -9, 1, 18, 13, 2); c.fill(); c.fillStyle = "rgba(255,255,255,.14)"; c.fillRect(-7, 3, 2, 9);
+      c.fillStyle = "#2b1f1d"; c.beginPath(); c.arc(-5, -5, 1.6, 0, Math.PI * 2); c.arc(5, -5, 1.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "rgba(238,140,150,.8)"; c.beginPath(); c.ellipse(-8, -2, 2.6, 1.4, 0, 0, Math.PI * 2); c.ellipse(8, -2, 2.6, 1.4, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#2b1f1d"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -3, 2.2, .15 * Math.PI, .85 * Math.PI); c.stroke();
+    } else if (look === "onsen") {
+      c.fillStyle = "#b07a4a"; c.beginPath(); c.moveTo(-18, -2); c.lineTo(18, -2); c.lineTo(14, 15); c.lineTo(-14, 15); c.closePath(); c.fill();
+      c.strokeStyle = "#7a4f2e"; c.lineWidth = 2; [3, 10].forEach(y => { c.beginPath(); c.moveTo(-17 + y * .25, y); c.lineTo(17 - y * .25, y); c.stroke(); });
+      c.fillStyle = "#7cc4ff"; c.beginPath(); c.ellipse(0, -2, 18, 5, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(-6, -3, 6, 1.6, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#fff"; rr(c, 4, -8, 13, 6, 2); c.fill();
+      c.strokeStyle = "rgba(226,59,78,.9)"; c.lineWidth = 2.2; c.lineCap = "round";
+      [-8, 0, 8].forEach((x, i) => { const k = (t * .8 + i * .33) % 1; c.globalAlpha = 1 - k * .7; c.beginPath(); c.moveTo(x, -8 - k * 4); c.quadraticCurveTo(x + 4, -13 - k * 4, x, -18 - k * 4); c.quadraticCurveTo(x - 4, -23 - k * 4, x, -28 - k * 4); c.stroke(); });
+      c.globalAlpha = 1;
+    } else if (look === "matcha") {
+      c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.moveTo(-14, -12); c.lineTo(14, -12); c.lineTo(10, 19); c.lineTo(-10, 19); c.closePath(); c.fill();
+      const g = c.createLinearGradient(0, -6, 0, 19); g.addColorStop(0, "#9cd36a"); g.addColorStop(1, "#4f8a3a"); c.fillStyle = g; c.beginPath(); c.moveTo(-13, -6); c.lineTo(13, -6); c.lineTo(10, 18); c.lineTo(-10, 18); c.closePath(); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.ellipse(0, -13, 15, 5, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(-5, -17, 6, 0, Math.PI * 2); c.arc(4, -18, 7, 0, Math.PI * 2); c.arc(0, -23, 5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#4f8a3a"; c.beginPath(); c.arc(1, -22, 1.4, 0, Math.PI * 2); c.arc(-4, -18, 1, 0, Math.PI * 2); c.fill();
+      c.save(); c.translate(6, -18); c.rotate(.35); c.fillStyle = "#e8557a"; c.fillRect(-1.6, -18, 3.2, 20); c.restore();
+      text(c, "XL", 0, 6, 8.5, "#fff", 900);
+    } else if (look === "sake") {
+      c.fillStyle = "#e9c98f"; c.beginPath(); c.moveTo(-18, -2); c.lineTo(-2, -2); c.lineTo(-4, 14); c.lineTo(-16, 14); c.closePath(); c.fill();
+      c.strokeStyle = "#b89458"; c.lineWidth = 1; c.strokeRect(-17, -2, 14, 1);
+      c.fillStyle = "#fdfcf6"; c.beginPath(); c.moveTo(6, -20); c.lineTo(12, -20); c.lineTo(12, -12); c.quadraticCurveTo(22, -2, 20, 10); c.quadraticCurveTo(18, 15, 9, 15); c.quadraticCurveTo(0, 15, -1, 10); c.quadraticCurveTo(-2, -2, 6, -12); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(17,22,40,.15)"; c.stroke();
+      c.fillStyle = "#3b62d8"; c.fillRect(1, -2, 18, 4); c.fillStyle = "#1d2a4d"; c.fillRect(6, -22, 6, 3);
+      c.fillStyle = "#fdfcf6"; rr(c, -15, -12, 12, 9, 3); c.fill(); c.fillStyle = "#9fd0f2"; c.beginPath(); c.ellipse(-9, -12, 6, 2, 0, 0, Math.PI * 2); c.fill();
+      text(c, "KANPAI", 0, 22, 5.4, "#8c2442", 900);
+    }
+  }
 
   /* ---------- levels: each stretch of road has its own light, props, ambience, music and jokes ---------- */
-  const LEVELS = [
+  const LEVELS_KR = [
     { at: 0, tag: "Level 1", name: "Monday in Innsbruck", sub: "Inbox: 214 unread · Coffee: not enough",
       sky: ["#4fa6ec", "#9fd3f4", "#eaf6fc"], far: "#a9bcd8", near: "#7f99bd", hill: "#93cf7a", hill2: "#64ad58", ground: "#86c072", path: "#efe3c6", sun: "#fff3c4",
       props: ["fir", "fir", "birch", "chalet"], amb: "snow", gag: "glider", weights: { esc: 3, paper: 1.2, friends: .8, truck: .4, vacation: 1.4, meeting: 1.4, sap: .7, training: .6 } },
@@ -645,20 +945,51 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       sky: ["#10163f", "#33296a", "#9c5389"], far: "#3a3b6a", near: "#2b2d58", hill: "#2c5658", hill2: "#22464a", ground: "#35624e", path: "#8a8198", sun: "#fff6d8", night: 1,
       props: ["lamp", "building", "lamp", "building", "round"], amb: "fireflies", gag: "banner", weights: { esc: 1.4, paper: 3, friends: 1.1, truck: 1, meeting: 1, training: .8, sap: .6 } }
   ];
-  const AZ = LEVELS.findIndex(L => L.azores), AZ0 = LEVELS[AZ].at, AZ1 = LEVELS[AZ + 1].at;
+  /* Japan: Haneda → across the country → back at Haneda for the return check-in. Same difficulty curve (speed and gaps
+     depend on overall progress only); weights reference OBST kinds; flags: city skyline, overcast, train (cut-away
+     Shinkansen car), hilly + gates (Fushimi Inari), noRide (no bikes), umbrella (rain) */
+  const LEVELS_JP = [
+    { at: 0, tag: "Level 1", name: "Haneda 06:55 — jet-lag sprint", short: "Haneda", sub: "Body clock: 23:55. Inbox: already awake.", city: .55,
+      sky: ["#5a78c4", "#f3a99b", "#ffd9b8"], far: "#9aa3c8", near: "#7b86b4", hill: "#8cbf86", hill2: "#5f9c66", ground: "#94bd84", path: "#ece4d6", sun: "#ffd2a0",
+      props: ["sakura", "pine", "vendingS", "office"], amb: "motes", gag: "jetlag", weights: { suitcase: 2.6, esc: 2.2, vending: 1.2, meeting: 1.2, sap: .8, vacation: .8 } },
+    { at: .12, tag: "Level 2", name: "Shibuya Scramble Rush Hour", short: "Shibuya", sub: "3,000 people per green light. One of them is late.", city: 1,
+      sky: ["#3f8fe0", "#9dd0f5", "#eef7fb"], far: "#a3b3d2", near: "#8193b8", hill: "#9ccf8e", hill2: "#6fae6a", ground: "#a7c48e", path: "#8d93a1", sun: "#fff7d6",
+      props: ["office", "neon", "sakura", "vendingS", "office"], amb: "petals", gag: "drone", zebra: 1, weights: { crowd: 2.6, esc: 1.6, vending: 1.4, meeting: 1.2, suitcase: .8, training: .6 } },
+    { at: .25, tag: "Level 3", name: "Shinkansen: Seat E for Fuji", short: "Shinkansen", sub: "Fuji on the right in 4 minutes. You're in seat C.", train: 1, noRide: 1,
+      sky: ["#4a9be6", "#a6d6f6", "#f2f8fb"], far: "#9db5d0", near: "#86a6c4", hill: "#9ccc6a", hill2: "#6fa94a", ground: "#8fc06a", path: "#d9d4c8", sun: "#fff6d0",
+      props: ["paddy", "pole", "tea", "house", "pole"], amb: "motes", gag: "kite", weights: { trolley: 2.6, suitcase: 1.6, conductor: 1.6, meeting: 1, esc: 1, sap: .8 } },
+    { at: .38, tag: "Level 4", name: "Dōtonbori Neon Night", short: "Dōtonbori", sub: "The crab is waving. The runner on the sign has been running since 1935.", night: 1, city: 1,
+      sky: ["#140f3a", "#3d1f6b", "#b8407a"], far: "#3a2f6e", near: "#2c2558", hill: "#2d3a5a", hill2: "#232c48", ground: "#3a3550", path: "#8a7f9c", sun: "#ffe9d0",
+      props: ["neon", "lanternP", "neon", "office"], amb: "neon", gag: "adblimp", weights: { crab: 2.6, crowd: 1.4, vending: 1.2, esc: 1.2, tour: .8, paper: .6 } },
+    { at: .5, tag: "Level 5", name: "Himeji: Children's Day", short: "Himeji", sub: "5 May. Carp in the sky, tiny samurai on the ground.",
+      sky: ["#2f8be8", "#8fcdf7", "#f4fbff"], far: "#a9bfdc", near: "#88a3c7", hill: "#a9d46a", hill2: "#79b04c", ground: "#98c867", path: "#efe6cc", sun: "#fff8d8",
+      props: ["koinobori", "pine", "house", "koinobori", "round"], amb: "petals", gag: "carp", weights: { kids: 2.8, tour: 1.6, esc: 1.2, paper: 1, training: .8, meeting: .6 } },
+    { at: .62, tag: "Level 6", name: "Nara: Deer Ambush", short: "Nara", sub: "They bow politely. Then they eat your paperwork.",
+      sky: ["#5aa0d8", "#b5dcec", "#eef6ea"], far: "#9fb7b0", near: "#7f9e92", hill: "#86bf73", hill2: "#5c9a57", ground: "#7fb86a", path: "#e6dcc0", sun: "#fff4cc",
+      props: ["deerP", "pine", "stoneL", "deerP", "round"], amb: "motes", gag: "paperplane", weights: { deer: 3.4, tour: 1.2, paper: 1.2, esc: 1, vacation: .6 } },
+    { at: .74, tag: "Level 7", name: "Kyoto: Lanterns & 1,000 Gates", short: "Kyoto", sub: "Rain. Lantern alley, then the gates up Inari. The fox is counting.",
+      night: .3, overcast: 1, hilly: 1, noRide: 1, umbrella: 1, gates: [.785, .862],
+      sky: ["#4b5a7a", "#9a8fa6", "#e7c9b5"], far: "#6b6f8a", near: "#5a5e80", hill: "#5f8f5a", hill2: "#477448", ground: "#5d8a55", path: "#c9b9a6", sun: "#ffd9a8",
+      props: ["bamboo", "lanternP", "bamboo", "house", "toriiP"], amb: "rain", gag: "umbrellafly", weights: { fox: 2.6, umbrella: 2, tour: 1, esc: 1.2, training: .8, meeting: .6 } },
+    { at: .87, tag: "Final level", name: "Tokyo by Night: Return check-in", short: "Tokyo night", sub: "Check-in closes in 60 minutes. Bags: 2. KitKats: 14 boxes.", fade: .05, night: 1, city: 1,
+      sky: ["#0b1440", "#24306e", "#6e4a8f"], far: "#2a3366", near: "#20285a", hill: "#22385a", hill2: "#1a2c4a", ground: "#2c4058", path: "#7f8aa6", sun: "#fff6d8",
+      props: ["office", "neon", "lamp", "office", "vendingS"], amb: "neon", gag: "nightplane", weights: { suitcase: 2.6, paper: 2, esc: 1.4, vending: 1, meeting: 1, sap: .8 } }
+  ];
+  let LEVELS = LEVELS_KR, AZ = -1, AZ0 = 2, AZ1 = 2;
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const PKEYS = ["far", "near", "hill", "hill2", "ground", "path", "sun"];
-  LEVELS.forEach(L => { L.rgb = { sky: L.sky.map(hex) }; PKEYS.forEach(k => { L.rgb[k] = hex(L[k]); }); });
+  [LEVELS_KR, LEVELS_JP].forEach(set => set.forEach(L => { L.rgb = { sky: L.sky.map(hex) }; PKEYS.forEach(k => { L.rgb[k] = hex(L[k]); }); }));
   const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
   const levelAt = p => { let i = 0; while (i < LEVELS.length - 1 && p >= LEVELS[i + 1].at) i++; return i; };
   function palette(p) {
-    const o = { sky: LEVELS[0].rgb.sky.map(c => c.slice()), n: 0, az: 0 };
+    const o = { sky: LEVELS[0].rgb.sky.map(c => c.slice()), n: 0, az: 0, city: LEVELS[0].city || 0, oc: 0 };
     PKEYS.forEach(k => { o[k] = LEVELS[0].rgb[k].slice(); });
     for (let j = 1; j < LEVELS.length; j++) {
       const L = LEVELS[j], w = L.fade || .02, k = smooth(L.at - w, L.at + w, p); if (k <= 0) break;
       o.sky.forEach((c, i) => c.forEach((v, m) => { c[m] = lerp(v, L.rgb.sky[i][m], k); }));
       PKEYS.forEach(key => o[key].forEach((v, m) => { o[key][m] = lerp(v, L.rgb[key][m], k); }));
       o.n = lerp(o.n, L.night || 0, k); o.az = lerp(o.az, L.azores || 0, k);
+      o.city = lerp(o.city, L.city || 0, k); o.oc = lerp(o.oc, L.overcast || 0, k);
     }
     return o;
   }
@@ -674,7 +1005,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     }
   }
   function sunMoon(c, VWv, p, pal, t) {
-    const sx = VWv * .8, sy = lerp(62, 150, smooth(.28, .58, p)) - 30 * smooth(.58, .7, p), day = (1 - pal.n) * (1 - .8 * (pal.az || 0));
+    const sx = VWv * .8, sy = lerp(62, 150, smooth(.28, .58, p)) - 30 * smooth(.58, .7, p), day = (1 - pal.n) * (1 - .8 * (pal.az || 0)) * (1 - .8 * (pal.oc || 0));
     if (day > .02) {
       c.save(); c.globalCompositeOperation = "lighter";
       const glow = c.createRadialGradient(sx, sy, 10, sx, sy, 150); glow.addColorStop(0, rgb(pal.sun, .55 * day)); glow.addColorStop(1, rgb(pal.sun, 0)); c.fillStyle = glow; c.fillRect(sx - 150, sy - 150, 300, 300);
@@ -690,13 +1021,13 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   }
   function mountains(c, VWv, GYv, d, p, pal) {
     pal = pal || palette(p);
-    const alps = 1 - .8 * smooth(.32, .86, p);
+    const alps = SET.alps ? SET.alps(p) : 1 - .8 * smooth(.32, .86, p);
     const layer = (f, base, amp, s, col, snow) => {
       const off = d * f, pts = [];
       for (let x = -40; x <= VWv + 40; x += 8) pts.push([x, GYv - (base + amp * ridge(x + off, s)) * alps - 10]);
       const g = c.createLinearGradient(0, GYv - base - amp, 0, GYv); g.addColorStop(0, rgb(col)); g.addColorStop(1, rgb(col.map((v, i) => lerp(v, pal.sky[2][i], .35))));
       c.beginPath(); c.moveTo(-40, GYv + 4); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(VWv + 40, GYv + 4); c.closePath(); c.fillStyle = g; c.fill();
-      if (snow && alps > .45) {
+      if (snow && alps > .45 && SET.snow !== false) {
         const line = GYv - snow; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
         for (let i = pts.length - 1; i >= 0; i--) { const [x, y] = pts[i], wx = x + off; c.lineTo(x, Math.max(y, Math.min(line + 9 * Math.sin(wx * .09) + 5 * Math.sin(wx * .23), y + 30))); }
         c.closePath(); c.fillStyle = `rgba(255,255,255,${.92 * smooth(.45, .8, alps) * (1 - pal.n * .6)})`; c.fill();
@@ -706,6 +1037,23 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     const hz = c.createLinearGradient(0, GYv - 120, 0, GYv); hz.addColorStop(0, rgb(pal.sky[2], 0)); hz.addColorStop(1, rgb(pal.sky[2], .55)); c.fillStyle = hz; c.fillRect(-40, GYv - 120, VWv + 80, 124);
     layer(.12, 96, 52, 4.1, pal.near, 132);
     const hz2 = c.createLinearGradient(0, GYv - 60, 0, GYv); hz2.addColorStop(0, rgb(pal.sky[2], 0)); hz2.addColorStop(1, rgb(pal.sky[2], .3)); c.fillStyle = hz2; c.fillRect(-40, GYv - 60, VWv + 80, 64);
+  }
+  /* Japan city levels: a distant skyline between the mountains and the hills, windows lit at night */
+  function skyline(c, VWv, GYv, d, pal) {
+    const k = pal.city; if (!(k > .01)) return;
+    c.save(); c.globalAlpha = k;
+    const f = .18, sp = 44, o = d * f, first = Math.floor((o - 80) / sp), lit = pal.n;
+    const col = rgb(pal.near.map((v, i) => lerp(v, pal.sky[2][i], .22))), col2 = rgb(pal.far.map((v, i) => lerp(v, pal.sky[2][i], .3)));
+    for (let i = first; i < first + VWv / sp + 4; i++) {
+      const x = i * sp - o + hash(i + 11) * 10, h = 36 + hash(i * 1.7) * 84 + (hash(i * 3.1) > .86 ? 64 : 0), w = 28 + hash(i + 2) * 22, back = hash(i * 7.7) > .55;
+      c.fillStyle = back ? col2 : col; c.fillRect(x, GYv - 28 - h, w, h + 28);
+      if (hash(i * 5.3) > .78) { c.fillRect(x + w / 2 - 1, GYv - 46 - h, 2, 18); if (lit > .05) { c.fillStyle = `rgba(255,80,90,${(.5 + .5 * Math.sin(i)) * lit})`; c.fillRect(x + w / 2 - 1.5, GYv - 48 - h, 3, 3); } }
+      if (lit > .05) {
+        const rows = Math.min(11, Math.floor(h / 10)), cols = Math.min(4, Math.floor(w / 8));
+        for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) if (hash(i * 13 + r * 7 + q * 3) > .58) { c.fillStyle = `rgba(255,${hash(i + r) > .5 ? 226 : 196},${hash(q + i) > .5 ? 150 : 120},${.75 * lit})`; c.fillRect(x + 4 + q * 7.5, GYv - 22 - h + r * 10, 3.4, 4.4); }
+      }
+    }
+    c.restore();
   }
   function clouds(c, VWv, d, t, pal, high = 0) {
     const n = pal ? pal.n : 0, warm = pal ? pal.sky[2] : [255, 255, 255];
@@ -755,7 +1103,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       c.fillStyle = "#c9b28a"; c.fillRect(-1, -7, 2, 4); c.fillRect(5, -7, 2, 4); c.fillStyle = "#2b2b2b"; c.fillRect(3, -2, 1.6, 1.6); c.restore();
       if (i % 4 === 0) { c.strokeStyle = P.lanyard; c.lineWidth = 1; c.beginPath(); c.moveTo(13, -18); c.lineTo(16, -11); c.stroke(); c.fillStyle = "#fff"; c.fillRect(14, -11, 5, 6); }
       const say = (t * .35 + k * 3) % 3;
-      if (say < 1.3) { const msg = i % 4 === 0 ? "QA approved 🐄" : k > .5 ? "Muuh?" : "Muuuh!"; c.font = "800 8px Outfit, Manrope, system-ui"; const w = c.measureText(msg).width + 12;
+      if (say < 1.3) { const msg = i % 4 === 0 ? "QA approved 🐄" : k > .5 ? "Muuh?" : "Muuuh!"; c.font = `800 8px ${FF}, system-ui`; const w = c.measureText(msg).width + 12;
         c.fillStyle = "rgba(255,255,255,.95)"; rr(c, 10, -46, w, 15, 7); c.fill(); c.beginPath(); c.moveTo(16, -32); c.lineTo(22, -32); c.lineTo(16, -26); c.fill(); text(c, msg, 10 + w / 2, -38.5, 8, "#111628", 800); }
     } else if (type === "maypole") {
       c.fillStyle = "#fff"; c.fillRect(-2.5, -96, 5, 96); c.fillStyle = "#3a78d0"; for (let j = 0; j < 12; j++) { c.save(); c.translate(0, -8 - j * 7.6); c.rotate(-.5); c.fillRect(-4, -1.6, 8, 3.2); c.restore(); }
@@ -788,6 +1136,90 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       c.fillStyle = ["#e6cdb4", "#d8b9a4", "#cfd6e2", "#e9d8b6"][Math.floor(k * 4)]; c.fillRect(-w / 2, -h, w, h); c.fillStyle = "#9c5a44"; c.fillRect(-w / 2 - 2, -h - 5, w + 4, 5);
       for (let r = 0; r < Math.floor(h / 14); r++) for (let q = 0; q < Math.floor(w / 11); q++) { const lit = hash(i * 13 + r * 7 + q) > .45, wx = -w / 2 + 4 + q * 11, wy = -h + 6 + r * 14;
         c.fillStyle = lit ? "#ffd97a" : "rgba(60,70,100,.45)"; c.fillRect(wx, wy, 6, 8); if (lit) lights.push([x + wx + 3, y + wy + 4, 7, "255,210,120"]); }
+    } else propJP(c, type, i, t, lights, x, y, k);
+  }
+  /* Japan hill-line props (origin at the foot, ~unit scale like the Korea props) */
+  function propJP(c, type, i, t, lights, x, y, k) {
+    if (type === "sakura") {
+      c.strokeStyle = "#6d4f39"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-2, -14, 4, -24); c.moveTo(1, -12); c.lineTo(-9, -22); c.stroke();
+      [["#ffc3d5", -10, -26, 11], ["#ffb0c8", 8, -30, 12], ["#ffd6e2", -1, -38, 11], ["#ff9fbe", 13, -22, 8], ["#ffd6e2", -16, -18, 7]].forEach(([col, xx, yy, r]) => { c.fillStyle = col; c.beginPath(); c.arc(xx, yy, r, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.arc(-4, -42, 4, 0, Math.PI * 2); c.fill();
+    } else if (type === "pine") {
+      c.strokeStyle = "#5b4030"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-6, -10, 8, -18, 0, -30); c.moveTo(1, -18); c.lineTo(14, -26); c.moveTo(-2, -24); c.lineTo(-14, -30); c.stroke();
+      c.fillStyle = "#2f6a4a"; [[0, -34, 15, 6], [15, -28, 10, 4.6], [-15, -32, 10, 4.6], [3, -41, 9, 4]].forEach(([xx, yy, rx, ry]) => { c.beginPath(); c.ellipse(xx, yy, rx, ry, 0, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = "rgba(255,255,255,.12)"; c.beginPath(); c.ellipse(-2, -36, 8, 2, 0, 0, Math.PI * 2); c.fill();
+    } else if (type === "vendingS") {
+      c.fillStyle = i % 2 ? "#f4f6fa" : "#e23b4e"; rr(c, -9, -34, 18, 34, 2); c.fill(); c.fillStyle = "#dfe9f5"; c.fillRect(-7, -30, 14, 14);
+      ["#e23b4e", "#2fb3a0", "#ffd166", "#4f8fe6"].forEach((col, j) => { c.fillStyle = col; c.fillRect(-6 + (j % 2) * 7, -29 + Math.floor(j / 2) * 7, 4, 5); });
+      c.fillStyle = "#2a2f45"; c.fillRect(-6, -8, 12, 4); lights.push([x, y - 22, 26, "200,230,255"]);
+    } else if (type === "office") {
+      const h = 48 + k * 52, w = 26 + hash(i + 4) * 16;
+      c.fillStyle = ["#9fb4cf", "#b8c6d8", "#8ea3c0", "#c9d3df"][Math.floor(k * 4)]; c.fillRect(-w / 2, -h, w, h); c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(-w / 2, -h, 3, h);
+      for (let r = 0; r < Math.floor(h / 9); r++) for (let q = 0; q < Math.floor(w / 7); q++) { const lit = hash(i * 13 + r * 7 + q) > .55, wx = -w / 2 + 3 + q * 7, wy = -h + 4 + r * 9;
+        c.fillStyle = lit ? "#ffe3a0" : "rgba(40,60,100,.35)"; c.fillRect(wx, wy, 4, 5); if (lit && (r + q) % 3 === 0) lights.push([x + wx + 2, y + wy + 2, 6, "255,220,150"]); }
+    } else if (type === "neon") {
+      const h = 56 + k * 34, w = 30;
+      c.fillStyle = "#2c2f4a"; c.fillRect(-w / 2, -h, w, h); c.fillStyle = "#3a3d5c"; c.fillRect(-w / 2, -h, w, 4);
+      const cols = ["#ff4fa3", "#3fe0ff", "#ffd23f", "#7dff7a", "#ff7a3f"], fl = Math.sin(t * 17 + i * 3) > -.92 ? 1 : .35;
+      [[-w / 2 - 4, -h + 8, 8, h * .62, cols[i % 5]], [4, -h + 12, 9, h * .4, cols[(i + 2) % 5]]].forEach(([sx, sy, sw, sh, col], j) => {
+        c.fillStyle = "#1d2133"; rr(c, sx, sy, sw, sh, 2); c.fill(); c.strokeStyle = col; c.globalAlpha = j ? 1 : fl; c.lineWidth = 1.6; rr(c, sx + 1.5, sy + 1.5, sw - 3, sh - 3, 1.5); c.stroke();
+        c.fillStyle = col; for (let q = 0; q < sh / 9 - 1; q++) c.fillRect(sx + sw / 2 - 1.6, sy + 5 + q * 9, 3.2, 4.4); c.globalAlpha = 1;
+        lights.push([x + sx + sw / 2, y + sy + sh / 2, 30, col === "#ff4fa3" ? "255,80,170" : col === "#3fe0ff" ? "70,220,255" : col === "#ffd23f" ? "255,210,70" : col === "#7dff7a" ? "120,255,120" : "255,130,70"]);
+      });
+      c.fillStyle = "rgba(255,230,160,.5)"; for (let r = 0; r < 4; r++) c.fillRect(-6, -h + 16 + r * 12, 8, 5);
+    } else if (type === "lanternP") {
+      c.fillStyle = "#3a2a22"; c.fillRect(-1.4, -46, 2.8, 46); c.fillRect(-1.4, -46, 12, 2.4);
+      const sw = Math.sin(t * 2 + i) * .08; c.save(); c.translate(9, -44); c.rotate(sw);
+      c.fillStyle = "#1d2133"; c.fillRect(-4, 2, 8, 2); c.fillStyle = "#e4402b"; c.beginPath(); c.ellipse(0, 12, 7.5, 9.5, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "rgba(60,10,10,.35)"; c.lineWidth = .8; c.beginPath(); for (let j = 0; j < 4; j++) { c.moveTo(-7, 7 + j * 3.4); c.lineTo(7, 7 + j * 3.4); } c.stroke();
+      c.fillStyle = "#1d2133"; c.fillRect(-4, 20.5, 8, 2); c.restore(); lights.push([x + 9, y - 32, 30, "255,150,90"]);
+    } else if (type === "stoneL") {
+      c.fillStyle = "#a6a9b0"; c.fillRect(-8, -4, 16, 4); c.fillRect(-3, -22, 6, 18); c.fillRect(-8, -26, 16, 4);
+      c.fillStyle = "#8d9099"; c.fillRect(-6, -36, 12, 10); c.fillStyle = "#ffd98a"; c.fillRect(-3, -34, 6, 6); lights.push([x, y - 31, 18, "255,210,130"]);
+      c.fillStyle = "#9a9da5"; c.beginPath(); c.moveTo(-12, -36); c.lineTo(0, -44); c.lineTo(12, -36); c.closePath(); c.fill(); c.fillRect(-1.6, -48, 3.2, 4);
+    } else if (type === "koinobori") {
+      c.fillStyle = "#c8ccd8"; c.fillRect(-1.4, -96, 2.8, 96);
+      c.save(); c.translate(0, -98); c.rotate(t * 3); c.strokeStyle = "#d59a17"; c.lineWidth = 1.4; for (let j = 0; j < 4; j++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(-5, 0); c.lineTo(5, 0); c.stroke(); } c.restore();
+      [["#1d2133", "#ffd166", 0, 30], ["#e23b4e", "#fff", 18, 25], ["#3b62d8", "#fff", 34, 20]].forEach(([col, eye, dy, len], j) => {
+        c.save(); c.translate(1, -90 + dy); c.fillStyle = col; c.beginPath(); c.moveTo(0, -5);
+        for (let q = 0; q <= 8; q++) c.lineTo(q / 8 * len, -5 + Math.sin(t * 5 - q * .7 + j) * 2.2 * q / 8 + q / 8 * 1);
+        c.lineTo(len + 4, Math.sin(t * 5 - 6 + j) * 2.2 - 3); c.lineTo(len + 1, Math.sin(t * 5 - 6 + j) * 2.2); c.lineTo(len + 4, Math.sin(t * 5 - 6 + j) * 2.2 + 3);
+        for (let q = 8; q >= 0; q--) c.lineTo(q / 8 * len, 5 + Math.sin(t * 5 - q * .7 + j) * 2.2 * q / 8 - q / 8 * 1);
+        c.closePath(); c.fill();
+        c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = .8; for (let q = 1; q < 4; q++) { c.beginPath(); c.arc(len * q / 4, Math.sin(t * 5 - q * 1.6 + j) * 1.2, 2.4, -1.2, 1.2); c.stroke(); }
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(4, -.5, 2.6, 0, Math.PI * 2); c.fill(); c.fillStyle = "#1d2133"; c.beginPath(); c.arc(4.4, -.5, 1.2, 0, Math.PI * 2); c.fill();
+        c.restore();
+      });
+    } else if (type === "deerP") {
+      const bow = Math.max(0, Math.sin(t * 1.2 + i * 1.7)) ** 3;
+      c.fillStyle = "#7a4f2e"; [-10, -6, 7, 11].forEach(xx => c.fillRect(xx - 1.2, -12, 2.4, 12));
+      c.fillStyle = "#a8703f"; rr(c, -13, -22, 28, 12, 6); c.fill(); c.fillStyle = "#f6ead8"; [[-6, -17], [0, -19], [6, -17]].forEach(([xx, yy]) => { c.beginPath(); c.arc(xx, yy, 1.1, 0, Math.PI * 2); c.fill(); });
+      c.save(); c.translate(12, -20); c.rotate(.2 + bow * 1.1); c.fillStyle = "#a8703f"; c.fillRect(-2.5, -12, 5, 12); c.translate(2, -14); rr(c, -3, -4, 11, 7, 3); c.fill();
+      c.fillStyle = "#8a5a34"; c.beginPath(); c.ellipse(-2, -5, 1.6, 3.6, -.5, 0, Math.PI * 2); c.fill(); c.fillStyle = "#111628"; c.fillRect(3, -2, 1.4, 1.4); c.fillRect(7, -1, 1.4, 1.4); c.restore();
+      if (bow > .6 && i % 2) { c.fillStyle = "rgba(255,255,255,.95)"; rr(c, 6, -50, 28, 13, 6); c.fill(); text(c, "*bow*", 20, -43.5, 7, "#111628", 800); }
+    } else if (type === "house") {
+      c.fillStyle = "#efe6d6"; c.fillRect(-20, -20, 40, 20); c.fillStyle = "#6b4a33"; c.fillRect(-20, -20, 40, 3); for (let j = 0; j < 7; j++) c.fillRect(-18 + j * 6, -17, 1.6, 17);
+      c.fillStyle = "#3d4250"; c.beginPath(); c.moveTo(-28, -19); c.quadraticCurveTo(-18, -22, -14, -32); c.lineTo(14, -32); c.quadraticCurveTo(18, -22, 28, -19); c.closePath(); c.fill();
+      c.fillStyle = "#565c6c"; c.fillRect(-16, -34, 32, 3); c.fillStyle = "#2a5d9f"; rr(c, -6, -16, 12, 9, 1); c.fill(); c.fillStyle = "#fff"; c.fillRect(-.5, -16, 1, 9);
+      if (k > .6) lights.push([x, y - 10, 16, "255,200,130"]);
+    } else if (type === "bamboo") {
+      for (let j = 0; j < 4; j++) { const bx = -12 + j * 8 + hash(i + j) * 3, h = 70 + hash(i * 3 + j) * 40, sw = Math.sin(t * 1.3 + j + i) * 3;
+        c.strokeStyle = j % 2 ? "#6fae4a" : "#88c25c"; c.lineWidth = 3.4; c.lineCap = "butt"; c.beginPath(); c.moveTo(bx, 0); c.quadraticCurveTo(bx, -h / 2, bx + sw, -h); c.stroke();
+        c.strokeStyle = "rgba(40,80,30,.5)"; c.lineWidth = 1; for (let q = 1; q < h / 14; q++) { const yy = -q * 14; c.beginPath(); c.moveTo(bx - 2, yy); c.lineTo(bx + 2 + sw * q * 14 / h, yy); c.stroke(); }
+        c.fillStyle = "#79b84e"; c.save(); c.translate(bx + sw, -h); c.rotate(-.5 + sw * .05); c.beginPath(); c.ellipse(6, 0, 8, 2, 0, 0, Math.PI * 2); c.ellipse(-5, 4, 7, 1.8, .9, 0, Math.PI * 2); c.fill(); c.restore(); }
+    } else if (type === "toriiP") {
+      c.fillStyle = "#e0471f"; c.fillRect(-13, -36, 4, 36); c.fillRect(9, -36, 4, 36); c.fillRect(-16, -30, 32, 3.4);
+      c.fillStyle = "#1d2133"; c.beginPath(); c.moveTo(-20, -38); c.quadraticCurveTo(0, -35, 20, -38); c.lineTo(19, -42); c.quadraticCurveTo(0, -39, -19, -42); c.closePath(); c.fill();
+      c.fillStyle = "#e0471f"; c.fillRect(-17, -37, 34, 2.4); c.fillStyle = "#1d2133"; c.fillRect(-14, -3, 6, 3); c.fillRect(8, -3, 6, 3);
+    } else if (type === "pole") {
+      c.fillStyle = "#8d93a6"; c.fillRect(-1.6, -70, 3.2, 70); c.fillRect(-1.6, -66, 22, 2); c.fillRect(-1.6, -56, 16, 1.6);
+      c.strokeStyle = "rgba(60,66,90,.55)"; c.lineWidth = .8; c.beginPath(); c.moveTo(-40, -64); c.quadraticCurveTo(-10, -60, 20, -64); c.moveTo(-40, -54); c.lineTo(40, -54); c.stroke();
+    } else if (type === "paddy") {
+      c.fillStyle = "#6e8f52"; c.fillRect(-34, -3, 68, 3); c.fillStyle = "rgba(170,210,240,.9)"; c.fillRect(-32, -6, 64, 3.4); c.fillStyle = "rgba(255,255,255,.5)"; c.fillRect(-20, -5, 14, 1);
+      c.strokeStyle = "#7fbf4a"; c.lineWidth = 1.2; for (let j = 0; j < 9; j++) { c.beginPath(); c.moveTo(-28 + j * 7, -4); c.lineTo(-29 + j * 7, -10); c.moveTo(-28 + j * 7, -4); c.lineTo(-26 + j * 7, -9); c.stroke(); }
+      if (k > .55) { c.fillStyle = "#efe6d6"; c.fillRect(14, -20, 18, 14); c.fillStyle = "#3d4250"; c.beginPath(); c.moveTo(10, -19); c.lineTo(23, -28); c.lineTo(36, -19); c.fill(); }
+    } else if (type === "tea") {
+      for (let j = 0; j < 3; j++) { c.fillStyle = j % 2 ? "#4f9a3a" : "#5fae46"; c.beginPath(); c.ellipse(-20 + j * 20, -6, 11, 8, 0, Math.PI, 0); c.fill(); c.fillStyle = "rgba(255,255,255,.12)"; c.beginPath(); c.ellipse(-22 + j * 20, -10, 5, 1.6, 0, 0, Math.PI * 2); c.fill(); }
     }
   }
   function hills(c, VWv, GYv, d, p, pal, t = 0) {
@@ -800,7 +1232,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     for (let i = first; i < first + VWv / sp + 4; i++) {
       if (hash(i) < .3) continue;
       // which level this prop belongs to: the progress at which it passes her
-      const x = i * sp - o + hash(i + 3) * 36, pAt = clamp((i * sp - PX) / f / TOTAL, 0, 1), L = LEVELS[levelAt(pAt)];
+      const x = i * sp - o + hash(i + 3) * 36, pAt = clamp(odInv((i * sp - PX) / f) / TOTAL, 0, 1), L = LEVELS[levelAt(pAt)];
       const type = L.props[Math.floor(hash(i + 5) * L.props.length)], s = .75 + hash(i + 7) * .5;
       c.save(); c.translate(x, GYv - 4); c.scale(s, s); prop(c, type, i, t, lights, x, GYv - 4); c.restore();
     }
@@ -841,7 +1273,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   }
 
   /* one sky gag per level, drifting across while that level plays */
-  function skyGag(c, kind, x, t, her) {
+  function skyGag(c, kind, x, t, her, me) {
     c.save(); c.translate(x, 0);
     if (kind === "glider") {
       const y = 92 + Math.sin(t * .8) * 8; c.fillStyle = "#e8557a"; c.beginPath(); c.ellipse(0, y - 24, 30, 9, 0, Math.PI, 0); c.fill(); c.fillStyle = "#ffd166"; c.beginPath(); c.ellipse(0, y - 24, 30, 9, 0, Math.PI * 1.35, Math.PI * 1.65); c.fill();
@@ -872,8 +1304,69 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       c.strokeStyle = night ? "rgba(255,255,255,.4)" : "rgba(40,46,70,.45)"; c.lineWidth = .8; c.beginPath(); c.moveTo(-22, y); c.lineTo(-44, y); c.stroke();
       const msg = night ? `${her} ♥ MÜNCHEN` : "KEVIN IS COMING TOO 🎉", w = night ? 170 : 176;
       c.fillStyle = night ? "rgba(255,245,250,.95)" : "#fff"; rr(c, -44 - w, y - 8, w, 16, 3); c.fill(); text(c, msg, -44 - w / 2, y, 8.6, night ? "#e8557a" : "#2f6b3a", 900);
-    }
+    } else skyGagJP(c, kind, t, her, me);
     c.restore();
+  }
+  /* a towed banner ending at x (or starting at x when left is set) */
+  function banner(c, x, y, msg, col, bg = "#fff", size = 8.4, left = false) {
+    c.font = `900 ${size}px ${FF}, system-ui`; const w = c.measureText(msg).width + 16, x0 = left ? x : x - w;
+    c.fillStyle = bg; rr(c, x0, y - 8, w, 16, 3); c.fill(); text(c, msg, x0 + w / 2, y, size, col, 900); return w;
+  }
+  function skyGagJP(c, kind, t, her, me) {
+    const tow = (x0, y, x1) => { c.strokeStyle = "rgba(40,46,70,.45)"; c.lineWidth = .8; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); };
+    if (kind === "jetlag" || kind === "nightplane") {
+      const night = kind === "nightplane", y = 66 + Math.sin(t * 1.1) * 4, blink = Math.floor(t * 2) % 2;
+      c.fillStyle = night ? "#c9cde0" : "#f7f7fb"; rr(c, -24, y - 5, 48, 10, 5); c.fill(); c.fillStyle = night ? "#9aa0bc" : "#3b62d8"; c.fillRect(-2, y - 15, 7, 30); c.fillRect(-22, y - 11, 4, 9);
+      c.fillStyle = "#e8557a"; c.fillRect(-20, y - 1, 40, 1.6);
+      if (night) { c.fillStyle = blink ? "#ff4b5c" : "#4bff8a"; c.beginPath(); c.arc(1, y - 15, 2, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = night ? "rgba(255,255,255,.4)" : "rgba(40,46,70,.45)"; c.fillRect(-48, y - .4, 24, .8);
+      banner(c, -48, y, night ? `${me} HAS BOTH PASSPORTS 🛂` : "BODY CLOCK: 23:55 😴", night ? "#e8557a" : "#3b62d8", night ? "rgba(255,245,250,.95)" : "#fff");
+    } else if (kind === "drone") {
+      const y = 84 + Math.sin(t * 1.7) * 6;
+      c.fillStyle = "#2a2f45"; rr(c, -10, y - 4, 20, 8, 3); c.fill(); c.fillRect(-18, y - 6, 36, 2);
+      [-18, 18].forEach(x => { c.fillStyle = "rgba(42,47,69,.5)"; c.beginPath(); c.ellipse(x, y - 7, 9 * Math.abs(Math.sin(t * 30 + x)) + 2, 1.4, 0, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = Math.floor(t * 3) % 2 ? "#45d07a" : "#e23b4e"; c.beginPath(); c.arc(0, y + 5, 1.6, 0, Math.PI * 2); c.fill();
+      tow(-10, y, -30); banner(c, -30, y + 2, "TEAMS: “got a sec?” · 00:30 AT HOME", "#5b5fc7");
+    } else if (kind === "kite") {
+      const y = 150 + Math.sin(t * 1.4) * 8, a = Math.sin(t * 2) * .15;
+      c.save(); c.translate(0, y); c.rotate(a); c.fillStyle = "#e8557a"; c.beginPath(); c.moveTo(0, -18); c.lineTo(13, 0); c.lineTo(0, 22); c.lineTo(-13, 0); c.closePath(); c.fill();
+      c.fillStyle = "#ffd166"; c.beginPath(); c.moveTo(0, -18); c.lineTo(13, 0); c.lineTo(0, 0); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, 22); c.lineTo(-13, 0); c.lineTo(0, 0); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(40,46,70,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 22); for (let k = 1; k < 6; k++) c.lineTo(Math.sin(t * 4 + k) * 4, 22 + k * 7); c.stroke(); c.restore();
+      tow(-13, y, -30); banner(c, -30, y, "SEAT E = FUJI SIDE 🗻 · YOU: SEAT C", "#1d4fa3");
+    } else if (kind === "adblimp") {
+      const y = 78 + Math.sin(t * .6) * 5;
+      c.fillStyle = "#2c2f4a"; c.beginPath(); c.ellipse(0, y, 66, 21, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = "#ff4fa3"; c.beginPath(); c.moveTo(56, y); c.lineTo(76, y - 16); c.lineTo(76, y + 16); c.fill();
+      c.strokeStyle = "#3fe0ff"; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, y, 62, 17, 0, 0, Math.PI * 2); c.stroke();
+      text(c, "TAKOYAKI · 8 PCS", 0, y, 9.4, Math.floor(t * 2) % 2 ? "#ffd23f" : "#fff", 900);
+      c.fillStyle = "#1d2133"; rr(c, -12, y + 19, 24, 7, 3); c.fill();
+      c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = .8; c.beginPath(); c.moveTo(76, y); c.lineTo(98, y + 6); c.stroke();
+      banner(c, 98, y + 6, "OKONOMIYAKI OR TAKOYAKI? YES.", "#ff4fa3", "rgba(255,245,250,.95)", 8.4, true);
+    } else if (kind === "carp") {
+      const y = 82 + Math.sin(t * .9) * 8, L = 120;
+      c.save(); c.translate(0, y); c.scale(-1, 1);
+      c.fillStyle = "#e23b4e"; c.beginPath(); c.moveTo(0, -14);
+      for (let q = 0; q <= 10; q++) c.lineTo(q / 10 * L, -14 + q * .6 + Math.sin(t * 4 - q * .6) * 4 * q / 10);
+      c.lineTo(L + 16, -12 + Math.sin(t * 4 - 6) * 4); c.lineTo(L + 6, Math.sin(t * 4 - 6) * 4); c.lineTo(L + 16, 12 + Math.sin(t * 4 - 6) * 4);
+      for (let q = 10; q >= 0; q--) c.lineTo(q / 10 * L, 14 - q * .6 + Math.sin(t * 4 - q * .6) * 4 * q / 10);
+      c.closePath(); c.fill();
+      c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1.4; for (let q = 1; q < 7; q++) { c.beginPath(); c.arc(L * q / 7 + 6, Math.sin(t * 4 - q) * 2.4, 6, -1.2, 1.2); c.stroke(); }
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(10, -2, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = "#1d2133"; c.beginPath(); c.arc(9, -2, 3.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#ffd166"; c.beginPath(); c.ellipse(0, 0, 3, 14, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+      banner(c, -L - 24, y, "OUT OF OFFICE: CHILDREN'S DAY 🎏", "#e23b4e");
+    } else if (kind === "paperplane") {
+      const y = 92 + Math.sin(t * 2.2) * 10, r = Math.sin(t * 2.2 + 1) * .18;
+      c.strokeStyle = "rgba(40,46,70,.35)"; c.lineWidth = 1; c.setLineDash([4, 5]); c.beginPath(); c.moveTo(-10, y); for (let k = 1; k < 8; k++) c.lineTo(-10 - k * 14, y + Math.sin(t * 2.2 - k * .5) * 10); c.stroke(); c.setLineDash([]);
+      c.save(); c.translate(0, y); c.rotate(r); c.fillStyle = "#fffbe0"; c.beginPath(); c.moveTo(22, 0); c.lineTo(-14, -9); c.lineTo(-6, 0); c.lineTo(-14, 10); c.closePath(); c.fill();
+      c.fillStyle = "#e9e1bd"; c.beginPath(); c.moveTo(22, 0); c.lineTo(-6, 0); c.lineTo(-14, 10); c.closePath(); c.fill(); c.fillStyle = "#c7283b"; c.beginPath(); c.arc(-2, -3, 2.4, 0, Math.PI * 2); c.fill(); c.restore();
+      banner(c, -120, y + 10, "THE VOLLMACHT (ORIGINAL), FLYING AWAY", "#c7283b");
+    } else if (kind === "umbrellafly") {
+      const y = 74 + Math.sin(t * 1.6) * 12; c.save(); c.translate(0, y); c.rotate(t * 1.5);
+      c.strokeStyle = "#5b6178"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -16); c.lineTo(0, 16); c.arc(-3, 16, 3, 0, Math.PI); c.stroke();
+      c.fillStyle = "rgba(225,235,245,.75)"; c.beginPath(); c.moveTo(0, -16); c.lineTo(-18, -30); c.quadraticCurveTo(0, -24, 18, -30); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(120,140,170,.8)"; c.lineWidth = .8; [-18, -9, 0, 9, 18].forEach(x => { c.beginPath(); c.moveTo(0, -16); c.lineTo(x, -29 + Math.abs(x) * .05); c.stroke(); }); c.restore();
+      banner(c, -34, y, "¥500 UMBRELLA · R.I.P. ☂️", "#3b62d8");
+    }
   }
 
   /* landmarks along the way: x = PX + (p·TOTAL − dist)·f + off */
@@ -882,7 +1375,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     c.fillStyle = bg; rr(c, -w / 2, y, w, h, 4); c.fill(); c.strokeStyle = border; c.lineWidth = 2.4; rr(c, -w / 2 + 3, y + 3, w - 6, h - 6, 3); c.stroke();
     lines.forEach(([s, dy, sz, col]) => text(c, s, 0, y + dy, sz, col, 800));
   }
-  const LANDMARKS = [
+  const LANDMARKS_KR = [
     { p: 0, f: .45, off: -40, draw(c) {
       [["#f3d9a6", -110, 70], ["#e7b9a8", -74, 80], ["#efe2c8", -30, 92], ["#cfe0c3", 18, 74], ["#f0c9a1", 52, 66]].forEach(([col, x, h]) => { c.fillStyle = col; c.fillRect(x, -h, 36, h); c.fillStyle = "#a35b44"; c.beginPath(); c.moveTo(x - 3, -h); c.lineTo(x + 18, -h - 14); c.lineTo(x + 39, -h); c.fill(); c.fillStyle = "rgba(60,70,100,.35)"; for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) c.fillRect(x + 6 + k * 16, -h + 12 + r * 20, 8, 10); });
       c.fillStyle = "#e6d3ae"; c.fillRect(-25, -66, 26, 34); c.fillStyle = "#8a5a3c"; c.fillRect(-25, -50, 26, 3); c.fillStyle = "rgba(60,70,100,.4)"; c.fillRect(-20, -62, 6, 9); c.fillRect(-10, -62, 6, 9); c.fillRect(-20, -44, 6, 9); c.fillRect(-10, -44, 6, 9);
@@ -924,30 +1417,174 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       text(c, "Frauenkirche", 0, -222, 9, "rgba(40,46,70,.7)", 700); } },
     { p: 1, f: 1, off: -60, draw(c) { post(c, 50); signBoard(c, 98, 34, -84, "#ffd400", "#111628", [["München", 15, 12.5, "#111628"], ["Landeshauptstadt", 25, 6, "#111628"]]); } }
   ];
+  /* Japan landmarks. back: drawn right behind the mountains (Fuji), f < 1 ones scroll with the (train-boosted) scenery */
+  function stationSign(c, name, sub, line) {
+    c.fillStyle = "#8d93a6"; c.fillRect(-36, -58, 3, 58); c.fillRect(33, -58, 3, 58);
+    c.fillStyle = "#fff"; rr(c, -48, -96, 96, 40, 4); c.fill(); c.strokeStyle = "rgba(17,22,40,.25)"; c.lineWidth = 1; c.stroke();
+    c.fillStyle = line; c.fillRect(-48, -66, 96, 6); text(c, name, 0, -84, 12.5, "#111628", 900); text(c, sub, 0, -71, 6.6, "#3e4c60", 700);
+  }
+  function glow(c, x, y, r, col, a) { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  const LANDMARKS_JP = [
+    { p: 0, f: .45, off: -40, draw(c, t) {
+      c.fillStyle = "#c9d6e6"; c.fillRect(-150, -46, 250, 46); c.fillStyle = "#e9eef5"; c.beginPath(); c.moveTo(-160, -46); c.quadraticCurveTo(-25, -72, 110, -46); c.closePath(); c.fill();
+      c.fillStyle = "rgba(80,120,180,.45)"; for (let k = 0; k < 12; k++) c.fillRect(-142 + k * 20, -38, 14, 26);
+      c.fillStyle = "#dfe5ee"; c.fillRect(124, -118, 10, 118); c.fillStyle = "#c9d6e6"; c.beginPath(); c.moveTo(116, -118); c.lineTo(142, -118); c.lineTo(138, -134); c.lineTo(120, -134); c.closePath(); c.fill();
+      c.fillStyle = "rgba(80,120,180,.6)"; c.fillRect(121, -131, 16, 9); c.fillStyle = Math.floor(t * 2) % 2 ? "#ff4b5c" : "#ffb3bc"; c.beginPath(); c.arc(129, -138, 2, 0, Math.PI * 2); c.fill();
+      text(c, "Haneda · arrivals, 06:55", -25, -84, 9, "rgba(40,46,70,.7)", 700); } },
+    { p: 0, f: 1, off: -120, draw(c) { post(c, 56); signBoard(c, 100, 34, -86, "#0b5fb0", "#fff", [["HANEDA ✈︎", 13, 11, "#fff"], ["Arrivals · welcome to Japan", 25, 6.4, "#dfe9ff"]]); } },
+    { p: .1, f: 1, off: 0, draw(c) { stationSign(c, "SHIBUYA", "JY20 · Yamanote line", "#3aa34a"); } },
+    { p: .17, f: .45, off: 0, draw(c, t) {
+      c.fillStyle = "#b9c4d6"; c.fillRect(-130, -150, 80, 150); c.fillStyle = "#cfd8e6"; c.fillRect(0, -124, 96, 124); c.fillStyle = "#a7b3c8"; c.fillRect(-50, -90, 50, 90);
+      const scr = (x, y, w, h, i) => { c.fillStyle = "#1d2133"; c.fillRect(x - 3, y - 3, w + 6, h + 6); const hue = (t * 40 + i * 120) % 360; c.fillStyle = `hsl(${hue},70%,58%)`; c.fillRect(x, y, w, h);
+        c.fillStyle = "rgba(255,255,255,.85)"; text(c, ["QUICK SYNC?", "🙇 SUMIMASEN", "OOO ✈︎"][Math.floor(t / 2.5 + i) % 3], x + w / 2, y + h / 2, 8, "#fff", 900); };
+      scr(-124, -138, 68, 40, 0); scr(8, -112, 80, 46, 1);
+      c.fillStyle = "rgba(60,70,100,.3)"; for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) c.fillRect(-124 + k * 18, -90 + r * 16, 10, 8);
+      text(c, "Shibuya crossing", -20, -164, 9, "rgba(40,46,70,.7)", 700); } },
+    { p: .2, f: 1, off: 0, draw(c, t) {
+      c.fillStyle = "#9aa0ad"; rr(c, -16, -22, 32, 22, 2); c.fill(); c.fillStyle = "#b8bdc8"; c.fillRect(-18, -24, 36, 4);
+      c.fillStyle = "#7c6a52"; c.beginPath(); c.ellipse(-2, -34, 12, 9, 0, 0, Math.PI * 2); c.fill(); c.fillRect(-12, -36, 4, 12); c.fillRect(4, -34, 4, 10);
+      c.beginPath(); c.arc(10, -46, 7, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(6, -51); c.lineTo(8, -58); c.lineTo(11, -52); c.fill(); c.beginPath(); c.moveTo(12, -52); c.lineTo(15, -58); c.lineTo(16, -50); c.fill();
+      c.fillRect(13, -46, 8, 5); c.fillStyle = "#3a2a1d"; c.beginPath(); c.arc(20, -44, 1.6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#7c6a52"; c.lineWidth = 4; c.beginPath(); c.arc(-14, -40, 5, Math.PI * .5, Math.PI * 1.9); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.95)"; rr(c, -40, -82, 80, 16, 8); c.fill(); text(c, "Hachikō · also waiting", 0, -74, 7.4, "#111628", 800); } },
+    { p: .243, f: 1, off: -40, draw(c, t) {
+      c.fillStyle = "#8d93a6"; c.fillRect(-2, -60, 4, 60);
+      c.fillStyle = "#1d2133"; rr(c, -56, -100, 112, 42, 4); c.fill(); c.fillStyle = "#2a2f45"; c.fillRect(-52, -80, 104, 1);
+      text(c, "NOZOMI 21 ▸ Shin-Osaka", 0, -89, 8.6, "#ffd23f", 900); text(c, Math.floor(t * 1.5) % 2 ? "Car 7 · Seat E 🗻" : "Departs 08:00:00", 0, -69, 7.6, "#fff", 800); } },
+    { p: .315, f: .1, off: 0, back: 1, draw(c) {
+      const g = c.createLinearGradient(0, -160, 0, 0); g.addColorStop(0, "#5d7bb0"); g.addColorStop(1, "#9fb6d8"); c.fillStyle = g;
+      c.beginPath(); c.moveTo(-320, 4); c.quadraticCurveTo(-120, -90, -30, -160); c.lineTo(30, -160); c.quadraticCurveTo(120, -90, 320, 4); c.closePath(); c.fill();
+      c.fillStyle = "#fbfdff"; c.beginPath(); c.moveTo(-30, -160); c.lineTo(30, -160); c.quadraticCurveTo(52, -142, 72, -118);
+      [[58, -112], [44, -122], [30, -108], [14, -120], [0, -104], [-14, -119], [-30, -106], [-46, -121], [-62, -113]].forEach(([x, y]) => c.lineTo(x, y));
+      c.quadraticCurveTo(-52, -142, -30, -160); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(-120, -40, 120, 10, -.12, 0, Math.PI * 2); c.fill();
+      text(c, "Fuji-san · seat E side", 0, -176, 9, "rgba(40,46,70,.75)", 700); } },
+    { p: .388, f: 1, off: 0, draw(c) { stationSign(c, "SHIN-OSAKA", "Nozomi · arrived on time (to the second)", "#e8442e"); } },
+    { p: .45, f: .45, off: 0, draw(c, t) {
+      c.fillStyle = "#2c2f4a"; c.fillRect(-190, -120, 120, 120); c.fillStyle = "#353a5c"; c.fillRect(-70, -150, 90, 150); c.fillStyle = "#2a2d48"; c.fillRect(20, -110, 130, 110);
+      c.save(); c.globalCompositeOperation = "lighter"; glow(c, -130, -90, 90, "255,90,70", .35); glow(c, 85, -80, 90, "80,170,255", .3); glow(c, -25, -120, 70, "255,80,170", .3); c.restore();
+      // the crab on its sign, legs waving
+      c.save(); c.translate(-130, -92); const sw = Math.sin(t * 3);
+      c.strokeStyle = "#e4472f"; c.lineWidth = 5; c.lineCap = "round";
+      for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 3; k++) { const a = Math.sin(t * 3 + k + (s > 0 ? 1.5 : 0)) * .3; c.beginPath(); c.moveTo(s * 18, 4 + k * 5); c.lineTo(s * (40 + k * 6), -8 + k * 9 + a * 20); c.lineTo(s * (50 + k * 4), 14 + k * 6); c.stroke(); }
+      c.fillStyle = "#ff5a3c"; c.beginPath(); c.ellipse(0, 6, 34, 20, 0, 0, Math.PI * 2); c.fill();
+      for (let s = -1; s <= 1; s += 2) { c.save(); c.translate(s * 30, -18); c.rotate(s * (.4 + sw * .15)); c.fillStyle = "#ff5a3c"; c.beginPath(); c.ellipse(0, -10, 10, 16, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = "#2c2f4a"; c.beginPath(); c.moveTo(0, -26); c.lineTo(-3, -12); c.lineTo(3, -12); c.fill(); c.restore(); }
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(-8, -12, 5, 0, Math.PI * 2); c.arc(8, -12, 5, 0, Math.PI * 2); c.fill(); c.fillStyle = "#111628"; c.beginPath(); c.arc(-7, -12, 2.4, 0, Math.PI * 2); c.arc(9, -12, 2.4, 0, Math.PI * 2); c.fill();
+      c.restore();
+      // the running-man billboard (original drawing): arms up, one knee high, forever crossing a finish line
+      c.fillStyle = "#1d2133"; c.fillRect(32, -106, 104, 84); c.fillStyle = "#2f7fe0"; c.fillRect(36, -102, 96, 76);
+      c.save(); c.globalAlpha = .9 + .1 * Math.sin(t * 9); c.translate(84, -48); c.strokeStyle = "#fff"; c.lineWidth = 5; c.lineCap = "round"; c.lineJoin = "round";
+      c.beginPath(); c.moveTo(0, -10); c.lineTo(0, 10); c.moveTo(0, -6); c.lineTo(-14, -24); c.moveTo(0, -6); c.lineTo(14, -24); c.moveTo(0, 10); c.lineTo(-12, 24); c.moveTo(0, 10); c.lineTo(10, 12); c.lineTo(14, 26); c.stroke();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(0, -18, 5.5, 0, Math.PI * 2); c.fill(); c.restore();
+      c.strokeStyle = "#ffd23f"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(44, -40); c.lineTo(124, -40); c.stroke();
+      c.fillStyle = "rgba(255,230,160,.55)"; for (let r = 0; r < 6; r++) for (let k = 0; k < 3; k++) if ((r + k) % 2) c.fillRect(-62 + k * 26, -140 + r * 20, 12, 9);
+      text(c, "Dōtonbori", -20, -168, 9, "rgba(255,240,250,.85)", 700); } },
+    { p: .505, f: 1, off: 0, draw(c) { stationSign(c, "HIMEJI", "5 May · Children's Day (public holiday)", "#e8442e"); } },
+    { p: .57, f: .4, off: 0, draw(c) {
+      c.fillStyle = "#8f949f"; c.beginPath(); c.moveTo(-110, 0); c.lineTo(-84, -40); c.lineTo(84, -40); c.lineTo(110, 0); c.fill();
+      const tier = (y, w, h) => { c.fillStyle = "#fbfaf6"; c.fillRect(-w / 2, y - h, w, h); c.fillStyle = "#59606e"; c.beginPath(); c.moveTo(-w / 2 - 14, y - h + 2); c.quadraticCurveTo(-w / 2, y - h - 2, -w / 2 + 6, y - h - 9); c.lineTo(w / 2 - 6, y - h - 9); c.quadraticCurveTo(w / 2, y - h - 2, w / 2 + 14, y - h + 2); c.closePath(); c.fill();
+        c.fillStyle = "rgba(60,70,100,.35)"; for (let k = 0; k < Math.floor(w / 18); k++) c.fillRect(-w / 2 + 6 + k * 18, y - h + 6, 6, 6); };
+      tier(-40, 150, 30); tier(-79, 124, 26); tier(-114, 98, 24); tier(-147, 74, 22); tier(-178, 52, 20);
+      c.fillStyle = "#59606e"; c.beginPath(); c.moveTo(-18, -198); c.lineTo(0, -214); c.lineTo(18, -198); c.fill();
+      c.fillStyle = "#fbfaf6"; [[-40, -106], [32, -141]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x, y - 12); c.lineTo(x + 12, y); c.fill(); });
+      c.fillStyle = "#d59a17"; c.fillRect(-21, -201, 4, 4); c.fillRect(17, -201, 4, 4);
+      text(c, "Himeji Castle · the White Heron", 0, -230, 9, "rgba(40,46,70,.7)", 700); } },
+    { p: .628, f: 1, off: 0, draw(c) {
+      post(c, 60); c.save(); c.translate(0, -84); c.rotate(Math.PI / 4); c.fillStyle = "#ffd400"; rr(c, -22, -22, 44, 44, 4); c.fill(); c.strokeStyle = "#111628"; c.lineWidth = 2.4; rr(c, -18, -18, 36, 36, 3); c.stroke(); c.restore();
+      c.fillStyle = "#111628"; c.save(); c.translate(-2, -84); rr(c, -10, -2, 18, 8, 4); c.fill(); [-8, -4, 4, 7].forEach(x => c.fillRect(x, 4, 2, 8)); c.fillRect(6, -10, 3, 10); rr(c, 6, -13, 9, 5, 2); c.fill(); c.fillRect(7, -17, 1.6, 4); c.restore();
+      c.fillStyle = "#fff"; rr(c, -30, -48, 60, 14, 3); c.fill(); text(c, "DEER · they bow", 0, -41, 7, "#111628", 900); } },
+    { p: .68, f: .42, off: 0, draw(c) {
+      c.fillStyle = "#b5b0a4"; c.fillRect(-150, -18, 300, 18);
+      c.fillStyle = "#8a5a3c"; c.fillRect(-120, -78, 240, 60); c.fillStyle = "#f2ead8"; for (let k = 0; k < 7; k++) c.fillRect(-114 + k * 34, -70, 26, 46);
+      c.fillStyle = "#3d4250"; c.beginPath(); c.moveTo(-160, -76); c.quadraticCurveTo(-120, -84, -110, -104); c.lineTo(110, -104); c.quadraticCurveTo(120, -84, 160, -76); c.closePath(); c.fill();
+      c.fillStyle = "#8a5a3c"; c.fillRect(-96, -124, 192, 20);
+      c.fillStyle = "#3d4250"; c.beginPath(); c.moveTo(-140, -122); c.quadraticCurveTo(-100, -128, -86, -156); c.lineTo(86, -156); c.quadraticCurveTo(100, -128, 140, -122); c.closePath(); c.fill();
+      c.fillStyle = "#d59a17"; c.beginPath(); c.ellipse(-80, -162, 6, 9, -.4, 0, Math.PI * 2); c.ellipse(80, -162, 6, 9, .4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#f2ead8"; rr(c, -24, -122, 48, 16, 8); c.fill();
+      text(c, "Tōdai-ji · the Great Buddha is inside", 0, -180, 9, "rgba(40,46,70,.7)", 700); } },
+    { p: .745, f: 1, off: 0, draw(c) { stationSign(c, "KYOTO", "Gion · Higashiyama · Fushimi Inari", "#7a3fa0"); } },
+    { p: .772, f: .45, off: 0, draw(c, t) {
+      c.fillStyle = "#b5b0a4"; c.fillRect(-36, -10, 72, 10);
+      for (let k = 0; k < 5; k++) { const y = -10 - k * 34, w = 44 - k * 5;
+        c.fillStyle = "#8a3b2a"; c.fillRect(-w / 2, y - 24, w, 24); c.fillStyle = "#f2ead8"; c.fillRect(-w / 2 + 6, y - 18, w - 12, 10);
+        c.fillStyle = "#3d4250"; c.beginPath(); c.moveTo(-w / 2 - 22, y - 22); c.quadraticCurveTo(-w / 2 - 4, y - 24, -w / 2 + 2, y - 32); c.lineTo(w / 2 - 2, y - 32); c.quadraticCurveTo(w / 2 + 4, y - 24, w / 2 + 22, y - 22); c.closePath(); c.fill(); }
+      c.fillStyle = "#b08a3a"; c.fillRect(-1.6, -222, 3.2, 44); for (let k = 0; k < 6; k++) c.fillRect(-5, -214 + k * 6, 10, 2);
+      c.save(); c.globalCompositeOperation = "lighter"; glow(c, 0, -60, 70, "255,170,90", .18); c.restore();
+      text(c, "Yasaka pagoda", 0, -236, 9, "rgba(255,240,230,.85)", 700); } },
+    { p: .78, f: 1, off: 0, draw(c) { post(c, 58); signBoard(c, 116, 38, -98, "#fff", "#e0471f", [["FUSHIMI INARI ⛩", 15, 11, "#e0471f"], ["gates ahead: 1,000 (of 10,000)", 28, 6.4, "#4b5270"]]); } },
+    { p: .885, f: 1, off: 0, draw(c) { post(c, 60); c.fillStyle = "#8d93a6"; c.fillRect(-40, -60, 4, 60); signBoard(c, 112, 36, -96, "#1f7a4d", "#fff", [["Haneda Airport ✈︎", 15, 10.4, "#fff"], ["18 km", 27, 9, "#fff"]]); } },
+    { p: .95, f: 1, off: 0, draw(c) { post(c, 60); c.fillStyle = "#8d93a6"; c.fillRect(-40, -60, 4, 60); signBoard(c, 112, 36, -96, "#1f7a4d", "#fff", [["Haneda Airport ✈︎", 15, 10.4, "#fff"], ["4 km", 27, 9, "#fff"]]); } },
+    { p: 1, f: .45, off: 170, draw(c, t) {
+      c.fillStyle = "#c9d6e6"; c.fillRect(-190, -40, 110, 40); c.fillStyle = "rgba(255,220,150,.6)"; for (let k = 0; k < 6; k++) c.fillRect(-184 + k * 18, -32, 12, 20);
+      c.save(); c.translate(40, 0); const lat = (y0, y1, w0, w1, col) => { c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-w0, y0); c.lineTo(-w1, y1); c.moveTo(w0, y0); c.lineTo(w1, y1);
+        const n = Math.round((y0 - y1) / 10); for (let k = 0; k < n; k++) { const a = k / n, b = (k + 1) / n, ya = lerp(y0, y1, a), yb = lerp(y0, y1, b), wa = lerp(w0, w1, a), wb = lerp(w0, w1, b); c.moveTo(-wa, ya); c.lineTo(wb, yb); c.moveTo(wa, ya); c.lineTo(-wb, yb); } c.stroke(); };
+      lat(0, -70, 44, 24, "#e4472f"); lat(-70, -120, 24, 14, "#f4f1ea"); lat(-130, -190, 12, 4, "#e4472f");
+      c.fillStyle = "#e4472f"; c.fillRect(-28, -76, 56, 8); c.fillStyle = "#f4f1ea"; c.fillRect(-18, -130, 36, 10); c.fillStyle = "#e4472f"; c.fillRect(-1.4, -230, 2.8, 42);
+      c.save(); c.globalCompositeOperation = "lighter"; glow(c, 0, -110, 120, "255,150,80", .22); c.restore();
+      c.fillStyle = Math.floor(t * 2) % 2 ? "#ff4b5c" : "#ffb3bc"; c.beginPath(); c.arc(0, -232, 2.4, 0, Math.PI * 2); c.fill(); c.restore();
+      text(c, "Tokyo Tower", 40, -248, 9, "rgba(255,240,230,.85)", 700); } },
+    { p: 1, f: 1, off: -60, draw(c) { post(c, 50); signBoard(c, 108, 36, -86, "#0b5fb0", "#fff", [["DEPARTURES ✈︎", 14, 11, "#fff"], ["Check-in · Counter L", 26, 6.6, "#dfe9ff"]]); } }
+  ];
+  let LANDMARKS = LANDMARKS_KR;
 
   /* ---------- the game ---------- */
-  const TOTAL = 34000, KM = 165, GRAV = 2300, JUMP = 780, DJUMP = 690, VH = 380, GY = 300;
+  const TOTAL = 34000, GRAV = 2300, JUMP = 780, DJUMP = 690, VH = 380, GY = 300;
+  let KM = 165;
   const FX_LIFE = { massage: 6, yog: 6.5, wine: 8, shield: 6, moped: 8 };
-  const READ_T = 5, AZD0 = AZ0 * TOTAL, AZD1 = AZ1 * TOTAL;
-  /* Azores hills: road height above the flat road line at world distance d (0 everywhere else) */
+  const READ_T = 5;
+  /* stretches of road with special rules, in world distance (set by useSet) */
+  let AZD0 = AZ0 * TOTAL, AZD1 = AZ1 * TOTAL, HD0 = AZD0, HD1 = AZD1, TRA = null, GATES = null, ZEB = null, NORIDE = [];
+  /* hilly stretch (Azores, Fushimi Inari): road height above the flat road line at world distance d (0 everywhere else) */
   function terrain(d) {
-    if (d <= AZD0 || d >= AZD1) return 0;
-    const env = smooth(AZD0, AZD0 + 900, d) * (1 - smooth(AZD1 - 900, AZD1, d));
+    if (d <= HD0 || d >= HD1) return 0;
+    const env = smooth(HD0, HD0 + 900, d) * (1 - smooth(HD1 - 900, HD1, d));
     return env * 38 * (1 + .55 * Math.sin(d * .0052) + .3 * Math.sin(d * .0121 + 1.7) + .15 * Math.sin(d * .027 + .4));
   }
   const slopeAt = d => (terrain(d + 4) - terrain(d - 4)) / 8;
   const inAz = d => d >= AZD0 && d < AZD1;
-  const FX_ICON = { massage: ["💆‍♀️", "#8a7be0"], yog: ["🥛", "#4f8fe6"], wine: ["🍷", "#e8557a"], shield: ["🛡️", "#2fb3a0"], moped: ["🛵", "#e8a317"] };
+  const noRide = d => inAz(d) || NORIDE.some(([a, b]) => d >= a && d < b);
+  /* Shinkansen level: inside the cut-away car the scenery outside runs TR_M times faster. od(d) is the scenery distance
+     for world distance d (a pure function, so props and landmarks keep their places); odInv is its inverse. */
+  const TR_RAMP = 520; let TR_M = 4;
+  function od(d) {
+    if (!TRA) return d;
+    const [A, B] = TRA, R = TR_RAMP; let e;
+    if (d <= A) e = 0;
+    else if (d <= A + R) e = (d - A) * (d - A) / (2 * R);
+    else if (d <= B - R) e = R / 2 + (d - A - R);
+    else if (d <= B) e = B - A - R - (B - d) * (B - d) / (2 * R);
+    else e = B - A - R;
+    return d + TR_M * e;
+  }
+  function odInv(x) {
+    if (!TRA) return x;
+    let lo = x - TR_M * (TRA[1] - TRA[0]), hi = x;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (od(m) < x) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  const insideTrain = d => !!TRA && d > TRA[0] && d < TRA[1];
+  const FX_ICON_KR = { massage: ["💆‍♀️", "#8a7be0"], yog: ["🥛", "#4f8fe6"], wine: ["🍷", "#e8557a"], shield: ["🛡️", "#2fb3a0"], moped: ["🛵", "#e8a317"] };
   const HIT_WORD = { esc: ["ESCALATED!", "P1!!", "RE: RE: RE:"], paper: ["FORM 27B?!", "WRONG STAMP!", "NOTARY!"], friends: ["SURPRISE!!", "KEVIN?!", "SLEEPOVER!"], truck: ["HOOONK!", "SIGN IT!", "BEEP BEEP!"],
     vacation: ["OOO!", "HANDOVER?!", "BEACH!?"], meeting: ["MEETING!", "ON MUTE!", "SYNC!!"], sap: ["LOADING…", "ERROR!", "RE-LOGIN!"],
-    training: ["OVERDUE!", "QUIZ!", "R&U!"], cow: ["MUUUH!", "VACA!", "MOOO!"], rock: ["CRUNCH!", "BONK!", "OUCH!"] };
+    training: ["OVERDUE!", "QUIZ!", "R&U!"], cow: ["MUUUH!", "VACA!", "MOOO!"], rock: ["CRUNCH!", "BONK!", "OUCH!"],
+    suitcase: ["+0.4 KG!", "REPACK!", "THUD!"], vending: ["ARIGATŌ!", "CORN SOUP?!", "CLUNK!"], crowd: ["SCRAMBLE!", "SUMIMASEN!", "SELFIE!"],
+    trolley: ["EKIBEN?!", "WAGON!", "ICE BRICK!"], conductor: ["🙇 BOW-OFF!", "TICKET!", "CAR 7!"], crab: ["SNIP!", "PINCH!", "CRAB!"],
+    deer: ["*BOW*", "MUNCH!", "SENBEI?!"], tour: ["FOLLOW ME!", "TOUR 42!", "HEADCOUNT!"], fox: ["FORM 27B!", "OFFERING?!", "KON!"],
+    kids: ["EI! YA!", "DUEL!", "CARP!"], umbrella: ["DRIP!", "POKE!", "SPLASH!"] };
+  const FX_ICON_JP = { massage: ["♨️", "#4f8fe6"], yog: ["🍵", "#4f9a3a"], wine: ["🍶", "#e8557a"], shield: ["🛡️", "#2fb3a0"], moped: ["🚲", "#e8557a"] };
+  let FX_ICON = FX_ICON_KR;
   const SMASH_WORD = ["POW!", "KABOOM!", "BONK!", "YEET!", "SMASH!", "DELETED!"];
-  const BONUS_FX = {
+  const BONUS_FX_KR = {
     cake: { txt: "CHEESECAKE!", col: "#ffd166", flash: "255,214,140" }, massage: { txt: "AHHHHH…", col: "#c9b4f0", flash: "200,180,255" },
     yog: { txt: "YOGHURT POWER!", col: "#7cc4ff", flash: "150,200,255" }, wine: { txt: "PROST! 🍷", col: "#ff7aa2", flash: "255,140,180" }
   };
+  const BONUS_FX_JP = {
+    cake: { txt: "ONIGIRI!", col: "#ffd166", flash: "255,236,200" }, massage: { txt: "AHHH… ONSEN ♨️", col: "#9fd0f2", flash: "170,215,255" },
+    yog: { txt: "MATCHA POWER!", col: "#9cd36a", flash: "170,230,150" }, wine: { txt: "KANPAI! 🍶", col: "#ff7aa2", flash: "255,170,200" }
+  };
+  let BONUS_FX = BONUS_FX_KR;
   const COMBO_WORDS = { 5: "COMBO ×2!", 10: "×3 · ON FIRE!", 15: "×4 · QA LEGEND!", 25: "UNSTOPPABLE!", 40: "CEO MATERIAL!" };
-  const NOTES = [
+  const NOTES_KR = [
     { p: .05, ic: "📧", app: "Outlook", title: "RE: RE: RE: FW: URGENT", text: "Please see below. And below that. And below that." },
     { p: .12, ic: "💬", app: "Teams", title: "Boss: “got a sec?”", text: "Status automatically set to: 🏃‍♀️ Running away" },
     { p: .2, ic: "📋", app: "Audit", title: "Auditor on site", text: "Could you print the logbook from 2019? In colour, please." },
@@ -964,7 +1601,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     { p: .925, ic: "💗", app: "{me}", title: "I can see you on the map 👀", text: "Wine is chilled. Run, {her}, run!" }
   ];
   /* interactive pop-ups at each level change: three choices, each with its own effect */
-  const EVENTS = {
+  const EVENTS_KR = {
     1: { who: "📋", name: "The Auditor", line: "Good morning! Could I see the logbook… from 2019? In colour, please?", opts: [
       { ic: "🖨️", t: "Print it in colour", hint: "+250 points", fx: "points", v: 250, reply: "Toner empty. Of course. Still — +250 for effort." },
       { ic: "🥼", t: "Hide in the cleanroom", hint: "🛡️ shield · 6 s", fx: "shield", reply: "Gowned up. Nothing can touch you for 6 seconds." },
@@ -986,13 +1623,99 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       { ic: "😬", t: "…define “original”", hint: "🥛 panic strength", fx: "yog", reply: "Panic strength unlocked! Smash everything." },
       { ic: "💗", t: "Ask {me} to bring it", hint: "+1 ❤️", fx: "life", reply: "{me}: “Already in my bag, together with the wine.” +1 ❤️" }] }
   };
-  const HERO_LINES = ["Ready when you are! 🏃‍♀️", "Is it Friday yet?", "Coffee first ☕", "Who escalated THIS?", "{me}, I'm coming!", "Hehe, that tickles 😄", "Cheesecake? Where?!", "QA approved ✓", "Boing!"];
-  const EXCUSE = [["Sorry, I'm", "Can't talk, I'm", "Out of office —", "BRB, I'm", "Per SOP-4711 I'm"],
+  const HERO_LINES_KR = ["Ready when you are! 🏃‍♀️", "Is it Friday yet?", "Coffee first ☕", "Who escalated THIS?", "{me}, I'm coming!", "Hehe, that tickles 😄", "Cheesecake? Where?!", "QA approved ✓", "Boing!"];
+  const EXCUSE_KR = [["Sorry, I'm", "Can't talk, I'm", "Out of office —", "BRB, I'm", "Per SOP-4711 I'm"],
     ["re-validating the coffee machine", "auditing a cheesecake", "signing off a very patient truck", "running to München", "in a meeting with Kevin", "deleting RE: RE: RE:", "notarising a Vollmacht", "laminating the logbook"],
     ["🙏", "(urgent)", "— back Monday", "😇", "— it's GMP-critical", "— with love, QA"]];
-  const RCA = [["Kevin", "Auditor", "Hans", "Mama", "Printer", "Fri 16:55", "Rogue CC", "Intern"],
+  const RCA_KR = [["Kevin", "Auditor", "Hans", "Mama", "Printer", "Fri 16:55", "Rogue CC", "Intern"],
     ["deleted", "escalated", "laminated", "re-replied to", "forgot", "stamped", "lost", "CC'd"],
     ["logbook", "Vollmacht", "cheesecake", "batch #4711", "wine box", "CC list", "truck", "SOP-12"]];
+
+  /* ---------- Japan: the same running gags (work follows her on holiday), Japanese world ---------- */
+  const NOTES_JP = [
+    { p: .04, ic: "📧", app: "Outlook", title: "RE: RE: URGENT (sent 02:14)", text: "Time zones are just a suggestion, apparently." },
+    { p: .085, ic: "🛂", app: "Immigration", title: "QR code ready", text: "Battery: 3%. Queue: 400 people. Vibe: optimistic." },
+    { p: .15, ic: "💬", app: "Teams", title: "Boss: “got a sec?”", text: "07:30 in Tokyo, 00:30 at home. Why is he awake." },
+    { p: .2, ic: "🚦", app: "Health", title: "Step goal reached", text: "…by crossing Shibuya once. Diagonally." },
+    { p: .275, ic: "🗻", app: "Shinkansen", title: "Fuji in 4 minutes", text: "Window seat E. You're in seat C. Run." },
+    { p: .335, ic: "🍱", app: "Wagon service", title: "Ekiben sold out", text: "Except the eel one. There's always eel." },
+    { p: .41, ic: "🦀", app: "Dōtonbori", title: "Crab sign status", text: "Legs: moving. Diet: cancelled until Kyoto." },
+    { p: .455, ic: "🏖️", app: "Outlook", title: "Colleague: Out of office", text: "Your deputy for everything: you. Even in Osaka." },
+    { p: .53, ic: "🎏", app: "Calendar", title: "5 May · Children's Day", text: "Public holiday in Japan. Not in your inbox." },
+    { p: .585, ic: "📋", app: "Audit", title: "Auditor on site (back home)", text: "Could you scan the 2019 logbook? From the castle?" },
+    { p: .65, ic: "🦌", app: "Nara Park", title: "Deer bow to ask for crackers", text: "They also accept documents. Especially originals." },
+    { p: .7, ic: "📞", app: "Mama", title: "Missed calls (3)", text: "Did a deer eat the Vollmacht? The ORIGINAL?" },
+    { p: .765, ic: "☔", app: "Weather · Kyoto", title: "Rain until you buy an umbrella", text: "Then sun. Then rain on the umbrella you left at the shrine." },
+    { p: .825, ic: "⛩️", app: "Fushimi Inari", title: "Gates passed: 1,000", text: "Remaining: 9,000. The fox is judging your cardio." },
+    { p: .895, ic: "✈️", app: "Airline", title: "Check-in closes in 60 min", text: "Bags: 2. Omiyage: 14 boxes of KitKats." },
+    { p: .935, ic: "💗", app: "{me}", title: "At check-in, holding both passports 🛂", text: "Run, {her}, run! I saved you a melon pan." }
+  ];
+  const EVENTS_JP = {
+    1: { who: "💬", name: "Teams · Boss (00:30 at home)", line: "Got a sec? Quick sync about the audit? Camera on, please 🙂", opts: [
+      { ic: "📵", t: "Airplane mode. In Shibuya.", hint: "🛡️ shield · 6 s", fx: "shield", reply: "Officially “in transit”. Nothing can touch you for 6 seconds." },
+      { ic: "🍙", t: "Join from a konbini", hint: "+250 points", fx: "points", v: 250, reply: "Joined with an onigiri in hand. The boss is impressed. +250" },
+      { ic: "🙇‍♀️", t: "Bow and decline", hint: "+1 ❤️", fx: "life", reply: "The politest “no” in history. +1 ❤️" }] },
+    2: { who: "🚄", name: "Conductor · Nozomi 21", line: "Mount Fuji will appear on the right in 4 minutes. Seat E is… occupied by a sleeping salaryman.", opts: [
+      { ic: "🙇‍♀️", t: "Bow until he wakes up", hint: "+300 points", fx: "points", v: 300, reply: "He woke up, bowed back and swapped seats. +300" },
+      { ic: "🍱", t: "Bribe him with an ekiben", hint: "+1 ❤️", fx: "life", reply: "Eel ekiben accepted. Morale restored. +1 ❤️" },
+      { ic: "📸", t: "Shoot Fuji over his head", hint: "♨️ slow motion", fx: "massage", reply: "Time slows down… Fuji, perfectly framed." }] },
+    3: { who: "🦀", name: "The giant crab (sign)", line: "Psst. Takoyaki or okonomiyaki? Choose wisely. I'm watching.", opts: [
+      { ic: "🐙", t: "Takoyaki, 8 pieces", hint: "🍵 lava strength", fx: "yog", reply: "Molten inside! Lava-powered strength — smash everything." },
+      { ic: "🍶", t: "Kanpai with strangers", hint: "🍶 points ×2", fx: "wine", reply: "KANPAI! Problems shrink, points double." },
+      { ic: "🏃‍♀️", t: "Do the runner pose", hint: "+300 points", fx: "points", v: 300, reply: "Arms up, one knee up. The whole street claps. +300" }] },
+    4: { who: "🎏", name: "A tiny samurai (age 6)", line: "It is Children's Day! You must pass the test of the tiny samurai!", opts: [
+      { ic: "⚔️", t: "Duel with a paper sword", hint: "+250 points", fx: "points", v: 250, reply: "You lost gracefully. He is very proud. +250" },
+      { ic: "🎏", t: "Fly a carp streamer", hint: "🛡️ shield · 6 s", fx: "shield", reply: "The carp protects you. 6 seconds of carp power." },
+      { ic: "🍡", t: "Share a kashiwa-mochi", hint: "+1 ❤️", fx: "life", reply: "Oak-leaf mochi. Morale restored. +1 ❤️" }] },
+    5: { who: "🦌", name: "A Nara deer", line: "*bows* … *bows again* … *stares at the Vollmacht in your bag*", opts: [
+      { ic: "🍘", t: "Offer a deer cracker", hint: "🛡️ shield · 6 s", fx: "shield", reply: "The deer escorts you. Nothing touches you for 6 seconds." },
+      { ic: "🙇‍♀️", t: "Bow back. Deeper.", hint: "+300 points", fx: "points", v: 300, reply: "Bow-off won. The deer respects you now. +300" },
+      { ic: "📄", t: "Feed it the copy", hint: "+1 ❤️", fx: "life", reply: "It ate the copy. The ORIGINAL is safe. Mama would be proud. +1 ❤️" }] },
+    6: { who: "☔", name: "Kyoto weather", line: "Rain in 3… 2… Umbrella? ¥500, valid until the next shrine.", opts: [
+      { ic: "☂️", t: "Buy the ¥500 umbrella", hint: "🛡️ shield · 6 s", fx: "shield", reply: "Umbrella up. 6 seconds of dry invincibility." },
+      { ic: "🍵", t: "Hide in a tea house", hint: "♨️ slow motion", fx: "massage", reply: "Matcha. Tatami. The world slows down…" },
+      { ic: "⛩️", t: "Run the 1,000 gates anyway", hint: "+350 points", fx: "points", v: 350, reply: "Wet, fast and spiritually aligned. +350" }] },
+    7: { who: "📞", name: "Mama", line: "Did you get the Vollmacht stamped in Japan too? With a hanko? The ORIGINAL?", opts: [
+      { ic: "🖋️", t: "Yes — with a hanko!", hint: "+350 points", fx: "points", v: 350, reply: "A hanko! Mama is speechless. So is the notary. +350" },
+      { ic: "😬", t: "…define “hanko”", hint: "🍵 panic strength", fx: "yog", reply: "Panic strength unlocked! Smash everything." },
+      { ic: "💗", t: "Ask {me} — he has the passports", hint: "+1 ❤️", fx: "life", reply: "{me}: “Passports, boarding passes and the Vollmacht. All in my bag.” +1 ❤️" }] }
+  };
+  const HERO_LINES_JP = ["Ready when you are! 🏃‍♀️", "Is it 06:55 or 23:55? 🥱", "Konbini first 🍙", "Who escalated THIS? On holiday?!", "{me}, I'm coming!", "Hehe, that tickles 😄", "Onigiri? Where?!", "QA approved ✓ (in Japan too)", "Sumimasen! 🙇‍♀️", "Boing!"];
+  const EXCUSE_JP = [["Sorry, I'm", "Can't talk, I'm", "Out of office —", "BRB, I'm", "Per SOP-4711 I'm"],
+    ["bowing to a deer", "auditing a vending machine", "on a Shinkansen (no signal, honest)", "re-validating the onsen temperature", "in a quick sync with a crab", "counting torii gates", "queuing for takoyaki", "getting the Vollmacht a hanko"],
+    ["🙏", "— it's 3 a.m. for you", "— back after Golden Week", "🙇‍♀️", "— it's GMP-critical", "— with love, QA"]];
+  const RCA_JP = [["Kevin", "A deer", "The crab", "Mama", "Conductor", "Jet lag", "Rogue CC", "Hachikō"],
+    ["ate", "escalated", "laminated", "bowed to", "forgot", "stamped", "lost", "CC'd"],
+    ["Vollmacht", "logbook", "ekiben", "seat E", "boarding pass", "CC list", "umbrella", "SOP-12"]];
+  /* Japan copy for the cards and splashes; Korea keeps its original inline strings */
+  const TX_JP = {
+    route: ["Haneda", "Check-in"], finish: "CHECK-IN!", km: 1200,
+    rideStart: "CHIRIN CHIRIN! 🚲", rideQuip: "Rental mamachari unlocked! Faster for 8 seconds — still jump the obstacles 🚲", rideSfx: "bell",
+    rideCrash: "BIKE TOWED!", rideCrashQuip: "The bike got towed (parked on a crossing) 🚲 Running again — no hearts lost.", rideNoun: "bikes",
+    noRide: "No bikes on this stretch — parked it neatly 🚲",
+    eyebrow: "Japan edition · eight levels",
+    sub: (her, me, role) => role === "me"
+      ? `${her} lands at <b>Haneda</b> at 06:55 and has to cross Japan to the <b>return check-in</b> — you're waiting with both passports. Help her jump over the work that followed her on holiday.`
+      : `${her} lands at <b>Haneda</b> at 06:55 and has to cross Japan to the <b>return check-in</b> — ${me} is waiting with both passports. Jump over the work that followed her on holiday, grab the good stuff, keep the combo alive.`,
+    legend: `<div class="nvx-legend"><div><h3>Jump over</h3><ul>
+<li><span>🚨</span><span>Work from home<small>Escalations, 3 a.m. “quick syncs”, SAP, trainings</small></span></li>
+<li><span>🧳</span><span>Overweight suitcase<small>23.4 kg of KitKats</small></span></li>
+<li><span>🚦</span><span>Crowds &amp; tour groups<small>Scramble crossing, follow the flag</small></span></li>
+<li><span>🦌</span><span>Nara deer<small>They bow. Then they eat your papers.</small></span></li>
+<li><span>🦀</span><span>Japan's characters<small>A runaway crab, a fox with forms, the ekiben trolley</small></span></li></ul></div>
+<div><h3>Grab</h3><ul>
+<li><span>🍙</span><span>Konbini onigiri<small>+1 ❤️ morale</small></span></li>
+<li><span>♨️</span><span>Onsen<small>The world slows down</small></span></li>
+<li><span>🍵</span><span>Giant matcha<small>Strength — smash everything</small></span></li>
+<li><span>🍶</span><span>The sake box<small>Problems shrink · points ×2</small></span></li>
+<li><span>🚲</span><span>Bike ×3<small>Collect three — ride faster for 8 s</small></span></li></ul></div></div>`,
+    pause: ["The escalations will wait. It's 3 a.m. there anyway.", "The deer are fine. They have crackers.", "Out of office: 5 minutes. Maybe 6. It's Golden Week."],
+    refill: "Empty. The vending machine has 40 more ☕",
+    overTitles: ["Escalated. Across 8 time zones.", "Ticket closed: won't fix", "The deer won", "Lost in Shibuya", "Deviation #4711"],
+    overSub: (her, me, km, total) => `${her} made it ${km} km of ${total} — ${me} is still waiting at check-in with the passports. Have an onigiri and try again.`,
+    winEyebrow: "Checked in · see you at the gate", winSign: "✍️ Sign here to release batch “Japan 2027”"
+  };
+  let NOTES = NOTES_KR, EVENTS = EVENTS_KR, HERO_LINES = HERO_LINES_KR, EXCUSE = EXCUSE_KR, RCA = RCA_KR, TX = {};
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const ICON = {
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -1042,7 +1765,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   const play = fn => { const a = audio(); if (a) try { fn(a.currentTime + .005); } catch (e) { /* sound is optional */ } };
 
   /* songs: chords as MIDI notes, 4 bars each; style picks the groove */
-  const SONGS = [
+  const SONGS_KR = [
     { bpm: 116, style: "pop", prog: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], lead: [72, 74, 76, 79, 81] },
     { bpm: 126, style: "drive", prog: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]], lead: [69, 72, 74, 76, 79] },
     { bpm: 120, style: "pop", prog: [[62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62]], lead: [74, 76, 78, 81, 83] },
@@ -1050,6 +1773,18 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     { bpm: 138, style: "oompah", prog: [[53, 57, 60], [60, 64, 67], [60, 64, 67], [53, 57, 60]], lead: [77, 79, 81, 84, 86] },
     { bpm: 88, style: "lofi", prog: [[63, 67, 70, 74], [60, 63, 67, 70], [56, 60, 63, 67], [58, 62, 65, 68]], lead: [75, 77, 79, 82, 84] }
   ];
+  /* Japan: the same grooves, leads drawn from the in / yo pentatonic scales */
+  const SONGS_JP = [
+    { bpm: 84, style: "lofi", prog: [[62, 65, 69, 72], [58, 62, 65, 69], [60, 64, 67, 70], [57, 60, 64, 67]], lead: [74, 75, 79, 81, 82] },
+    { bpm: 124, style: "pop", prog: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], lead: [72, 74, 77, 79, 81] },
+    { bpm: 132, style: "drive", prog: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]], lead: [69, 71, 72, 76, 77] },
+    { bpm: 128, style: "pop", prog: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], lead: [69, 70, 74, 76, 77] },
+    { bpm: 132, style: "oompah", prog: [[62, 66, 69], [67, 71, 74], [62, 66, 69], [64, 67, 71]], lead: [74, 76, 79, 81, 83] },
+    { bpm: 96, style: "fado", prog: [[57, 60, 64], [50, 53, 57], [52, 56, 59], [57, 60, 64]], lead: [69, 70, 74, 76, 77] },
+    { bpm: 80, style: "lofi", prog: [[62, 65, 69, 72], [58, 62, 65, 69], [55, 58, 62, 65], [57, 61, 64, 67]], lead: [74, 75, 79, 81, 82] },
+    { bpm: 120, style: "drive", prog: [[60, 63, 67], [56, 60, 63], [58, 62, 65], [55, 59, 62]], lead: [72, 73, 77, 79, 80] }
+  ];
+  let SONGS = SONGS_KR;
   const M = () => ({ bus: SND.music });
   function kick(t, v = .5) { note(150, t, .22, { ...M(), type: "sine", f2: 42, glide: .14, vol: v }); }
   function snare(t, v = .14) { hiss(t, .16, { ...M(), hp: 1400, vol: v }); note(190, t, .08, { ...M(), type: "triangle", vol: v * .6 }); }
@@ -1163,8 +1898,35 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     vroom: () => play(t => { note(80, t, 1, { type: "sawtooth", f2: 300, glide: .7, vol: .08, lp: 1100 }); note(160, t, .9, { type: "square", f2: 420, glide: .6, vol: .03, lp: 900 }); hiss(t, .5, { lp: 800, vol: .08 }); }),
     thunder: () => play(t => { hiss(t, 2.4, { lp: 160, vol: .55 }); hiss(t + .04, .6, { lp: 900, vol: .16 }); }),
     mopedTok: n => play(t => { note(midi(76 + n * 3), t, .09, { type: "square", vol: .035, lp: 3500 }); note(midi(76 + n * 3), t + .12, .12, { type: "square", vol: .035, lp: 3500 }); }),
-    sad: () => play(t => { note(midi(67), t, .25, { type: "triangle", vol: .05, f2: midi(63), glide: .25 }); note(midi(62), t + .22, .45, { type: "triangle", vol: .05, f2: midi(58), glide: .45, vib: 6 }); })
+    sad: () => play(t => { note(midi(67), t, .25, { type: "triangle", vol: .05, f2: midi(63), glide: .25 }); note(midi(62), t + .22, .45, { type: "triangle", vol: .05, f2: midi(58), glide: .45, vib: 6 }); }),
+    bell: () => play(t => [0, .16].forEach(d => { note(2637, t + d, .4, { type: "sine", vol: .05 }); note(3951, t + d, .22, { type: "sine", vol: .02 }); }))
   };
+
+  /* ---------- level sets: everything that differs between the Korea and the Japan game ---------- */
+  const SETS = {
+    korea: { id: "korea", name: "Chronicles of Novartis", levels: LEVELS_KR, landmarks: LANDMARKS_KR, notes: NOTES_KR, events: EVENTS_KR, bonus: BONUS_KR, bonusFx: BONUS_FX_KR,
+      fxIcon: FX_ICON_KR, hero: HERO_LINES_KR, excuse: EXCUSE_KR, rca: RCA_KR, songs: SONGS_KR, tx: {}, keys: KEYS.korea, font: "Outfit, Manrope", ride: "moped", sound: true },
+    japan: { id: "japan", name: "Chronicles of Novartis · Japan", levels: LEVELS_JP, landmarks: LANDMARKS_JP, notes: NOTES_JP, events: EVENTS_JP, bonus: BONUS_JP, bonusFx: BONUS_FX_JP,
+      fxIcon: FX_ICON_JP, hero: HERO_LINES_JP, excuse: EXCUSE_JP, rca: RCA_JP, songs: SONGS_JP, tx: TX_JP, keys: KEYS.japan, font: "Inter", ride: "bike", sound: false, snow: false,
+      // low hills around the cities, real mountains along the Tōkaidō and around Kyoto
+      alps: p => .42 + .3 * smooth(.2, .3, p) * (1 - smooth(.36, .46, p)) + .22 * smooth(.66, .76, p) * (1 - smooth(.86, .9, p)) - .2 * smooth(.08, .16, p) * (1 - smooth(.22, .26, p)) }
+  };
+  let SET = SETS.korea;
+  const zone = (L, i, a, b) => [(L.at + a) * TOTAL, ((SET.levels[i + 1] || { at: 1 }).at + b) * TOTAL];
+  function useSet(id) {
+    SET = SETS[id] || SETS.korea;
+    ({ levels: LEVELS, landmarks: LANDMARKS, notes: NOTES, events: EVENTS, bonus: BONUS, bonusFx: BONUS_FX, fxIcon: FX_ICON, hero: HERO_LINES, excuse: EXCUSE, rca: RCA, songs: SONGS, tx: TX, keys: KEY, font: FF } = SET);
+    KM = TX.km || 165;
+    AZ = LEVELS.findIndex(L => L.azores); AZ0 = AZ >= 0 ? LEVELS[AZ].at : 2; AZ1 = AZ >= 0 ? LEVELS[AZ + 1].at : 2;
+    AZD0 = AZ0 * TOTAL; AZD1 = AZ1 * TOTAL;
+    const hi = LEVELS.findIndex(L => L.hilly || L.azores); [HD0, HD1] = hi >= 0 ? [LEVELS[hi].at * TOTAL, (LEVELS[hi + 1] || { at: 1 }).at * TOTAL] : [2 * TOTAL, 2 * TOTAL];
+    const tr = LEVELS.findIndex(L => L.train); TRA = tr >= 0 ? zone(LEVELS[tr], tr, .012, -.008) : null; TR_M = reduced() ? 1.6 : 4;
+    const gl = LEVELS.find(L => L.gates); GATES = gl ? gl.gates.map(p => p * TOTAL) : null;
+    const zb = LEVELS.findIndex(L => L.zebra); ZEB = zb >= 0 ? zone(LEVELS[zb], zb, 0, 0) : null;
+    NORIDE = LEVELS.map((L, i) => L.noRide ? zone(L, i, -.01, 0) : null).filter(Boolean);
+    SND.on = read(KEY.sound, SET.sound);
+  }
+  useSet(DEFAULT_SET);
   let G = null, cv, ctx, W = 0, H = 0, dpr = 1, VW = 720, S = 1, TOP = 0, PX = 300, VK = 1, ZOOM = 1, TS = 1, raf = 0, last = 0;
   const bag = [];
   function reset() {
@@ -1237,7 +1999,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   function drawSplash(c, s) {
     const k = s.t / s.life, a = clamp(k > .72 ? 1 - (k - .72) / .28 : 1, 0, 1), sc = easeBack(Math.min(1, s.t / .22)) * (1 + Math.max(0, k - .72) * .5);
     c.save(); c.globalAlpha = a; c.translate(s.x, s.y + s.vy * s.t); c.rotate(s.rot); c.scale(sc * TS, sc * TS);
-    c.font = `italic 900 ${s.size}px Outfit, Manrope, system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.font = `italic 900 ${s.size}px ${FF}, system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
     const R = Math.max(c.measureText(s.txt).width * .66, s.size * 1.3);
     if (s.rays) { c.save(); c.rotate(s.t * .9); for (let i = 0; i < 16; i++) { c.rotate(Math.PI / 8); c.globalAlpha = a * .17; c.fillStyle = i % 2 ? s.col : "#fff"; c.beginPath(); c.moveTo(0, 0); c.lineTo(R * 1.9, -R * .26); c.lineTo(R * 1.9, R * .26); c.fill(); } c.restore(); c.globalAlpha = a; }
     c.beginPath(); for (let i = 0; i < s.spikes * 2; i++) { const an = i / (s.spikes * 2) * Math.PI * 2, r = i % 2 ? R * .74 : R * (1.04 + .08 * Math.sin(i * 2.3)); c.lineTo(Math.cos(an) * r, Math.sin(an) * r * .6); }
@@ -1283,14 +2045,14 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   }
   function crashMoped(o) {
     o.hit = true; G.fx.moped = 0; G.inv = 1.3; G.freeze = .08; shake(.35); flash("255,200,80", .3); SFX.hit(); SFX.sad(); vibrate(60);
-    splash("MOPED IN THE SHOP!", PX + 20, GY - G.y - 150, { size: 18, col: "#ffb347", life: 1.1 });
+    splash(TX.rideCrash || "MOPED IN THE SHOP!", PX + 20, GY - G.y - 150, { size: 18, col: "#ffb347", life: 1.1 });
     burst(PX + 10, GY - G.y - 20, 18, ["#2fb3a0", "#1d2133", "#fff"], "conf", 1.2);
-    G.combo = 0; updateCombo(); updateFx(true); quip("The moped is in the shop 🔧 Running again — no hearts lost.");
+    G.combo = 0; updateCombo(); updateFx(true); quip(TX.rideCrashQuip || "The moped is in the shop 🔧 Running again — no hearts lost.");
   }
   function startMoped() {
-    G.fx.moped = FX_LIFE.moped; G.rides++; G.punch = .06; flash("255,230,150", .35); SFX.vroom(); vibrate([20, 40, 20]);
-    splash("VROOOM! 🛵", Math.min(VW - 140, PX + 200), GY - 210, { size: 28, col: "#ffd166", rays: true, life: 1.3, vy: -6 });
-    confetti(PX, GY - G.y - 60, 30); updateFx(true); quip("Rental moped unlocked! Faster for 8 seconds — still jump the obstacles 🛵", true);
+    G.fx.moped = FX_LIFE.moped; G.rides++; G.punch = .06; flash("255,230,150", .35); SFX[TX.rideSfx || "vroom"](); vibrate([20, 40, 20]);
+    splash(TX.rideStart || "VROOOM! 🛵", Math.min(VW - 140, PX + 200), GY - 210, { size: 28, col: "#ffd166", rays: true, life: 1.3, vy: -6 });
+    confetti(PX, GY - G.y - 60, 30); updateFx(true); quip(TX.rideQuip || "Rental moped unlocked! Faster for 8 seconds — still jump the obstacles 🛵", true);
   }
   function hurt(o) {
     o.hit = true; G.lives--; G.inv = 1.6; G.freeze = .09; shake(.4); flash("255,60,80", .28); SFX.hit(); vibrate(70); updateLives(-1);
@@ -1316,7 +2078,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     if (b.type === "moped") {
       G.mopeds = Math.min(3, G.mopeds + 1); SFX.mopedTok(G.mopeds); burst(b.x, GY - (b.base || 0) - b.h, 12, ["#5ee0c8", "#fff", "#ffd166"], "spark", .7);
       if (G.mopeds >= 3 && G.fx.moped <= 0) { G.mopeds = 0; startMoped(); }
-      else splash(`🛵 ${G.mopeds}/3`, b.x, GY - (b.base || 0) - b.h - 30, { size: 15, col: "#5ee0c8", life: .8 });
+      else splash(`${FX_ICON.moped[0]} ${G.mopeds}/3`, b.x, GY - (b.base || 0) - b.h - 30, { size: 15, col: "#5ee0c8", life: .8 });
       updateFx(true); return;
     }
     if (b.type === "heart") {
@@ -1336,6 +2098,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   }
   function enterLevel(li) {
     G.level = li; G.levelT = 0; musicLevel(li);
+    if (LEVELS[li].noRide && G.fx.moped > 0) { G.fx.moped = 0; updateFx(true); if (TX.noRide) setTimeout(() => quip(TX.noRide), 400); }
     if (EVENTS[li]) openEvent(li); else showLevel(li);
   }
   /* countdown: the world holds still while the numbers pop, then GO eases her back up to speed */
@@ -1396,7 +2159,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   function gameOver() { G.state = "over"; G.endT = 0; G.v0 = G.v; saveBest(); musicStop(.3); setTimeout(() => SFX.over(), 250); }
   function finish() {
     G.state = "finish"; G.endT = 0; G.vy = Math.max(G.vy, 0); G.combo = 0; updateCombo();
-    addScore(500 + G.lives * 100, null); splash("MÜNCHEN!", PX + 40, GY - 210, { size: 30, col: "#ffd166", rays: true, life: 1.6, vy: -4 });
+    addScore(500 + G.lives * 100, null); splash(TX.finish || "MÜNCHEN!", PX + 40, GY - 210, { size: 30, col: "#ffd166", rays: true, life: 1.6, vy: -4 });
     saveBest(); SFX.win(); flash("255,240,200", .5); musicDuck(true);
   }
 
@@ -1424,7 +2187,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     if (G.state === "run") {
       if (G.dist >= G.nextObs && G.dist < TOTAL - 1400) spawnObstacle(p, v / G.slow);
       if (G.dist >= G.nextBonus && G.dist < TOTAL - 1400) spawnBonus();
-      if (G.dist >= G.nextMoped && G.dist < TOTAL - 1400) { if (G.fx.moped > 0 || inAz(G.dist + VW) || inAz(G.dist)) G.nextMoped = G.dist + 400; else spawnMoped(); }
+      if (G.dist >= G.nextMoped && G.dist < TOTAL - 1400) { if (G.fx.moped > 0 || noRide(G.dist + VW) || noRide(G.dist)) G.nextMoped = G.dist + 400; else spawnMoped(); }
       const li = levelAt(p); if (li !== G.level) enterLevel(li);
       // notes wait while a level pop-up is open, so they are never hidden behind it
       while (G.state === "run" && G.levelT > 3.3 && G.noteIdx < NOTES.length && p >= NOTES[G.noteIdx].p) showNote(NOTES[G.noteIdx++]);
@@ -1438,7 +2201,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
         if (o.hit || o.smashed) continue;
         const cx = o.x + o.w / 2, hw = o.w * o.k / 2 - 7, top = o.h * o.k - 5, pb = G.y - (o.base || 0);
         if (pr > cx - hw && pl < cx + hw) {
-          if (pb < top) { if (G.fx.yog > 0) smash(o); else if (G.fx.shield > 0) block(o); else if (G.inv <= 0) { if (G.fx.moped > 0) crashMoped(o); else hurt(o); } if (G.state !== "run") break; continue; }
+          if (pb < top) { if (G.god) continue; if (G.fx.yog > 0) smash(o); else if (G.fx.shield > 0) block(o); else if (G.inv <= 0) { if (G.fx.moped > 0) crashMoped(o); else hurt(o); } if (G.state !== "run") break; continue; }
           o.gap = Math.min(o.gap, pb - top);
         }
         if (!o.cleared && cx + hw < pl) clearObstacle(o, cx, hw);
@@ -1460,6 +2223,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     q.x = rand(-20, VW + 60);
     if (type === "rain") { q.y = init ? rand(yTop, GY) : yTop - 10; q.vx = rand(-170, -120); q.vy = rand(560, 680); q.s = rand(8, 16); q.col = "205,218,232"; q.x = rand(-20, VW + 200); return; }
     if (type === "fireflies") { q.y = rand(GY - 150, GY - 10); q.vx = rand(-20, 10); q.vy = rand(-8, 8); q.s = rand(1.4, 2.6); q.col = "255,230,120"; }
+    else if (type === "neon") { q.y = rand(GY - 200, GY - 16); q.vx = rand(-20, 10); q.vy = rand(-8, 8); q.s = rand(1.4, 2.6); q.col = pick(["255,80,170", "70,220,255", "255,210,70", "170,120,255"]); }
     else if (type === "motes") { q.y = init ? rand(yTop, GY) : GY + 10; q.vx = rand(-40, -10); q.vy = rand(-14, -6); q.s = rand(1, 2.2); q.col = "255,255,255"; }
     else { q.y = init ? rand(yTop, GY) : yTop - 10; q.vx = type === "snow" ? rand(-30, -8) : rand(-70, -30); q.vy = type === "snow" ? rand(16, 36) : rand(24, 48); q.s = type === "snow" ? rand(1.4, 3) : rand(2.4, 4);
       q.col = type === "snow" ? "255,255,255" : type === "leaves" ? pick(["233,130,58", "217,87,47", "242,179,61", "201,72,58"]) : pick(["255,170,200", "255,255,255", "255,214,232"]); }
@@ -1483,8 +2247,8 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     const yTop = -TOP / S - 20;
     G.amb.forEach(q => {
       q.ph += dt; q.life -= dt;
-      q.x += (q.vx + (q.type === "rain" ? 0 : Math.sin(q.ph * 1.7) * 14)) * dt - G.v * dt * .25; q.y += (q.vy + (q.type === "fireflies" ? Math.sin(q.ph * 2.3) * 12 : 0)) * dt;
-      if (q.x < -30 || q.y > GY + 60 || q.y < yTop - 20 || (q.type === "fireflies" && q.life < 0) || (q.type !== ambType() && Math.random() < dt * .8)) ambSpawn(q, false);
+      q.x += (q.vx + (q.type === "rain" ? 0 : Math.sin(q.ph * 1.7) * 14)) * dt - G.v * dt * .25; q.y += (q.vy + (q.type === "fireflies" || q.type === "neon" ? Math.sin(q.ph * 2.3) * 12 : 0)) * dt;
+      if (q.x < -30 || q.y > GY + 60 || q.y < yTop - 20 || ((q.type === "fireflies" || q.type === "neon") && q.life < 0) || (q.type !== ambType() && Math.random() < dt * .8)) ambSpawn(q, false);
     });
     G.spl.forEach(s => { s.t += dt; }); G.spl = G.spl.filter(s => s.t < s.life);
     G.parts.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.kind === "heart" ? -40 : q.kind === "spark" ? 140 : q.kind === "conf" ? 260 : 520) * dt; if (q.kind === "conf") { q.vx *= 1 - dt * 1.6; q.rot += q.vr * dt; } else if (q.kind === "spark") { q.vx *= 1 - dt * 1.5; q.vy *= 1 - dt * 1.2; } q.life -= dt; });
@@ -1502,7 +2266,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
 
   function update(dt) {
     G.t += dt; visuals(dt); cardTick(dt);
-    engine(G.state === "run" && riding(), G.v / 400);
+    engine(G.state === "run" && riding() && SET.ride !== "bike", G.v / 400);
     if (G.state === "count") { countTick(dt); if (G.state === "count") return; }
     if (G.state === "title" || G.state === "pause" || G.state === "event") return;
     if (G.freeze > 0) { G.freeze -= dt; return; }
@@ -1514,8 +2278,107 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   }
 
   /* ---------- rendering ---------- */
+  /* Japan: the Fushimi Inari gate tunnel along the climb (drawn behind her, on the terrain) */
+  function gates(c, terr) {
+    const [g0, g1] = GATES, sp = 30, last = Math.floor((g1 - g0) / sp);
+    for (let k = Math.max(0, Math.ceil((G.dist - PX - 60 - g0) / sp)); k <= last; k++) {
+      const x = PX + (g0 + k * sp - G.dist); if (x > VW + 60) break;
+      const big = k === 0 || k === last, yb = GY + 2 - terr(x), h = big ? 132 : 112;
+      c.fillStyle = "#c93a17"; c.fillRect(x - 16, yb - h + 14, 32, 6);
+      c.fillStyle = "#1d2133"; c.beginPath(); c.moveTo(x - 18 - (big ? 8 : 0), yb - h - 2); c.quadraticCurveTo(x, yb - h + 3, x + 18 + (big ? 8 : 0), yb - h - 2); c.lineTo(x + 17 + (big ? 8 : 0), yb - h - 9); c.quadraticCurveTo(x, yb - h - 4, x - 17 - (big ? 8 : 0), yb - h - 9); c.closePath(); c.fill();
+      c.fillStyle = "#e0471f"; c.fillRect(x - 17, yb - h - 1, 34, 5); c.fillRect(x - 4.5, yb - h, 9, h);
+      c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(x - 3.5, yb - h + 4, 2, h - 16);
+      c.fillStyle = "#1d2133"; c.fillRect(x - 5.5, yb - 12, 11, 12);
+    }
+  }
+  /* Japan: zebra crossings on the road through Shibuya */
+  function zebras(c) {
+    const [z0, z1] = ZEB, sp = 820;
+    for (let k = Math.max(0, Math.floor((G.dist - PX - 200 - z0) / sp)); z0 + k * sp < z1; k++) {
+      const x = PX + (z0 + 300 + k * sp - G.dist); if (x > VW + 40) break; if (x < -200) continue;
+      c.fillStyle = "rgba(255,255,255,.92)"; for (let j = 0; j < 9; j++) c.fillRect(x + j * 18, GY - 1, 11, 15);
+    }
+  }
+  /* sub-path rounded rectangle (no beginPath, so several can share one path) */
+  function rrSub(c, x, y, w, h, r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  /* Japan: a cut-away Shinkansen car spanning the train stretch — she runs down the aisle, the scenery rushes past the windows */
+  function trainCar(c, t, D) {
+    const [A, B] = TRA, x0 = PX + (A - G.dist), x1 = PX + (B - G.dist);
+    if (x1 < -260 || x0 > VW + 260) return;
+    const roof = GY - 262, wTop = GY - 178, wH = 74, l = Math.max(x0, -60), r = Math.min(x1, VW + 60), spW = 170;
+    const nose = (xe, dir) => {
+      c.save(); c.translate(xe, 0); c.scale(dir, 1);
+      c.fillStyle = "#f5f7fa"; c.beginPath(); c.moveTo(0, roof); c.bezierCurveTo(70, roof, 150, GY - 130, 200, GY - 24); c.quadraticCurveTo(206, GY - 6, 192, GY + 4); c.lineTo(0, GY + 34); c.closePath(); c.fill();
+      c.strokeStyle = "#1d4fa3"; c.lineWidth = 5; c.beginPath(); c.moveTo(0, GY - 96); c.bezierCurveTo(60, GY - 96, 140, GY - 70, 198, GY - 22); c.stroke();
+      c.strokeStyle = "#1d4fa3"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, GY - 86); c.bezierCurveTo(60, GY - 86, 130, GY - 64, 186, GY - 14); c.stroke();
+      c.fillStyle = "#1d2a4d"; c.beginPath(); c.moveTo(40, roof + 18); c.quadraticCurveTo(96, roof + 26, 120, GY - 150); c.lineTo(84, GY - 150); c.quadraticCurveTo(70, roof + 40, 40, roof + 36); c.closePath(); c.fill();
+      c.fillStyle = "#fff7c2"; c.beginPath(); c.ellipse(176, GY - 34, 6, 3, .5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "rgba(17,22,40,.18)"; c.fillRect(0, roof, 4, GY + 34 - roof);
+      c.restore();
+    };
+    if (r > l) {
+      // back wall with the windows cut out
+      const k0 = Math.floor((G.dist - PX + l - A - 50) / spW) - 1, k1 = Math.ceil((G.dist - PX + r - A) / spW);
+      c.beginPath(); c.rect(l, roof, r - l, GY - roof);
+      const wins = [];
+      for (let k = Math.max(0, k0); k <= k1; k++) { const wx = PX + (A + 60 + k * spW - G.dist); if (wx + 124 > B - G.dist + PX - 30) break; wins.push(wx); rrSub(c, wx, wTop, 124, wH, 14); }
+      const wall = c.createLinearGradient(0, roof, 0, GY); wall.addColorStop(0, "#f1efe9"); wall.addColorStop(.62, "#e7e3da"); wall.addColorStop(.63, "#d6d0c4"); wall.addColorStop(1, "#cbc4b6");
+      c.fillStyle = wall; c.fill("evenodd");
+      // glass sheen + the scenery streaking past
+      c.save(); c.beginPath(); wins.forEach(wx => rrSub(c, wx, wTop, 124, wH, 14)); c.clip();
+      c.fillStyle = "rgba(200,225,255,.12)"; c.fillRect(l, wTop, r - l, wH);
+      if (!reduced()) { c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1; for (let i = 0; i < 16; i++) { const span = VW + 400, x = ((hash(i * 3.3) * span - D * 1.4) % span + span) % span - 200, y = wTop + 6 + hash(i * 7.1) * (wH - 12); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40 + hash(i) * 60, y); c.stroke(); } }
+      c.restore();
+      c.strokeStyle = "#b9b3a6"; c.lineWidth = 3; wins.forEach(wx => { c.beginPath(); rrSub(c, wx, wTop, 124, wH, 14); c.stroke(); });
+      c.fillStyle = "rgba(255,255,255,.5)"; wins.forEach(wx => c.fillRect(wx + 8, wTop + 4, 30, 3));
+      // ceiling, luggage rack with suitcases and seat numbers
+      c.fillStyle = "#f8f8f6"; c.fillRect(l, roof, r - l, 22); c.fillStyle = "rgba(255,250,220,.9)"; c.fillRect(l, roof + 22, r - l, 4);
+      c.fillStyle = "#9aa0ad"; c.fillRect(l, GY - 206, r - l, 5); c.fillStyle = "#c4c8d2"; c.fillRect(l, GY - 201, r - l, 2);
+      for (let k = Math.max(0, k0); k <= k1; k++) { const sx = PX + (A + 60 + k * spW - G.dist);
+        if (hash(k * 5.1) > .45) { c.fillStyle = ["#e8557a", "#3b62d8", "#2fb3a0", "#ffd166"][k % 4]; rr(c, sx + 20 + hash(k) * 50, GY - 230, 34, 24, 4); c.fill(); }
+        c.fillStyle = "#fff"; rr(c, sx + 46, GY - 199, 30, 11, 2); c.fill(); text(c, `${k + 1}E`, sx + 61, GY - 193.5, 6.6, "#1d4fa3", 900); }
+      // seats in profile (facing the direction of travel), sleepy passengers
+      for (let k = Math.max(0, k0 * 2); k <= k1 * 2 + 1; k++) {
+        const sx = PX + (A + 56 + k * spW / 2 - G.dist); if (sx < l - 60 || sx > r + 20 || sx > PX + (B - G.dist) - 80) continue;
+        const busy = hash(k * 2.7) > .38;
+        if (busy) {
+          c.fillStyle = ["#3a4058", "#5b4a3a", "#2f3650"][k % 3]; rr(c, sx + 4, GY - 82, 18, 34, 6); c.fill();
+          const nod = Math.sin(t * 1.3 + k) * .12; c.save(); c.translate(sx + 14, GY - 90); c.rotate(.35 + nod);
+          c.fillStyle = P.skin; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = k % 4 ? "#1d1d24" : "#8a8a90"; c.beginPath(); c.arc(-1, -2, 8.4, Math.PI * .95, Math.PI * 2.05); c.fill();
+          c.strokeStyle = "#2b1f1d"; c.lineWidth = 1; c.beginPath(); c.moveTo(2, 1); c.lineTo(5, 1); c.stroke(); c.restore();
+          if (k % 3 === 0) { const z = (t * .6 + hash(k)) % 1; c.globalAlpha = 1 - z; text(c, "z", sx + 24 + z * 6, GY - 104 - z * 14, 7 + z * 4, "#4b5270", 900); c.globalAlpha = 1; }
+        }
+        c.save(); c.translate(sx, GY - 46); c.rotate(-.12);
+        c.fillStyle = "#2c5aa0"; rr(c, -6, -66, 13, 70, 6); c.fill(); c.fillStyle = "#f4f4f2"; rr(c, -7, -66, 15, 16, 5); c.fill(); c.restore();
+        c.fillStyle = "#2c5aa0"; rr(c, sx - 2, GY - 50, 34, 10, 4); c.fill(); c.fillStyle = "#3a3f5c"; c.fillRect(sx + 6, GY - 40, 5, 34); c.fillRect(sx - 2, GY - 8, 22, 4);
+        c.fillStyle = "#8d93a6"; rr(c, sx - 4, GY - 60, 26, 4, 2); c.fill();
+      }
+      // floor and under-floor: the aisle she runs on, then bogies on the rails
+      c.fillStyle = "#4b5470"; c.fillRect(l, GY - 2, r - l, 16); c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(l, GY - 2, r - l, 2);
+      c.fillStyle = "#f5f7fa"; c.fillRect(l, GY + 14, r - l, 22); c.fillStyle = "#1d4fa3"; c.fillRect(l, GY + 20, r - l, 4);
+      c.fillStyle = "#3a3f5c"; c.fillRect(-60, GY + 50, VW + 120, 3);
+      for (let k = Math.max(0, Math.floor((G.dist - PX + l - A) / 340)); ; k++) { const bx = PX + (A + 80 + k * 340 - G.dist); if (bx > r - 40 || bx > PX + (B - G.dist) - 100) break;
+        c.fillStyle = "#2a2f45"; c.fillRect(bx - 4, GY + 36, 64, 8); [bx + 6, bx + 50].forEach(wx => { c.fillStyle = "#1d2133"; c.beginPath(); c.arc(wx, GY + 44, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = "#8d93a6"; c.beginPath(); c.arc(wx, GY + 44, 2.6, 0, Math.PI * 2); c.fill(); }); }
+      // the roof outside: white shell, a pantograph or two
+      c.fillStyle = "#f5f7fa"; c.fillRect(l, roof - 16, r - l, 16); c.fillStyle = "rgba(17,22,40,.12)"; c.fillRect(l, roof - 1, r - l, 1);
+      c.fillStyle = "#1d4fa3"; c.fillRect(l, roof - 6, r - l, 2);
+      [A + 900, B - 1100].forEach(px => { const x = PX + (px - G.dist); if (x < l - 40 || x > r + 40) return;
+        c.strokeStyle = "#5b6178"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 18, roof - 16); c.lineTo(x, roof - 40); c.lineTo(x + 18, roof - 16); c.moveTo(x - 14, roof - 44); c.lineTo(x + 14, roof - 44); c.moveTo(x, roof - 40); c.lineTo(x, roof - 44); c.stroke(); });
+    }
+    nose(x0, -1); nose(x1, 1);
+  }
+  /* Japan rain: she runs with a ¥500 umbrella on her shoulder */
+  function umbrellaOn(c, t, mode) {
+    c.save(); c.translate(2, -70); c.rotate(-.5 + (mode === "run" ? Math.sin(G.ph) * .04 : 0));
+    c.strokeStyle = "#5b6178"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 10); c.lineTo(0, -62); c.stroke();
+    c.fillStyle = "rgba(232,85,122,.82)"; c.beginPath(); c.moveTo(-38, -56);
+    for (let k = 0; k <= 8; k++) { const a = Math.PI + k / 8 * Math.PI; c.lineTo(Math.cos(a) * 38, -60 + Math.sin(a) * 22 + (k % 2 ? 0 : 4)); }
+    c.closePath(); c.fill(); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1; for (let k = 1; k < 8; k++) { const a = Math.PI + k / 8 * Math.PI; c.beginPath(); c.moveTo(0, -82); c.lineTo(Math.cos(a) * 38, -60 + Math.sin(a) * 22); c.stroke(); }
+    c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.ellipse(-14, -76, 12, 3, -.4, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
   function draw() {
-    const c = ctx, p = progress(), t = G.t, pal = palette(p);
+    const c = ctx, p = progress(), t = G.t, pal = palette(p), D = od(G.dist);
     c.setTransform(dpr * S, 0, 0, dpr * S, 0, TOP * dpr);
     const yTop = -TOP / S - 4, yBot = (H - TOP) / S + 4;
     c.save();
@@ -1528,16 +2391,18 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     sky(c, -80, yTop - 140, VW + 160, GY - yTop + 144, pal, t, VW);
     sunMoon(c, VW, p, pal, t);
     const L = LEVELS[G.level], gx = G.state === "title" ? VW + 200 - (t * 30) % (VW + 700) : VW + 140 - G.levelT * 44;
-    if (gx > -420) skyGag(c, L.gag, gx, t, G.her);
-    clouds(c, VW, G.dist, t, pal, ZOOM > 1 ? TOP / S : 0);
+    if (gx > -420) skyGag(c, L.gag, gx, t, G.her, G.me);
+    clouds(c, VW, D, t, pal, ZOOM > 1 ? TOP / S : 0);
     if (G.bolt) { const b = G.bolt; c.save(); c.globalAlpha = clamp(b.t / .22, 0, 1); c.strokeStyle = "#f4f7ff"; c.lineWidth = 3; c.lineJoin = "round"; c.shadowColor = "#bcd2ff"; c.shadowBlur = 14;
       c.beginPath(); let bx = b.x, by = yTop; c.moveTo(bx, by); for (let i = 1; i <= 7; i++) { bx += (hash(b.seed * 99 + i) - .5) * 60; by += (GY - 90 - yTop) / 7; c.lineTo(bx, by); } c.stroke(); c.restore(); }
-    mountains(c, VW, GY, G.dist, p, pal);
+    mountains(c, VW, GY, D, p, pal);
+    const lmX = l => PX + (l.f < 1 ? od(l.p * TOTAL) - D : l.p * TOTAL - G.dist) * l.f + l.off, covers = [];
+    LANDMARKS.forEach(l => { if (!l.back) return; const x = lmX(l); if (x < -420 || x > VW + 420) return; c.save(); c.translate(x, GY - 8); l.draw(c, t); c.restore(); });
+    skyline(c, VW, GY, D, pal);
     const azK = smooth(AZ0 - .012, AZ0 + .012, p) * (1 - smooth(AZ1 - .012, AZ1 + .012, p)), terr = x => terrain(G.dist + x - PX);
     azoresBack(c, VW, GY, G.dist, t, azK);
-    const lights = hills(c, VW, GY, G.dist, p, pal, t);
-    const lmX = l => PX + (l.p * TOTAL - G.dist) * l.f + l.off, covers = [];
-    LANDMARKS.forEach(l => { if (l.f >= 1) return; const x = lmX(l); if (x < -320 || x > VW + 320) return; covers.push(x); c.save(); c.translate(x, GY - 8); l.draw(c, t); c.restore(); });
+    const lights = hills(c, VW, GY, D, p, pal, t);
+    LANDMARKS.forEach(l => { if (l.f >= 1 || l.back) return; const x = lmX(l); if (x < -320 || x > VW + 320) return; covers.push(x); c.save(); c.translate(x, GY - 8); l.draw(c, t); c.restore(); });
     if (pal.n > .01) {
       c.fillStyle = `rgba(12,14,44,${.34 * pal.n})`; c.fillRect(-80, yTop - 140, VW + 160, GY - yTop + 150);
       c.save(); c.globalCompositeOperation = "lighter";
@@ -1546,18 +2411,21 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     }
     G.rockets.forEach(r => { c.fillStyle = r.col; c.fillRect(r.x - 1.2, r.y, 2.4, 9); c.fillStyle = "rgba(255,220,160,.5)"; c.fillRect(r.x - .6, r.y + 9, 1.2, 14); });
     ground(c, VW, GY, G.dist, p, pal, yBot + 80, terr);
+    if (ZEB) zebras(c);
+    if (GATES) gates(c, terr);
+    if (TRA) trainCar(c, t, D);
     LANDMARKS.forEach(l => { if (l.f < 1) return; const x = lmX(l); if (x < -120 || x > VW + 120) return; c.save(); c.translate(x, GY - 1 - terr(x)); l.draw(c, t); c.restore(); });
     G.lines.forEach(l => { const g = c.createLinearGradient(l.x, 0, l.x + l.len, 0); g.addColorStop(0, `rgba(255,255,255,${l.a * (1 - .6 * pal.n)})`); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(l.x, l.y, l.len, 1.6); });
     G.obs.forEach(o => {
       if (o.smashed) return;
       c.save(); c.translate(o.x + o.w / 2, GY + 1 - (o.base || 0)); if (o.base) c.rotate(-Math.atan(slopeAt(o.wd)) * .7); c.scale(o.k, o.k * (1 + Math.sin(t * 6 + o.seed * 9) * .015)); c.translate(-o.w / 2, 0); if (o.hit) c.globalAlpha = .55; drawObstacle(c, o, t); c.restore();
-      if (o.label && o.x < VW) { const lx = o.x + o.w / 2, ly = GY - (o.base || 0) - o.h * o.k - 20 - 11 * TS + Math.sin(t * 4) * 2; c.save(); c.translate(lx, ly); c.scale(TS, TS); c.font = "800 11px Outfit, Manrope, system-ui"; const tw = c.measureText(o.label).width + 18;
+      if (o.label && o.x < VW) { const lx = o.x + o.w / 2, ly = GY - (o.base || 0) - o.h * o.k - 20 - 11 * TS + Math.sin(t * 4) * 2; c.save(); c.translate(lx, ly); c.scale(TS, TS); c.font = `800 11px ${FF}, system-ui`; const tw = c.measureText(o.label).width + 18;
         c.fillStyle = "rgba(17,22,40,.88)"; rr(c, -tw / 2, -11, tw, 22, 11); c.fill(); text(c, o.label, 0, 0, 11, "#fff", 800); c.restore(); }
     });
     G.bon.forEach(b => {
       const by = GY - (b.base || 0) - b.h + Math.sin(t * 3 + b.seed * 6) * 4; c.save(); c.translate(b.x, by); if (b.type !== "heart") c.scale(1 + Math.sin(t * 5 + b.seed) * .05, 1 + Math.sin(t * 5 + b.seed) * .05); drawBonus(c, b, t); c.restore();
       if (b.type !== "heart" && b.type !== "moped") for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1 + b.seed * 6, r = 26 + Math.sin(t * 3 + i) * 4, tw = .5 + .5 * Math.sin(t * 7 + i * 3); c.fillStyle = `rgba(255,255,255,${.9 * tw})`; c.save(); c.translate(b.x + Math.cos(a) * r, by + Math.sin(a) * r); c.rotate(Math.PI / 4); c.fillRect(-1.6, -1.6, 3.2, 3.2); c.restore(); }
-      if (b.label) { c.save(); c.translate(b.x, by - 30 - 11 * TS); c.scale(TS, TS); c.font = "800 11px Outfit, Manrope, system-ui"; const tw = c.measureText(b.label).width + 18; c.fillStyle = "rgba(232,85,122,.94)"; rr(c, -tw / 2, -11, tw, 22, 11); c.fill(); text(c, b.label, 0, 0, 11, "#fff", 800); c.restore(); }
+      if (b.label) { c.save(); c.translate(b.x, by - 30 - 11 * TS); c.scale(TS, TS); c.font = `800 11px ${FF}, system-ui`; const tw = c.measureText(b.label).width + 18; c.fillStyle = "rgba(232,85,122,.94)"; rr(c, -tw / 2, -11, tw, 22, 11); c.fill(); text(c, b.label, 0, 0, 11, "#fff", 800); c.restore(); }
     });
     const hx = PX + (TOTAL - G.dist) + 74;
     if (hx < VW + 80) { c.save(); c.translate(hx, GY); c.fillStyle = "rgba(17,22,40,.14)"; c.beginPath(); c.ellipse(0, 1, 18, 4, 0, 0, Math.PI * 2); c.fill(); drawHim(c, t, G.state === "finish" && G.hug > .85 ? "hug" : "wave"); c.restore(); }
@@ -1576,12 +2444,13 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     else if (G.state === "title") mode = t % 5 < 1.4 ? "wave" : "idle";
     if (ride && mode !== "fall") {
       if (G.fx.moped > 0 && G.fx.moped < 1.6 && Math.floor(t * 8) % 2) c.globalAlpha = .55;
-      drawMoped(c, t, G.dist / 9.5, pal.n > .3 || azK > .3);
+      if (SET.ride === "bike") drawBike(c, t, G.dist / 11.5, pal.n > .3); else drawMoped(c, t, G.dist / 9.5, pal.n > .3 || azK > .3);
       c.save(); c.translate(-14, -8); drawHer(c, G.ph, "ride", t, { flow: G.hair, lift: G.hlift }); c.restore();
       if (G.state === "run" && !G.air) for (let i = 0; i < 2; i++) { const k = (t * 3 + i * .5) % 1; c.fillStyle = `rgba(170,176,190,${.45 * (1 - k)})`; c.beginPath(); c.arc(-48 - k * 26, -10 - k * 8, 3 + k * 6, 0, Math.PI * 2); c.fill(); }
     } else {
-      if (ride && mode === "fall") { c.save(); c.translate(40, 0); c.rotate(.45); drawMoped(c, t, 0, false); c.restore(); }
+      if (ride && mode === "fall") { c.save(); c.translate(40, 0); c.rotate(.45); if (SET.ride === "bike") drawBike(c, t, 0, false); else drawMoped(c, t, 0, false); c.restore(); }
       drawHer(c, G.ph, mode, t, { flow: G.hair, lift: G.hlift });
+      if (L.umbrella && mode !== "fall" && G.state !== "title") umbrellaOn(c, t, mode);
     }
     c.restore();
     if (G.fx.shield > 0) {
@@ -1596,7 +2465,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     // ambience, particles, pops, splashes
     c.save(); c.globalCompositeOperation = "source-over";
     G.amb.forEach(q => {
-      if (q.type === "fireflies") { const b = .5 + .5 * Math.sin(q.ph * 4); c.save(); c.globalCompositeOperation = "lighter"; const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, 9); g.addColorStop(0, `rgba(${q.col},${.85 * b})`); g.addColorStop(1, `rgba(${q.col},0)`); c.fillStyle = g; c.fillRect(q.x - 9, q.y - 9, 18, 18); c.restore(); }
+      if (q.type === "fireflies" || q.type === "neon") { const b = .5 + .5 * Math.sin(q.ph * 4); c.save(); c.globalCompositeOperation = "lighter"; const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, 9); g.addColorStop(0, `rgba(${q.col},${.85 * b})`); g.addColorStop(1, `rgba(${q.col},0)`); c.fillStyle = g; c.fillRect(q.x - 9, q.y - 9, 18, 18); c.restore(); }
       else if (q.type === "rain") { c.strokeStyle = `rgba(${q.col},.55)`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * q.s / 600, q.y - q.s); c.stroke(); }
       else if (q.type === "leaves" || q.type === "petals") { c.save(); c.translate(q.x, q.y); c.rotate(q.ph * 2.2); c.fillStyle = `rgba(${q.col},.9)`; c.beginPath(); c.ellipse(0, 0, q.s, q.s * .5, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
       else { c.fillStyle = `rgba(${q.col},${q.type === "motes" ? .45 : .85})`; c.beginPath(); c.arc(q.x, q.y, q.s, 0, Math.PI * 2); c.fill(); }
@@ -1610,7 +2479,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
       else { c.beginPath(); c.arc(q.x, q.y, q.size, 0, Math.PI * 2); c.fill(); }
     });
     c.globalAlpha = 1;
-    G.pops.forEach(q => { c.globalAlpha = clamp(q.life * 1.6, 0, 1); c.save(); c.translate(q.x, q.y); c.scale(TS, TS); c.font = "900 14px Outfit, Manrope, system-ui"; c.lineWidth = 4; c.strokeStyle = "rgba(255,255,255,.9)"; c.textAlign = "center"; c.strokeText(q.txt, 0, 0); text(c, q.txt, 0, 0, 14, q.col, 900); c.restore(); });
+    G.pops.forEach(q => { c.globalAlpha = clamp(q.life * 1.6, 0, 1); c.save(); c.translate(q.x, q.y); c.scale(TS, TS); c.font = `900 14px ${FF}, system-ui`; c.lineWidth = 4; c.strokeStyle = "rgba(255,255,255,.9)"; c.textAlign = "center"; c.strokeText(q.txt, 0, 0); text(c, q.txt, 0, 0, 14, q.col, 900); c.restore(); });
     c.globalAlpha = 1;
     G.spl.forEach(s => drawSplash(c, s));
     c.restore();
@@ -1678,7 +2547,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     if (force || key !== fxKey) {
       fxKey = key;
       hud.chips.innerHTML = on.map(k => `<span class="nvx-chip" style="--k:${FX_ICON[k][1]}" data-k="${k}">${FX_ICON[k][0]}<b><i></i></b></span>`).join("") +
-        (G.mopeds > 0 && G.fx.moped <= 0 ? `<span class="nvx-chip nvx-mop" aria-label="${G.mopeds} of 3 mopeds">🛵<em>${"●".repeat(G.mopeds)}${"○".repeat(3 - G.mopeds)}</em></span>` : "");
+        (G.mopeds > 0 && G.fx.moped <= 0 ? `<span class="nvx-chip nvx-mop" aria-label="${G.mopeds} of 3 ${TX.rideNoun || "mopeds"}">${FX_ICON.moped[0]}<em>${"●".repeat(G.mopeds)}${"○".repeat(3 - G.mopeds)}</em></span>` : "");
     }
     hud.chips.querySelectorAll(".nvx-chip[data-k]").forEach(ch => { ch.querySelector("i").style.width = (G.fx[ch.dataset.k] / FX_LIFE[ch.dataset.k] * 100).toFixed(1) + "%"; });
   }
@@ -1686,7 +2555,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     const s = Math.round(G.score); if (s !== hudScore) { if (s - hudScore >= 25 && hudScore >= 0) restart(hud.score, "bump"); hudScore = s; }
     hudShown = Math.abs(hudShown - s) < 1 ? s : hudShown + (s - hudShown) * .25; hud.score.textContent = `★ ${Math.round(hudShown)}`;
     const p = Math.round(progress() * 1000) / 10; if (p !== hudP) { hudP = p; hud.fill.style.width = p + "%"; hud.me.style.left = p + "%"; }
-    if (lvlShown !== G.level) { lvlShown = G.level; hud.lvl.textContent = `${LEVELS[G.level].tag} · ${LEVELS[G.level].name}`; }
+    if (lvlShown !== G.level) { lvlShown = G.level; hud.lvl.textContent = `${LEVELS[G.level].tag} · ${W < 600 && LEVELS[G.level].short ? LEVELS[G.level].short : LEVELS[G.level].name}`; }
     updateFx(false);
   }
   let quipTimer = 0;
@@ -1709,7 +2578,7 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
   }
   /* ---------- pop-up cards: spring in/out, staggered content, little toys inside ---------- */
   const stat = (label, n, pre = "", cls = "") => `<span class="${cls}"><b data-n="${n}" data-pre="${esc(pre)}">${esc(pre)}${n}</b>${label}</span>`;
-  const levelStrip = () => `<div class="nvx-levels">${LEVELS.map((L, i) => `<span style="--a:${L.sky[0]};--b:${L.sky[2]}"><b>${i + 1}</b>${esc(L.name.replace("Kufstein ", "").replace(" in Innsbruck", "").replace("Horrors of ", "😱 "))}</span>`).join("")}</div>`;
+  const levelStrip = () => `<div class="nvx-levels">${LEVELS.map((L, i) => `<span style="--a:${L.sky[0]};--b:${L.sky[2]}"><b>${i + 1}</b>${esc(L.short || L.name.replace("Kufstein ", "").replace(" in Innsbruck", "").replace("Horrors of ", "😱 "))}</span>`).join("")}</div>`;
   const fillNames = t => t.replace(/\{me\}/g, G.me).replace(/\{her\}/g, G.her);
   let timers = [], hideTok = 0, cardKind = "", cardT0 = 0;
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
@@ -1753,7 +2622,15 @@ dialog#nvx-game::backdrop{background:rgba(15,19,32,.55)}
     clearLater(); hideTok++; cardKind = kind; cardT0 = performance.now();
     let h = "";
     if (kind === "title") {
-      h = `<p class="nvx-eyebrow">A satirical runner in six levels</p><h2>Chronicles of Novartis</h2>
+      if (TX.sub) h = `<p class="nvx-eyebrow">${esc(TX.eyebrow)}</p><h2>Chronicles of Novartis</h2>
+<div class="nvx-hero"><canvas width="${96 * dpr}" height="${120 * dpr}" aria-label="Tap ${her} to say hi" role="button" tabindex="0"></canvas><p class="nvx-bubble">Psst… tap me! 👋</p></div>
+<p class="nvx-sub">${TX.sub(her, me, ROLE)}</p>
+${levelStrip()}
+${TX.legend}
+<p class="nvx-keys">${touchFirst() ? "Tap anywhere to jump · tap again in the air for a double jump" : "<kbd>Space</kbd> to jump · again in the air for a double jump · <kbd>P</kbd> pause · <kbd>M</kbd> sound"}</p>
+<div class="nvx-actions"><button type="button" class="nvx-btn go" data-a="start">Start running ▸</button></div>
+${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
+      else h = `<p class="nvx-eyebrow">A satirical runner in six levels</p><h2>Chronicles of Novartis</h2>
 <div class="nvx-hero"><canvas width="${96 * dpr}" height="${120 * dpr}" aria-label="Tap ${her} to say hi" role="button" tabindex="0"></canvas><p class="nvx-bubble">Psst… tap me! 👋</p></div>
 <p class="nvx-sub">${her} has to get from <b>Innsbruck</b> to <b>München</b> — ${me} is waiting there. Jump over the QA life, grab the good stuff, keep the combo alive.</p>
 ${levelStrip()}
@@ -1774,21 +2651,21 @@ ${levelStrip()}
 ${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
     } else if (kind === "pause") {
       const lvl = Math.max(0, 100 - G.sips * 20);
-      h = `<p class="nvx-eyebrow">Coffee break ☕</p><h2>Paused</h2><p class="nvx-sub">${pick(["The escalations will wait. Probably.", "Hans the truck driver is fine. He has sandwiches.", "Out of office: 5 minutes. Maybe 6."])}</p>
+      h = `<p class="nvx-eyebrow">Coffee break ☕</p><h2>Paused</h2><p class="nvx-sub">${pick(TX.pause || ["The escalations will wait. Probably.", "Hans the truck driver is fine. He has sandwiches.", "Out of office: 5 minutes. Maybe 6."])}</p>
 <div class="nvx-play"><button type="button" class="nvx-cup" data-a="sip" aria-label="Sip the coffee"><i class="steam"></i><i class="steam"></i><i class="steam"></i><span class="mug" style="--lvl:${lvl * .8}%"></span><span class="handle"></span></button>
 <div><b>Caffeine level</b><div class="nvx-meter"><i style="--m:${Math.min(100, G.sips * 20)}%"></i></div><small class="nvx-cupnote">${G.coffeeDone ? "Fully caffeinated ⚡" : "Tap the cup to sip"}</small></div></div>
 <div class="nvx-excuse"><button type="button" class="nvx-btn ghost small" data-a="excuse">🎲 Excuse for the boss</button><p><span class="nvx-typed done">Need a reason to stay on this break?</span></p></div>
 <div class="nvx-actions"><button type="button" class="nvx-btn ghost" data-a="close">Back to the trip</button><button type="button" class="nvx-btn go" data-a="resume">Resume ▸</button></div>`;
     } else if (kind === "over") {
-      h = `<i class="nvx-stamp no">REJECTED</i><p class="nvx-eyebrow">Out of office · ${esc(LEVELS[G.level].tag)}</p><h2>${pick(["Escalated. Again.", "Ticket closed: won't fix", "Batch on hold", "Too many CCs", "Deviation #4711"])}</h2>
-<p class="nvx-sub">${her} made it ${km} km of ${KM} — ${me} is still waiting in München. Have a slice of cheesecake and try again.</p>
+      h = `<i class="nvx-stamp no">REJECTED</i><p class="nvx-eyebrow">Out of office · ${esc(LEVELS[G.level].tag)}</p><h2>${pick(TX.overTitles || ["Escalated. Again.", "Ticket closed: won't fix", "Batch on hold", "Too many CCs", "Deviation #4711"])}</h2>
+<p class="nvx-sub">${TX.overSub ? TX.overSub(her, me, km, KM) : `${her} made it ${km} km of ${KM} — ${me} is still waiting in München. Have a slice of cheesecake and try again.`}</p>
 <div class="nvx-stats">${stat("score", score, "★ ")}${stat("km run", km)}${stat("best combo", G.bestCombo, "🔥 ")}${stat(G.newBest ? "new best!" : "best", G.best, "★ ", G.newBest ? "best" : "")}</div>
 <div class="nvx-rca"><h3>Root-cause analysis</h3><div class="nvx-reels">${[0, 1, 2].map(i => `<span class="nvx-reel"><i class="nvx-strip"><span>???</span></i></span>`).join("")}</div><p><span class="nvx-typed done">Spinning up the CAPA machine…</span></p><button type="button" class="nvx-btn ghost small" data-a="rca">🎰 Spin again</button></div>
 <div class="nvx-actions"><button type="button" class="nvx-btn ghost" data-a="close">Back to the trip</button><button type="button" class="nvx-btn go" data-a="start">Run again ▸</button></div>`;
     } else if (kind === "win") {
-      h = `<i class="nvx-stamp ok wait" data-a="stamp">RELEASED ✓</i><p class="nvx-eyebrow">Willkommen in München</p><h2>Made it to ${me} 💗</h2>
+      h = `<i class="nvx-stamp ok wait" data-a="stamp">RELEASED ✓</i><p class="nvx-eyebrow">${TX.winEyebrow || "Willkommen in München"}</p><h2>Made it to ${me} 💗</h2>
 <p class="nvx-sub">${G.cleared} problems jumped, ${G.smashed + G.blocked} smashed or blocked, ${G.closeCalls} close call${G.closeCalls === 1 ? "" : "s"}, ${G.picked} treats grabbed.</p>
-<div class="nvx-sign"><span class="x">✕</span><canvas aria-label="Signature pad"></canvas><span class="hint">✍️ Sign here to release batch “Weekend”</span><button type="button" class="nvx-btn ghost" data-a="autosign">Sign for me</button></div>
+<div class="nvx-sign"><span class="x">✕</span><canvas aria-label="Signature pad"></canvas><span class="hint">${TX.winSign || "✍️ Sign here to release batch “Weekend”"}</span><button type="button" class="nvx-btn ghost" data-a="autosign">Sign for me</button></div>
 <div class="nvx-stats">${stat("score", score, "★ ")}${stat("lives left", G.lives, "❤️ ")}${stat("best combo", G.bestCombo, "🔥 ")}${stat(G.newBest ? "new best!" : "best", G.best, "★ ", G.newBest ? "best" : "")}</div>
 <div class="nvx-actions"><button type="button" class="nvx-btn ghost" data-a="close">Back to the trip</button><button type="button" class="nvx-btn go" data-a="start">Run again ▸</button></div>`;
     } else if (kind === "event") {
@@ -1843,7 +2720,7 @@ ${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
   /* pause: coffee + excuse generator */
   function sip() {
     const cup = hud.card.querySelector(".nvx-cup"); if (!cup) return;
-    if (G.sips >= 5) { const n = hud.card.querySelector(".nvx-cupnote"); if (n) { n.textContent = "Empty. Hans is making a refill ☕"; restart(n, "nvx-wiggle"); } SFX.sad(); return; }
+    if (G.sips >= 5) { const n = hud.card.querySelector(".nvx-cupnote"); if (n) { n.textContent = TX.refill || "Empty. Hans is making a refill ☕"; restart(n, "nvx-wiggle"); } SFX.sad(); return; }
     G.sips++; SFX.slurp(); restart(cup, "sip");
     cup.querySelector(".mug").style.setProperty("--lvl", Math.max(0, 100 - G.sips * 20) * .8 + "%");
     hud.card.querySelector(".nvx-meter i").style.setProperty("--m", G.sips * 20 + "%");
@@ -1972,10 +2849,13 @@ ${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
     if (G.state === "run" || G.state === "count") { e.preventDefault(); pause(); }
     else if (G.state === "event") { e.preventDefault(); if (evDone) endEvent(); else chooseEvent(-1); }
   });
+  let onCloseCb = null;
   dlg.addEventListener("close", () => {
     cancelAnimationFrame(raf); raf = 0; musicStop(.2); engine(false, 0); noteQueue.length = 0; noteBusy = false; clearLater(); hud.scrim.classList.remove("on");
     if (window.APP) window.APP.renderPaused = false;
     if (G && (G.state === "run" || G.state === "pause" || G.state === "count" || G.state === "event")) saveBest();
+    const cb = onCloseCb; onCloseCb = null;
+    if (cb) try { cb({ levelSet: SET.id, score: G ? Math.round(G.score) : 0, best: G ? G.best : 0 }); } catch (e) { /* the host's problem */ }
   });
   addEventListener("resize", () => { if (dlg.open) layout(); });
   document.addEventListener("visibilitychange", () => {
@@ -1983,8 +2863,22 @@ ${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
     if (document.hidden) { if (G.state === "run" || G.state === "count") pause(); if (SND.ctx) SND.ctx.suspend(); } else if (SND.ctx && SND.on) SND.ctx.resume();
   });
 
-  function openGame() {
+  /* the route strip in the HUD: end points and level ticks of the current set */
+  function paintRoute() {
+    const ends = TX.route || ["Innsbruck", "München"], sp = dlg.querySelectorAll(".nvx-route > span"), track = hud.me.parentNode;
+    sp[0].textContent = ends[0]; sp[1].textContent = ends[1];
+    track.querySelectorAll("u").forEach(u => u.remove());
+    (TX.route ? LEVELS.slice(1).map(L => L.at * 100) : [20, 40, 60, 80]).forEach(x => { const u = document.createElement("u"); u.style.left = `${x}%`; track.insertBefore(u, hud.me); });
+  }
+  /* open({levelSet:'korea'|'japan', names:{me,her}, role:'me'|'her', onClose(result)}); a click event counts as no options */
+  function openGame(opts) {
     if (dlg.open) return;
+    opts = opts && typeof opts === "object" && !(typeof Event === "function" && opts instanceof Event) ? opts : {};
+    useSet(opts.levelSet === "japan" || opts.levelSet === "korea" ? opts.levelSet : DEFAULT_SET);
+    NAMES = opts.names && typeof opts.names === "object" ? opts.names : null;
+    ROLE = opts.role === "me" || opts.role === "her" ? opts.role : null;
+    onCloseCb = typeof opts.onClose === "function" ? opts.onClose : null;
+    dlg.classList.toggle("nvx-solo", SET.id !== "korea"); dlg.setAttribute("aria-label", SET.name); paintRoute();
     closeInvite(false); resetSteps();
     document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dlg) d.close(); });
     try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); }
@@ -2073,11 +2967,13 @@ ${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
     if (mode === "start" || mode === "pick") return false;
     return Date.now() - lastInput > INVITE.quietMs;
   }
-  if (window.APP && typeof window.APP.on === "function") window.APP.on("move", m => {
+  /* Korea only (auto-mounted in korea.html): step counting, the invite, the "More" menu entry */
+  const KOREA_HOST = DEFAULT_SET === "korea";
+  if (KOREA_HOST && window.APP && typeof window.APP.on === "function") window.APP.on("move", m => {
     if (!m || m.kind === "start" || m.kind === "pick" || dlg.open || inv) return;
     if (++sess.steps >= sess.need) sess.pending = true;
   });
-  setInterval(() => {
+  if (KOREA_HOST) setInterval(() => {
     if (!sess.pending || inv || dlg.open || document.hidden || brandUp()) return;
     if (!autoAllowed()) { resetSteps(); return; }
     if (!quietMoment()) return;
@@ -2086,14 +2982,25 @@ ${G.best ? `<p class="nvx-keys">Best so far: ★ ${G.best}</p>` : ""}`;
 
   /* ---------- More menu entry + deep links ---------- */
   let menuBtn = null;
-  function refreshMenu() { const st = menuBtn && menuBtn.querySelector(".st"); if (st) { const b = read(KEY.best, 0); st.textContent = b ? `★ ${b}` : "Play"; } }
-  const menu = document.querySelector("#moredlg .menu");
+  function refreshMenu() { const st = menuBtn && menuBtn.querySelector(".st"); if (st) { const b = read(KEYS.korea.best, 0); st.textContent = b ? `★ ${b}` : "Play"; } }
+  const menu = KOREA_HOST && document.querySelector("#moredlg .menu");
   if (menu) {
     menuBtn = document.createElement("button"); menuBtn.type = "button"; menuBtn.className = "mi"; menuBtn.id = "btn-novartis";
     menuBtn.innerHTML = `<span class="ic">${ICON.game}</span><span><b>Chronicles of Novartis</b><small>A two-minute satirical runner · Innsbruck → München</small></span><span class="st">Play</span>`;
     menuBtn.addEventListener("click", openGame); menu.appendChild(menuBtn); refreshMenu();
   }
   if (qs.has("game")) setTimeout(openGame, 400);
-  if (qs.has("game-invite")) { const w = setInterval(() => { if (!brandUp() && !document.querySelector("dialog[open]")) { clearInterval(w); setTimeout(showInvite, 1200); } }, 500); }
-  window.NovartisGame = { open: openGame, invite: showInvite, _debug: { get G() { return G; }, SND, press, get PX() { return PX; }, TOTAL, sess: () => ({ ...sess, allowed: autoAllowed(), quiet: quietMoment(), hidden: document.hidden }) } };
+  if (KOREA_HOST && qs.has("game-invite")) { const w = setInterval(() => { if (!brandUp() && !document.querySelector("dialog[open]")) { clearInterval(w); setTimeout(showInvite, 1200); } }, 500); }
+  const levelSets = {};
+  Object.keys(SETS).forEach(id => { const S0 = SETS[id]; levelSets[id] = { id, name: S0.name, levels: S0.levels, landmarks: S0.landmarks, notes: S0.notes, events: S0.events, bonus: S0.bonus, keys: S0.keys, ride: S0.ride }; });
+  window.NovartisGame = { open: openGame, close: () => { if (dlg.open) dlg.close(); }, invite: showInvite, levelSets, defaultSet: DEFAULT_SET,
+    _debug: { get G() { return G; }, SND, press, get PX() { return PX; }, TOTAL, OBST, get set() { return SET.id; }, get level() { return G ? G.level : -1; },
+      /* jump to progress p (0…1) without the level pop-up; used by tests and screenshots */
+      warp(p) {
+        if (!G) return; G.dist = clamp(p, 0, 1) * TOTAL; G.level = levelAt(progress()); G.levelT = 0; G.obs = []; G.bon = []; G.y = terrain(G.dist); G.air = false;
+        G.nextObs = G.dist + 260; G.nextBonus = G.dist + 700; G.nextMoped = G.dist + 500;
+        while (G.noteIdx < NOTES.length && NOTES[G.noteIdx].p <= p) G.noteIdx++;
+        musicLevel(G.level); updateHud();
+      },
+      sess: () => ({ ...sess, allowed: autoAllowed(), quiet: quietMoment(), hidden: document.hidden }) } };
 })();
