@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REPO_NAME="${REPO_NAME:-seoul-busan}"      # change if you want another repo name
+REPO_NAME="${REPO_NAME:-zakharc.github.io}"   # user site → served at https://<owner>.github.io/ (old seoul-busan links redirect via the small zakharc/seoul-busan repo)
 BRANCH="main"
 B='\033[1m'; G='\033[32m'; Y='\033[33m'; R='\033[31m'; N='\033[0m'
 say(){ printf "${B}%s${N}\n" "$*"; }
@@ -57,12 +57,12 @@ if ! git remote get-url origin >/dev/null 2>&1; then
   if gh repo view "$OWNER/$REPO_NAME" >/dev/null 2>&1; then
     git remote add origin "https://github.com/$OWNER/$REPO_NAME.git"
   else
-    gh repo create "$REPO_NAME" --public --source=. --remote=origin --description "Seoul ⇄ Busan · a journey for two" >/dev/null
+    gh repo create "$REPO_NAME" --public --source=. --remote=origin --description "roameo · our trips" >/dev/null
   fi
   ok "Repo ready"
 fi
 REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
-SITE="https://$OWNER.github.io/$REPO_NAME/"
+if [[ "$REPO_NAME" == "$OWNER.github.io" ]]; then SITE="https://$OWNER.github.io/"; else SITE="https://$OWNER.github.io/$REPO_NAME/"; fi
 
 # ---- 4. commit + push ------------------------------------------------------
 git add -A

@@ -77,9 +77,9 @@ The Korea app (`korea.html`, formerly `index.html`) is a single-file trip compan
 
 `tools/build.py` injects the Korea data into `korea.html` and versions its assets. It writes the same `<meta name="build">` stamp into `korea.html`, the hub `index.html` and `japan/index.html` (only if that file exists; set `ROAMEO_SKIP_JAPAN_STAMP=1` to leave it alone). `--check` runs `node --check` on the inline scripts of `korea.html`, `index.html` and `japan/index.html` (if present). After a push, the deploy waits until the live root `index.html` (the hub) serves the new stamp.
 
-The first run logs you into GitHub in the browser, creates the public repo `seoul-busan` and switches GitHub Pages on. Every later run just pushes your changes and prints the live URL once the new build is served.
+The first run logs you into GitHub in the browser, creates the public repo `zakharc.github.io` (a GitHub *user site*, served at the domain root) and switches GitHub Pages on. Every later run just pushes your changes and prints the live URL once the new build is served.
 
-Site: `https://<your-github-user>.github.io/seoul-busan/` (hub) · Korea: `…/korea.html` · Japan: `…/japan/`. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
+Site: `https://zakharc.github.io/` (hub; the repo was renamed from `seoul-busan`, and the tiny `zakharc/seoul-busan` repo redirects every old `…/seoul-busan/…` link, keeping query and #hash) · Korea: `…/korea.html` · Japan: `…/japan/`. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
 
 ## On the phone
 
@@ -137,7 +137,7 @@ Places saved on the trip map live in the trip document under `saved.<place>.<her
 
 ### Test as her (safe copy)
 
-To see the app exactly as Киця does without touching her history: ⋯ → **Test as Киця** (shown on your phone, not hers), or open `https://zakharc.github.io/seoul-busan/?trip=sandbox&as=her` directly.
+To see the app exactly as Киця does without touching her history: ⋯ → **Test as Киця** (shown on your phone, not hers), or open `https://zakharc.github.io/?trip=sandbox&as=her` directly.
 
 - It opens a **test copy**: a separate Firestore document (`trips/sandbox`) made once from a read-only copy of the real trip. Hearts, picks, quiz answers, suggestions, pokes and "who's online" all go to the copy. The real trip (`trips/seoul-busan-2026`) is only ever read, never written.
 - The copy also gets its **own storage on the device** (keys prefixed `sbx:<trip>:<person>:`), so your real role, picks and caches on this phone stay exactly as they were. Leaving test mode brings back your real app.

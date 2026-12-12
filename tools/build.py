@@ -54,6 +54,14 @@ for rel, required in stamped:
         continue
     page = open(page_path, encoding="utf-8").read()
     page, stamps = re.subn(r'<meta name="build" content="[^"]*">', f'<meta name="build" content="{stamp}">', page, count=1)
+    # Japan's own scripts (e.g. src="art.js") get a content hash so phones never keep a stale copy
+    if rel.startswith("japan"):
+        def _ver(m):
+            asset = os.path.join(ROOT, "japan", m.group(2))
+            if not os.path.exists(asset):
+                return m.group(0)
+            return m.group(1) + m.group(2) + "?v=" + hashlib.sha256(open(asset, "rb").read()).hexdigest()[:12] + m.group(3)
+        page = re.sub(r'((?:src|href)=")([\w-]+\.(?:js|css))(?:\?v=[^"]*)?(")', _ver, page)
     if stamps:
         open(page_path, "w", encoding="utf-8").write(page)
     else:

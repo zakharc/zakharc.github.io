@@ -1,14 +1,14 @@
 {
-  "name": "tabiji 旅路 · Japan 2027",
-  "short_name": "Japan 旅",
+  "name": "tabiji · Japan 2027",
+  "short_name": "Japan 2027",
   "description": "Tokyo · Osaka · Kyoto · Tokyo — our Japan trip companion (roameo).",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f3ecdf",
-  "theme_color": "#cf3a25",
+  "background_color": "#f8f7f4",
+  "theme_color": "#f8f7f4",
   "lang": "en",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
