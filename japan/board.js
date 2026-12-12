@@ -1,6 +1,7 @@
 // Journey cover, departure countdown and the live NEXT dock. All time comes from core.
 import { EV } from './contracts.js';
 import { poster } from './art.js';
+import { effectiveBoard } from './review.js';
 import { $, esc, arr, ic, dDM, dEn, kindOf, mapsQ, fmtTime, tzOf, JST, ymd, now, flightTimes, sceneOf } from './core.js';
 import { role, other, presence, countStamps } from './marks.js';
 import { stationBadge, stationPlace, personGlyph } from './day.js';
@@ -102,7 +103,7 @@ function renderPresence(){
   if(!online.hidden)online.textContent=`${personGlyph(who)} ${ctx.core.nameOf(who)} is here${p.view&&ctx.T.dayById[p.view]?' · '+dEn(ctx.T.dayById[p.view].date):''}`;
 }
 function render(ms){
-  if(!state)return;ms=Number.isFinite(ms)?ms:now();const b=state.ctx.core.getBoard(ms);
+  if(!state)return;ms=Number.isFinite(ms)?ms:now();const b=effectiveBoard(state.ctx,ms);
   state.root.dataset.phase=b.phase;renderCover(b,ms);renderDock(b,ms);renderTodo(ms);renderPresence();
 }
 export function mount(el,ctx){
@@ -117,8 +118,8 @@ export function mount(el,ctx){
 }
 export function update(evt){
   if(!state)return;
-  if(evt.type===EV.TICK_MIN || evt.type===EV.THEME_CHANGE || evt.type===EV.TRIP_READY)render(evt.detail.ms);
-  else if(evt.type===EV.DAY_CHANGE){state.selected=evt.detail.id;if(state.root.dataset.phase==='trip'){const ms=now();renderDock(state.ctx.core.getBoard(ms),ms);}}
+  if(evt.type==='plan:change' || evt.type===EV.TICK_MIN || evt.type===EV.THEME_CHANGE || evt.type===EV.TRIP_READY)render(evt.detail.ms);
+  else if(evt.type===EV.DAY_CHANGE){state.selected=evt.detail.id;if(state.root.dataset.phase==='trip'){const ms=now();renderDock(effectiveBoard(state.ctx,ms),ms);}}
   else if(evt.type===EV.PRESENCE||evt.type===EV.ROLE_CHANGE)renderPresence();
   else if(evt.type===EV.VIEW_SHOW)reserveDock();
   else if(evt.type===EV.MARK_CHANGE&&state.root.dataset.phase==='after')render(now());
