@@ -66,6 +66,8 @@ button.pl-chip{min-height:var(--tap,44px);padding:0 14px;cursor:pointer;backgrou
 .pl-tt{flex:1 1 100%}
 .pl-tacts{display:flex;gap:8px;flex-wrap:wrap}
 .pl-toast .btn:not(.btn-go){background:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+/* the persistent offline banner sits under the header so it never covers the header buttons */
+#toasts .toast.net{margin-top:var(--hdr,56px)}
 /* agreed change lands */
 @keyframes plFlash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--positive) 60%,transparent)}40%{box-shadow:0 0 0 8px color-mix(in srgb,var(--positive) 25%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .pl-flash{animation:plFlash 1.4s var(--ease,ease) 2;border-radius:var(--radius-md,14px);outline:2px solid var(--positive);outline-offset:3px}
