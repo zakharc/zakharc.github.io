@@ -52,7 +52,7 @@
  * @property {Day|null} day         the day "now" belongs to (or the requested dayId)
  * @property {FlatEntry|null} now   stop in progress
  * @property {FlatEntry|null} next  next stop
- * @property {number|null} leaveBy  epoch ms to leave for `next` (null until P3)
+ * @property {number|null} leaveBy  epoch ms to leave for the next stop (start − leg duration − 5 min); trip phase only
  * @property {{flight:Object,dep:number,arr:number,p:number}|null} inAir
  *
  * @typedef {Object} Decision

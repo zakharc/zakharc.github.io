@@ -113,7 +113,7 @@ const dayTripOf = d => {
 export function stationNo(day) {
   if (typeof day === 'string') day = DAY[day];
   if (!day) return '';
-  if (day.station) return String(day.station);
+  if (day.code || day.station) return String(day.code || day.station);
   const i = day._i != null ? day._i : DAYS.indexOf(day);
   const code = isFlightDay(day) && (i === 0 || i === DAYS.length - 1) ? 'MU' : cityMeta(dayTripOf(day) || day.city).code;
   return code + String(Math.max(0, i)).padStart(2, '0');
@@ -165,22 +165,84 @@ export const DEP = () => { const f = arr(TRIP.flights)[0]; const t = flightTimes
 export const ARR = () => { const f = arr(TRIP.flights)[0]; const t = flightTimes(f).arr; return isFinite(t) ? t : DEP() + 13 * 36e5; };
 export const HOME = () => { const fl = arr(TRIP.flights), f = fl[fl.length - 1]; const t = flightTimes(f).arr; return isFinite(t) ? t : parseISO(TRIP.end + 'T23:59'); };
 
-/** Opening state of a stop at a time. P1 stub — always 'unknown' (P3 parses hours/closed). */
-export function isOpenAt(item, ms) { return { state: 'unknown', until: null, label: '' }; }
+/* ================= opening hours ================= */
+/** Japanese national holidays during the trip window (2027 Golden Week). */
+export const HOLIDAYS = new Set(['2027-04-29', '2027-05-03', '2027-05-04', '2027-05-05']);
+export const isHoliday = ms => HOLIDAYS.has(typeof ms === 'number' ? ymd(ms, JST) : String(ms).slice(0, 10));
+const toMin = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+const pad2 = n => String(n).padStart(2, '0');
+const minStr = m => pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60);
+const CLOSING_MIN = 45;
+/**
+ * Opening state of an item/option at a time (JST), from `open` (added to trip.json by tools/jp_enrich.py):
+ * {d:[["09:00","17:00"]], last?, closedDays?:[0-6], closedHolidays?, byDay?:{"0":[[…]]}, hol?:[[…]], holidayNote?}.
+ * 'closing' = within 45 min of the last entry (or of closing time without one). `until` = when it closes (open/closing)
+ * or next opens today (closed). Without `open` → 'unknown'.
+ * @returns {import('./contracts.js').OpenState}
+ */
+export function isOpenAt(item, ms) {
+  const o = item && item.open; ms = ms == null ? now() : ms;
+  if (!o || !Array.isArray(o.d)) return { state: 'unknown', until: null, label: '' };
+  const j = new Date(ms + 9 * 36e5), wd = j.getUTCDay(), mins = j.getUTCHours() * 60 + j.getUTCMinutes();
+  const mid = ms - (mins * 6e4 + j.getUTCSeconds() * 1e3 + j.getUTCMilliseconds()), at = m => mid + m * 6e4;
+  const hol = isHoliday(ms), note = hol && o.holidayNote ? ' · ' + o.holidayNote : '';
+  const ranges = (w, h) => ((h && o.hol) || (o.byDay && o.byDay[w]) || o.d).map(([a, b]) => [toMin(a), toMin(b)]);
+  const closedOn = (w, h) => h ? !!o.closedHolidays : arr(o.closedDays).includes(w);
+  // Golden Week: a weekly closing day that falls on a holiday is often lifted — don't claim either way
+  if (hol && !o.closedHolidays && !o.hol && arr(o.closedDays).includes(wd))
+    return { state: 'unknown', until: null, label: `Usually closed ${WD[wd]} — holiday, check${note}` };
+  if (closedOn(wd, hol)) return { state: 'closed', until: null, label: (hol ? 'Closed on holidays' : `Closed on ${WD[wd]}days`) + note };
+  // spans: today's ranges (overnight ones run past midnight) + yesterday's overnight tail
+  const spans = ranges(wd, hol).map(([a, b]) => [a, b <= a ? b + 1440 : b]);
+  const yms = ms - 864e5, ywd = (wd + 6) % 7, yhol = isHoliday(yms);
+  if (!closedOn(ywd, yhol)) ranges(ywd, yhol).forEach(([a, b]) => { if (b < a) spans.push([a - 1440, b]); });
+  spans.sort((x, y) => x[0] - y[0]);
+  const lastM = o.last ? toMin(o.last) : null, final = spans.length ? spans[spans.length - 1] : null;
+  for (const s of spans) {
+    const [a, b] = s; if (mins < a || mins >= b) continue;
+    if (a <= 0 && b >= 1440 && spans.length === 1) return { state: 'open', until: null, label: 'Open 24 h' + note };
+    const last = s === final && lastM != null ? (lastM < a ? lastM + 1440 : lastM) : null, entry = last != null ? last : b;
+    if (last != null && mins >= last) return { state: 'closed', until: at(b), label: `Last entry ${o.last} has passed${note}` };
+    if (entry - mins <= CLOSING_MIN) return { state: 'closing', until: at(entry), label: (last != null ? `Last entry ${o.last}` : `Closes ${minStr(b)}`) + note };
+    return { state: 'open', until: at(entry), label: `Open until ${minStr(b)}${last != null ? ` · last entry ${o.last}` : ''}${note}` };
+  }
+  const nxt = spans.find(([a]) => a > mins);
+  return nxt ? { state: 'closed', until: at(nxt[0]), label: `Opens ${minStr(nxt[0])}${note}` } : { state: 'closed', until: null, label: 'Closed for the day' + note };
+}
 
-/** Departure-board snapshot. P1: phase + now/next from the flat list; leaveBy filled in P3. */
+/* ================= departure board ================= */
+/** Minutes from a transit duration text ("≈25–30 min", "1 h 10 min"); ranges take the upper bound. */
+export function legMinutes(t) {
+  const s = String(t || ''), h = s.match(/(\d+(?:\.\d+)?)\s*h/), m = s.match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*min/);
+  const v = (h ? parseFloat(h[1]) * 60 : 0) + (m ? +(m[2] || m[1]) : 0);
+  return h || m ? Math.round(v) : null;
+}
+export const LEAVE_BUFFER_MIN = 5;
+/** When to leave for the next stop after `ms`: stop start − leg duration − 5 min (or a timed leg's own start − 5 min). */
+export function leaveByFor(stop) {
+  if (!stop) return null;
+  const r = ITEM[stop.it.id]; if (!r) return null;
+  const legIt = r.k > 0 && r.day.items[r.k - 1] && r.day.items[r.k - 1].kind === 'transit' ? r.day.items[r.k - 1] : null;
+  const legE = legIt && FLAT.find(x => x.it === legIt), dur = legIt && legMinutes(legIt.transit && legIt.transit.duration);
+  let t = stop.st - (dur || 0) * 6e4;
+  if (legE && legIt.t && legE.st < t) t = legE.st;
+  return t - LEAVE_BUFFER_MIN * 6e4;
+}
+/** Departure-board snapshot: phase, the day, stop in progress, next entry, leaveBy for the next stop, in-air progress (0–1). */
 export function getBoard(ms, dayId) {
   ms = ms == null ? now() : ms;
   if (!TRIP) return { phase: 'before', day: null, now: null, next: null, leaveBy: null, inAir: null };
   const dep = DEP(), home = HOME();
   const fl = arr(TRIP.flights).map(f => Object.assign({ flight: f }, flightTimes(f))).find(x => x.dep <= ms && x.arr > ms);
-  const inAir = fl ? { flight: fl.flight, dep: fl.dep, arr: fl.arr, p: (ms - fl.dep) / (fl.arr - fl.dep) } : null;
+  const inAir = fl ? { flight: fl.flight, dep: fl.dep, arr: fl.arr, p: Math.min(1, Math.max(0, (ms - fl.dep) / (fl.arr - fl.dep))) } : null;
   const phase = ms < dep ? 'before' : inAir ? 'inair' : ms < home ? 'trip' : 'after';
   let day = dayId && DAY[dayId];
   if (!day) { const today = ymd(ms, JST); day = DAYS.find(d => d.date === today) || (phase === 'before' ? DAYS[0] : phase === 'after' ? DAYS[DAYS.length - 1] : null) || null; }
   const list = dayId ? FLAT.filter(x => x.day === day) : FLAT;
   const cur = list.filter(x => x.st <= ms && x.en > ms).pop() || null, nxt = list.find(x => x.st > ms) || null;
-  return { phase, day, now: cur, next: nxt, leaveBy: null, inAir };
+  const stop = list.find(x => x.st > ms && x.it.kind !== 'transit') || null;
+  const leaveBy = phase === 'trip' || (phase === 'before' && dayId) ? leaveByFor(stop) : null;
+  return { phase, day, now: cur, next: nxt, leaveBy, inAir };
 }
 
 /* ================= toasts ================= */

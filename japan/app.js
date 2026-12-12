@@ -130,6 +130,50 @@ function load3D() {
   }).catch(() => {});
 }
 
+/* ================= offline banner · service worker · update toast ================= */
+const ago = ms => { const m = Math.round(Math.max(0, Date.now() - ms) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+let netEl = null, netHidden = false;
+function paintNet() {
+  const off = navigator.onLine === false;
+  if (!off) { netHidden = false; if (netEl) { netEl.remove(); netEl = null; } return; }
+  if (netHidden) return;
+  const last = Math.max(store('jp27-fetched', 0) || 0, sync.updatedAt() || 0);
+  const html = `<span><b>Offline</b>${last ? ' · updated ' + ago(last) : ''} — hearts &amp; stamps are saved on this phone</span>`;
+  if (!netEl) { netEl = document.createElement('div'); netEl.className = 'toast net'; netEl.setAttribute('role', 'status'); netEl.title = 'Tap to hide';
+    netEl.onclick = () => { netHidden = true; netEl.remove(); netEl = null; }; $('#toasts').prepend(netEl); }
+  if (netEl.innerHTML !== html) netEl.innerHTML = html;
+}
+addEventListener('online', paintNet); addEventListener('offline', () => { netHidden = false; paintNet(); });
+bus.on(EV.SYNC_STATUS, paintNet); bus.on(EV.TICK_MIN, paintNet);
+paintNet();
+
+function updateToast(reg) {
+  if ($('#toasts .toast.upd')) return;
+  const t = document.createElement('div'); t.className = 'toast upd'; t.setAttribute('role', 'status');
+  t.innerHTML = `<span><b>Update ready</b> — tap to refresh</span>`;
+  t.onclick = () => { t.remove(); if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); else location.reload(); };
+  $('#toasts').appendChild(t);
+}
+/** SW: only for built pages (importmap filled by tools/build.py) or ?sw=1; ?sw=0 unregisters. Scope = japan/ only. */
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const sw = navigator.serviceWorker;
+  if (qs.get('sw') === '0') { sw.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); return; }
+  if (!(qs.get('sw') === '1' || importMapHas('./app.js'))) return;
+  let reloading = false;
+  sw.addEventListener('controllerchange', () => { if (reloading || !hadController) return; reloading = true; location.reload(); });
+  const hadController = !!sw.controller;
+  sw.register('sw.js', { scope: './' }).then(reg => {
+    const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) updateToast(reg); });
+    if (reg.waiting && sw.controller) updateToast(reg);
+    reg.addEventListener('updatefound', () => watch(reg.installing));
+    sw.ready.then(r => { const urls = performance.getEntriesByType('resource').map(e => e.name).concat(location.href.split('#')[0]);
+      (r.active || sw.controller) && (r.active || sw.controller).postMessage({ type: 'CACHE_URLS', urls }); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
+if (document.readyState === 'complete') registerSW(); else addEventListener('load', registerSW);
+
 /* ================= boot ================= */
 function pickStartDay() {
   const h = decodeURIComponent(location.hash.slice(1)); if (T.dayById[h]) return h;
@@ -157,8 +201,8 @@ function offline() { $('#day').innerHTML = `<div class="blank">${day.ENSO}<b>Off
   const ctl = 'AbortController' in window ? new AbortController() : null;
   const timer = setTimeout(() => { const c = cached(); if (c) { if (ctl) ctl.abort(); boot(c); } }, 4000);
   fetch('data/trip.json', { cache: 'no-cache', signal: ctl && ctl.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(t => { clearTimeout(timer); try { localStorage.setItem('jp27-trip', JSON.stringify(t)); } catch (e) {} boot(t); })
+    .then(t => { clearTimeout(timer); try { localStorage.setItem('jp27-trip', JSON.stringify(t)); } catch (e) {} save('jp27-fetched', Date.now()); boot(t); })
     .catch(() => { clearTimeout(timer); const c = cached(); if (c) boot(c); else if (!booted) offline(); });
 })();
 
-window.__tabiji = { get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus };
+window.__tabiji = { get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, sync };
