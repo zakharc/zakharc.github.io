@@ -4,6 +4,7 @@ import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, getBoard, fmtTime, n
 import { role, other, heart, stamp, decision, openDecisions } from './marks.js';
 import { heartBurst, chime } from './delights.js';
 import { poster } from './art.js';
+import { mountStampPress } from './stampbook.js';
 
 export const CARP = `<svg viewBox="0 0 44 28" aria-hidden="true"><path d="M3 1.5v26" style="stroke:var(--ink3)" stroke-width="1.3" stroke-linecap="round"/><g class="carp"><path d="M4 3.5h19c4 0 7 1.6 9.5 3.5l5.5-3-1.8 5 1.8 5-5.5-3c-2.5 1.9-5.5 3.5-9.5 3.5H4z" style="fill:var(--shu)"/><circle cx="9" cy="8.8" r="1.4" fill="#fff"/></g><g class="carp"><path d="M4 16h14c3 0 5.5 1.2 7.5 2.7l4.5-2.4-1.5 4 1.5 4-4.5-2.4c-2 1.5-4.5 2.7-7.5 2.7H4z" style="fill:var(--her)"/><circle cx="8.5" cy="20.4" r="1.2" fill="#fff"/></g></svg>`;
 export const personGlyph = who => who === 'her' ? '◆' : '●';
@@ -15,10 +16,22 @@ export function stampSVG(key, who, it, day) {
   return `<svg class="stamp ${esc(who)}" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">${frame}<use href="#i-${kindOf(it).ic}" x="30" y="22" width="40" height="40" stroke-width="1.7"/></g><text x="50" y="75" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">${personGlyph(her?'her':'me')}</text></svg>`;
 }
 
-let root = null, nav = null;
+let root=null,nav=null,stampGesture=null;
+const pressKey=el=>{const b=el?.closest?.('[data-stamp],.sb-cell[data-key]');return b?.dataset.stamp||b?.dataset.key;};
+// The shared 450ms ring arms a pointer press. Commit on a clean release so that even a
+// slow pan starting after the ring fills cannot write. Keyboard activation has no pointer.
+export function afterStampHold(key,fn){if(!stampGesture)return fn(false);if(!stampGesture.cancelled&&stampGesture.key===key)stampGesture.confirm=()=>fn(true);return false;}
+
 /** @param {HTMLElement} el  #day   ctx.nav.goDay(id,{source}) changes day */
 export function mount(el, ctx) {
-  root = el; nav = ctx.nav;
+  root=el;nav=ctx.nav;
+  const cancel=()=>{if(stampGesture){stampGesture.cancelled=true;stampGesture.confirm=null;}};
+  document.addEventListener('pointerdown',e=>{cancel();const key=pressKey(e.target);if(e.isPrimary&&e.button===0)stampGesture=key?{key,id:e.pointerId,x:e.clientX,y:e.clientY}:null;},true);
+  document.addEventListener('pointermove',e=>{if(stampGesture?.id===e.pointerId&&Math.hypot(e.clientX-stampGesture.x,e.clientY-stampGesture.y)>8)cancel();},{capture:true,passive:true});
+  document.addEventListener('pointerup',e=>{const g=stampGesture;if(g?.id!==e.pointerId)return;stampGesture=null;
+    if(!g.cancelled&&g.confirm&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<=8&&pressKey(document.elementFromPoint(e.clientX,e.clientY))===g.key)g.confirm();},true);
+  document.addEventListener('pointercancel',e=>{if(stampGesture?.id===e.pointerId)stampGesture=null;},true);
+  window.addEventListener('scroll',cancel,{capture:true,passive:true});window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
   let x0 = null, y0 = 0, t0 = 0;
   el.addEventListener('touchstart', e => { x0=null;if(e.touches.length!==1 || e.target.closest('#day-3d-slot,.dh-nav,[data-heart],[data-stamp],a'))return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
@@ -29,11 +42,12 @@ let cur = null;
 /** day:change detail here also carries {anim:boolean, align:boolean} from app.js */
 export function update(evt) {
   if(!root)return;
+  if(evt.type===EV.STAMP_PRESS){chime('stamp');return;}
   if(evt.type===EV.TICK_MIN){paintTimeline(evt.detail.ms);return;}
   if(evt.type===EV.THEME_CHANGE&&cur){paintDayWindow(DAY[cur]);return;}
   if(evt.type!==EV.DAY_CHANGE)return;
   const d=DAY[evt.detail.id];if(!d)return;
-  const first=evt.detail.prev==null;cur=d.id;cancelDoors();renderDay(d);
+  const first=evt.detail.prev==null;if(!first && evt.detail.prev!==d.id && !['boot','hash'].includes(evt.detail.source))chime('station');cur=d.id;cancelDoors();renderDay(d);
   if(!first && evt.detail.align){
     const want=$('.hdr').offsetHeight+($('.wf-scrubber')?.offsetHeight||0)+4, top=root.getBoundingClientRect().top;
     if(top<want-8 || top>innerHeight*.55)window.scrollTo(0,scrollY+top-want);
@@ -103,7 +117,7 @@ function cardHTML(it, day, i) {
     </article></li>`;
 }
 export const heartBtn = (key, big) => `<button type="button" class="${big ? 'btn hb2' : 'hb'}" data-heart="${esc(key)}" aria-pressed="false" aria-label="Heart this">${ic('heart')}${big ? '<span>Heart</span>' : ''}</button>`;
-export const stampBtn = key => `<button type="button" class="sb" data-stamp="${esc(key)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Stamp</span></button>`;
+export const stampBtn = key => `<button type="button" class="sb" data-stamp="${esc(key)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Hold to stamp</span></button>`;
 const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]/g, '');
 function legHTML(it, day) {
   const t = it.transit || {}, m = MODE[t.mode] || (it.kind === 'flight' ? MODE.flight : MODE.train);
@@ -142,7 +156,7 @@ function renderDay(d) {
     ${next ? `<button type="button" class="day-next" data-day="${esc(next.id)}"><span><small>Next · ${dEn(next.date)} · ${esc(next.city || '')}</small><b>${esc(next.title || next.city || '')}</b></span>${ic('arrow')}</button>` : ''}
    `;
   if(focused){const direction=focused.getAttribute('aria-label')?.startsWith('Previous')?'Previous':'Next';const btn=$(`.dh-nav [aria-label^="${direction}"]:not(:disabled)`,root)||$('.dh-nav button:not(:disabled)',root);btn?.focus({preventScroll:true});}
-  paintAll(root);paintTimeline(now());
+  paintAll(root);wireStampPresses(root);paintTimeline(now());
 }
 function paintTimeline(ms){
   const list=root?.querySelector('.tl');if(!cur||!list)return;
@@ -165,7 +179,7 @@ export function paintEl(el, key) {
   $$('[data-heart]', el).forEach(b => { if (b.dataset.heart !== key) return; b.setAttribute('aria-pressed', mine ? 'true' : 'false'); b.setAttribute('aria-label', mine ? 'Remove your heart' : 'Heart this'); });
   const ph = $('.ph', el); if (ph) { const who=role?other(role):heart(key,'me')?'me':'her'; ph.hidden=!theirs; ph.dataset.by=who; ph.textContent=theirs?`${personGlyph(who)} ${nameOf(who)}`:''; }
   const mu = $('.mutual', el); if (mu) mu.hidden = !(heart(key, 'me') && heart(key, 'her'));
-  const sb = $('[data-stamp]', el); if (sb) { const s = !!stamp(key, role); sb.setAttribute('aria-pressed', s ? 'true' : 'false'); const l = $('.sbl', sb); if (l) l.textContent = s ? 'Stamped' : 'Stamp'; sb.setAttribute('aria-label', s ? 'Visited — remove your stamp' : 'Mark as visited — stamp it'); }
+  const sb = $('[data-stamp]', el); if (sb) { const s = !!stamp(key, role); sb.setAttribute('aria-pressed', s ? 'true' : 'false'); const l = $('.sbl', sb); if(l)l.textContent=s?'Stamped':'Hold to stamp';sb.setAttribute('aria-label',`${s?'Stamped — hold to remove':'Hold to stamp'} ${ITEM[key]?.it.title||'this stop'}. Enter or Space also works.`); }
   const smk = $('.smk', el); if (smk) { const r = ITEM[key]; const sig = ['me', 'her'].map(w => stamp(key, w) ? w : '').join(); if (smk.dataset.sig !== sig) { smk.dataset.sig = sig; smk.innerHTML = r ? ['me', 'her'].filter(w => stamp(key, w)).map((w, _, a) => stampSVG(key, w + (a.length === 1 ? ' solo' : ''), r.it, r.day)).join('') : ''; } }
   el.classList.toggle('done', !!(stamp(key, 'me') || stamp(key, 'her')));
   if (el.dataset.optcard) paintOptCard(el);
@@ -182,10 +196,29 @@ export function paintAll(r) {
   paintVotes(null,r);
 }
 
+const pressCleanups=new WeakMap();
+export function clearStampPresses(host){pressCleanups.get(host)?.();pressCleanups.delete(host);}
+/** An ordinary click must never reach the shell's delegated stamp toggler. Only the completed
+ * hold (or accessible keyboard activation) forwards one action. Unmount cancels in-flight holds. */
+export function wireStampPresses(host){
+  clearStampPresses(host);const offs=[];
+  for(const btn of $$('[data-stamp]',host)){
+    let forwarding=false,last=-Infinity;
+    function commit(){if(!btn.isConnected || !btn.getClientRects().length || document.hidden || btn.closest('[inert]') || ($('dialog[open]')&&!btn.closest('dialog[open]')))return;last=performance.now();forwarding=true;try{btn.click();}finally{forwarding=false;}}
+    const click=e=>{if(forwarding)return;e.preventDefault();e.stopPropagation();if(e.isTrusted&&e.detail===0&&performance.now()-last>260)commit();};
+    const repeats=e=>{if(e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();}};
+    const secondary=e=>{if(!e.isPrimary || e.button!==0)e.stopImmediatePropagation();};
+    const noMenu=e=>e.preventDefault();btn.addEventListener('click',click);btn.addEventListener('keydown',repeats,true);btn.addEventListener('pointerdown',secondary,true);btn.addEventListener('contextmenu',noMenu);
+    const off=mountStampPress(btn,{onStamp:()=>afterStampHold(btn.dataset.stamp,commit),duration:450,color:'var(--my-paint)'});
+    offs.push(()=>{off();btn.removeEventListener('click',click);btn.removeEventListener('keydown',repeats,true);btn.removeEventListener('pointerdown',secondary,true);btn.removeEventListener('contextmenu',noMenu);});
+  }
+  pressCleanups.set(host,()=>offs.forEach(fn=>fn()));
+}
+
 /* ================= fx ================= */
-export function burst(btn) { heartBurst(btn,role); chime('heart'); }
+export function burst(btn) { heartBurst(btn,role); }
 export function stampFx(key, anchor) {
-  chime('stamp'); vib(14); const r = ITEM[key]; if (!r) return;
+  const r = ITEM[key]; if (!r) return;
   const host = anchor && anchor.closest('.card,.sheet,.slot'); const smk = host && $('.smk', host);
   const box = (smk || anchor).getBoundingClientRect(); const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
   if (RM.matches) { paint(key); return; }

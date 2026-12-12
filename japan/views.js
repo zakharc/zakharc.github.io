@@ -2,9 +2,10 @@
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, num, enc, RM, store, save, hash, rng, vib, hm, ymd, dp, dEn, dDM, dW, dur, MON, JST, CET, parseISO, now, kindOf, cityOf, stampable, mapsUrl, airportTz, flightTimes, nameOf, initial, toast, openDlg, closeDlg, LK, TRIP_ID, SCRATCH, TRIP, DAYS, ITEM } from './core.js';
 import { role, setRole, stamp, countStamps, hubUrl } from './marks.js';
-import { stampSVG, personGlyph, stationBadge, stationPlace, unresolvedVotes, voteRow, voteStatus, paintVotes } from './day.js';
+import { stampSVG, personGlyph, stationBadge, stationPlace, unresolvedVotes, voteRow, voteStatus, paintVotes, afterStampHold } from './day.js';
 
 import { mountOmikuji, setSound } from './delights.js';
+import { openStampBook, closeStampBook } from './stampbook.js';
 let root = null, context, lastSync = 'off';
 const contrastQuery=matchMedia('(prefers-contrast: more)');
 const contrast=()=>document.documentElement.dataset.contrast || (contrastQuery.matches?'more':'normal');
@@ -14,14 +15,14 @@ function displayChanged(){
   context.bus.emit(EV.THEME_CHANGE,{theme:document.documentElement.dataset.theme,contrast:c});
 }
 /** @param {HTMLElement} el  main#main (contains #stays, #stamps, #info, #who-slot) */
-export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools(); }
+export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools();mountBookLink(); }
 
 export function update(evt) {
   if (!root) return;
   const vis = id => !$('#v-' + id).hidden;
   switch (evt.type) {
-    case EV.VIEW_SHOW: if (evt.detail.tab === 'stays') renderStays(); if (evt.detail.tab === 'stamps') renderStamps(); if (evt.detail.tab === 'info') renderInfo(); break;
-    case EV.MARK_CHANGE: if(vis('stamps'))renderStamps(); if(['picks','hearts'].includes(evt.detail.kind)) queueVotes();if(searchDialog?.open && filters.has('ours'))renderSearch();break;
+    case EV.VIEW_SHOW: if(evt.detail.tab!=='stamps')closeStampBook();if(evt.detail.tab==='stays')renderStays();if(evt.detail.tab==='stamps'){renderStamps();if(requestedBook){requestedBook=false;showBook();}}if(evt.detail.tab==='info')renderInfo();break;
+    case EV.MARK_CHANGE: if(vis('stamps')&&evt.detail.kind==='stamps')renderStamps(); if(['picks','hearts'].includes(evt.detail.kind)) queueVotes();if(searchDialog?.open && filters.has('ours'))renderSearch();break;
     case EV.TICK_MIN: if(searchDialog?.open && (filters.has('open-now')||filters.has('today')))renderSearch();break;
     case EV.ROLE_CHANGE: queueVotes();if (vis('info')) renderInfo(); if (vis('stamps')) renderStamps(); renderWhoBanner(); break;
     case EV.SYNC_STATUS: { lastSync = evt.detail.state; const l = $('#sync-line'); if (l) l.textContent = lastSync === 'live' ? 'Live — hearts and stamps sync with the other phone.' : 'Saved on this phone; will sync when online.'; break; }
@@ -76,10 +77,43 @@ export function renderStamps() {
   const runs = []; DAYS.forEach(d => { const its = d.items.filter(stampable); const l = runs[runs.length - 1]; if (l && l.city === d.city) l.list.push(...its.map(it => ({ it, d }))); else runs.push({ city: d.city, list: its.map(it => ({ it, d })) }); });
   const total = Object.keys(ITEM).filter(k => stampable(ITEM[k].it)).length, me = countStamps('me'), her = countStamps('her');
   const both = Object.keys(ITEM).filter(k => stamp(k, 'me') && stamp(k, 'her')).length, any = Object.keys(ITEM).filter(k => stamp(k, 'me') || stamp(k, 'her')).length;
-  $('#stamps').innerHTML = `<header class="vh"><p class="eyebrow">Stamp book</p><h2>Collected stamps</h2><p>Tap <b>Stamp</b> on a stop once you've been there. ${personGlyph('me')} ${esc(nameOf('me'))} stamps in pink; ${personGlyph('her')} ${esc(nameOf('her'))} in teal.</p></header>
-   <div class="sbook-stats"><div class="me"><b>${me}</b><span>● ${esc(nameOf('me'))}</span></div><div class="her"><b>${her}</b><span>◆ ${esc(nameOf('her'))}</span></div><div><b>${both}</b><span>Together</span></div></div>
+  $('#stamps').innerHTML = `<header class="vh"><p class="eyebrow">Stamp book</p><h2>Collected stamps</h2><p>Hold <b>Stamp</b>, then release. Enter or Space stamps immediately; scrolling never does. ${personGlyph('me')} ${esc(nameOf('me'))} stamps in pink; ${personGlyph('her')} ${esc(nameOf('her'))} in teal.</p></header>
+   <button class="btn btn-go eki-launch" type="button" data-open-book>${ic('book')}Open stamp book</button><div class="sbook-stats"><div class="me"><b>${me}</b><span>● ${esc(nameOf('me'))}</span></div><div class="her"><b>${her}</b><span>◆ ${esc(nameOf('her'))}</span></div><div><b>${both}</b><span>Together</span></div></div>
    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${any}" aria-label="Stops visited"><i style="width:${total ? Math.round(any / total * 100) : 0}%"></i></div>
    ${total ? runs.filter(r => r.list.length).map(r => { const c = cityOf(r.city), done = r.list.filter(({ it }) => stamp(it.id, 'me') || stamp(it.id, 'her')).length; return `<section class="spread" style="--c:var(${c.v})"><h3 class="spread-h"><i class="cdot" aria-hidden="true"></i>${c.tz ? 'Departure · ' : ''}${esc(r.city)}<small>${done} / ${r.list.length}</small></h3><div class="slots">${r.list.map(({ it, d }) => { const sm = stamp(it.id, 'me'), sh = stamp(it.id, 'her'); return `<button type="button" class="slot" data-open="${esc(it.id)}" aria-label="${esc(it.title)} — ${sm || sh ? 'stamped' : 'not yet visited'}"><span class="ss">${sm || sh ? (sm ? stampSVG(it.id, 'me', it, d) : '') + (sh ? stampSVG(it.id, 'her', it, d) : '') : `<span class="empty">${ic(kindOf(it).ic)}</span>`}</span><b>${esc(it.title)}</b><small>${dp(d.date).d} ${MON[dp(d.date).m - 1]}</small></button>`; }).join('')}</div></section>`; }).join('') : `<div class="blank"><b>Nothing to stamp yet</b><p>Stamp slots appear as soon as the itinerary is written.</p></div>`}`;
+}
+
+let requestedBook=false, bookOff=null;
+function mountBookLink(){
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const trigger=e.target.closest('a[href="#stamps"],[data-open-book]');if(!trigger)return;
+    if(trigger.matches('[data-open-book]')||!$('#v-stamps').hidden){e.preventDefault();showBook();}else requestedBook=true;
+  });
+}
+function showBook(){
+  if($('.sb-overlay'))return;
+  const active=$('.wf-stop[aria-current=step]'),d=context.T.days[Number(active?.dataset.index)] || context.core.getBoard(now()).day;
+  const city=d?stationPlace(d).replace(' / ',' & '):undefined;
+  // The book may be browsed as a guest. Never silently assign the first person's marks.
+  const guardedMarks={get role(){return role;},stamp:context.marks.stamp,toggle:(kind,key)=>{
+    return afterStampHold(key,deferred=>{
+      if(!role){queueMicrotask(()=>{closeStampBook();bookOff?.();openWho();});return false;}
+      const rect=$(`.sb-overlay [data-key="${CSS.escape(key)}"]`)?.getBoundingClientRect();const on=context.marks.toggle(kind,key);
+      if(deferred&&on)context.bus.emit(EV.STAMP_PRESS,{key,rect});return on;
+    });
+  }};
+  const prior=document.activeElement;
+  const focusOff=context.bus.on(EV.MARK_CHANGE,d=>{const e=document.activeElement;if(d.kind!=='stamps'||!e?.closest('.sb-overlay')||!e.dataset.key)return;
+    const k=e.dataset.key;queueMicrotask(()=>{if(!e.isConnected&&document.activeElement===document.body)$(`.sb-overlay [data-key="${CSS.escape(k)}"]`)?.focus({preventScroll:true});});});
+  openStampBook({...context,marks:guardedMarks},{city});const overlay=$('.sb-overlay');if(!overlay){focusOff();return;}
+  const behind=[$('.skip'),$('.hdr'),$('#tabs'),$('#main')].filter(e=>e&&!e.inert);behind.forEach(e=>e.inert=true);
+  const trap=e=>{if(e.key!=='Tab'||$('dialog[open]'))return;const buttons=$$('button:not(:disabled)',overlay),first=buttons[0],last=buttons.at(-1),focused=document.activeElement;
+    if(e.shiftKey&&(focused===first||!overlay.contains(focused))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(focused===last||!overlay.contains(focused))){e.preventDefault();first?.focus();}};
+  document.addEventListener('keydown',trap);const watch=new MutationObserver(()=>{if(!overlay.isConnected)release();});watch.observe(document.body,{childList:true});
+  const release=()=>{focusOff();watch.disconnect();document.removeEventListener('keydown',trap);behind.forEach(e=>e.inert=false);bookOff=null;
+    if(!document.activeElement||document.activeElement===document.body){const back=prior?.isConnected&&prior.getClientRects().length?prior:$('#tabs [aria-current=page]');back?.focus({preventScroll:true});}};
+  bookOff=release;
 }
 
 /* ================= info ================= */

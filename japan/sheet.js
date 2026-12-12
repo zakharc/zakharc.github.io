@@ -2,7 +2,7 @@
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, has, num, RM, dEn, kindOf, MODE, stampable, optKey, mapsQ, mapsUrl, dirUrl, openDlg, closeDlg, bus, ITEM, T } from './core.js';
 import { role } from './marks.js';
-import { heartBtn, paintAll, paintOptCard, stationBadge, voteStatus, voteTools } from './day.js';
+import { heartBtn, paintAll, paintOptCard, stationBadge, voteStatus, voteTools, wireStampPresses, clearStampPresses } from './day.js';
 import { journeyLeg } from './board.js';
 
 let sh=null, sheetKey=null, closing=false;
@@ -25,7 +25,7 @@ export function mount(el, ctx) {
   sh.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y,canDrop=drop!==null;reset();
     if(Math.abs(dx)>=58&&Math.abs(dx)>Math.abs(dy)*1.45)step(dx<0?1:-1);
     else if(canDrop&&dy>90&&Math.abs(dx)<dy*.6)close();});
-  sh.addEventListener('pointercancel',reset);sh.addEventListener('close',reset);
+  sh.addEventListener('pointercancel',reset);sh.addEventListener('close',()=>{reset();clearStampPresses(sh);});
   sh.addEventListener('click',e=>{const b=e.target.closest('[data-sheet-step]');if(b)step(+b.dataset.sheetStep);});
   sh.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();step(e.key==='ArrowRight'?1:-1);});
 }
@@ -48,7 +48,7 @@ export function open(id,stepping=0) {
       <a class="btn btn-go" href="${esc(dirUrl(leg.from,leg.to,leg.mode))}" target="_blank" rel="noopener">${ic('dir')}Go</a>
       <a class="btn" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>
       <button type="button" class="btn" data-jbig="${esc(id)}" aria-label="Taxi: show driver card">${ic('taxi')}Taxi</button>
-      ${stampable(it) ? `${heartBtn(id,true)}<button type="button" class="btn" data-stamp="${esc(id)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Stamp</span></button>`:''}
+      ${stampable(it) ? `${heartBtn(id,true)}<button type="button" class="btn" data-stamp="${esc(id)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Hold to stamp</span></button>`:''}
     </div>
     ${it.ja ? `<p class="jp"><span lang="ja">${esc(it.ja)}</span><button type="button" class="lk" data-jbig="${esc(id)}">${ic('expand')}Show in Japanese</button></p>` : ''}
     <div class="sh-location">${it.area ? `<p class="area-l">${ic('pin')}${esc(it.area)}</p>` : ''}${it.url ? `<a class="lk" href="${esc(it.url)}" target="_blank" rel="noopener">${ic('link')}Official website</a>` : ''}</div>
@@ -63,7 +63,7 @@ export function open(id,stepping=0) {
     ${opts.length ? `<div class="sh-sec"><h3 class="vote-heading">Choose an option ${voteStatus(it.id)}</h3><p class="vote-help">Pick to vote. Heart to save a favourite.</p><div class="optl">${opts.map(o => optHTML(it, o, day)).join('')}</div></div>` : ''}
     <nav class="sheet-pager" aria-label="Stops on this day"><button type="button" class="btn" data-sheet-step="-1" ${r.k===0?'disabled':''}>${ic('back')}Previous</button><span>${r.k+1} of ${day.items.length}</span><button type="button" class="btn" data-sheet-step="1" ${r.k===day.items.length-1?'disabled':''}>Next${ic('chevr')}</button></nav>
    </div>`;
-  openDlg(sh); paintAll(sh); $$('.opt', sh).forEach(o => paintOptCard(o));
+  openDlg(sh); paintAll(sh);wireStampPresses(sh); $$('.opt', sh).forEach(o => paintOptCard(o));
   if (!history.state || !history.state.sheet) history.pushState({ sheet: 1 }, '');
   if (!stepping && !RM.matches) sh.animate(matchMedia('(min-width:900px)').matches ? [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ transform: 'translateY(60%)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
   if(stepping){const h=$('#sh-title',sh);h.tabIndex=-1;h.focus({preventScroll:true});$('.sh-scroll',sh).scrollTop=0;}else $('.sh-close', sh).focus({ preventScroll: true });

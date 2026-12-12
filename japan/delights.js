@@ -117,7 +117,7 @@ export function mountOmikuji(el,ctx) {
     keep.addEventListener('click',()=>{status.textContent=f.rank.bad?'Bad luck left at the shrine.':'Slip kept for today.';if(dialog?.open)dialog.close();else{status.tabIndex=-1;status.focus({preventScroll:true});keep.hidden=true;}},{once:true,signal:signal.signal});
     status.textContent='';h.focus({preventScroll:true}); if(!rm() && slip.animate){get('.dl-box').animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)'},{transform:'rotate(4deg)'},{transform:'rotate(0)'}],{duration:280,easing:'ease-out'});slip.animate([{opacity:.6,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});}
   }
-  draw.addEventListener('click',()=>{show();chime('fortune');},{signal:signal.signal});
+  draw.addEventListener('click',show,{signal:signal.signal});
   shake.addEventListener('click',async event=>{
     if(!event.isTrusted || !available || done || disposed || document.hidden)return;
     if(motion){disarm('Shake turned off. You can still draw a slip.');return;}
