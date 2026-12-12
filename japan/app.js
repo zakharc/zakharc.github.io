@@ -18,8 +18,8 @@ const { $, $$, esc, ic, qs, RM, store, save, vib, ymd, dEn, now, JST, LK, SCRATC
 /* ================= view registry ================= */
 let curDay = null, curTab = null;
 const nav = { goDay, open: id => sheet.open(id), show: tab => { location.hash = tab; } };
-/** ctx handed to every view: {T, core, marks, bus} (+ nav: {goDay(id,{source}), open(itemId), show(tab)}, search: search.js) */
-const ctx = { T, core, marks, bus, nav, search };
+/** ctx handed to every view: {T, core, marks, bus} (+ nav: {goDay(id,{source}), open(itemId), show(tab)}, search: search.js, heroArt(): fill #hero-art-slot) */
+const ctx = { T, core, marks, bus, nav, search, heroArt: () => fillHeroArt() };
 /** [module, slot selector] — mounted in order once trip.json is loaded; every bus event is forwarded to update(evt). */
 const VIEWS = [[route, '#route'], [day, '#day'], [board, '#board'], [sheet, '#sheet'], [views, '#main']];
 const mounted = [];
@@ -68,6 +68,7 @@ export function goDay(id, o) {
   const prev = curDay, first = prev == null, dir = !first && T.dayById[prev] && T.dayById[prev]._i > d._i ? -1 : 1; curDay = id; if (!SCRATCH) save(LK('day'), id);
   if (!o.noHash) history.replaceState(history.state, '', '#' + id);
   if (!first) $('#sr-live').textContent = `Day ${d._i}, ${dEn(d.date)}, ${core.stationNo(d)} · ${day.stationPlace(d)}: ${d.title || ''}`;
+  if (!first) cityTransition(prev, id, o.source || 'nav');
   bus.emit(EV.DAY_CHANGE, { id, prev, dir, source: o.source || (first ? 'boot' : 'nav'), anim: o.anim !== false, align: !o.noHash });
 }
 
@@ -114,28 +115,54 @@ const tick = force => { const ms = now(); bus.emit(EV.TICK_SEC, { ms, force: !!f
 setInterval(() => { if (document.visibilityState === 'visible' && T.trip) tick(); }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && T.trip) tick(true); });
 
-/* ================= lazy 3D (Lane C) — harmless if city3d.js is absent ================= */
-let hero3d = null;
+/* ================= Lane C wiring: 3D day hero, city transitions, journey poster ================= */
+// city3d.js is listed in the importmap by default (build.py versions it); ?3d=… also forces loading. city3d itself
+// shows the poster first and lazy-loads three after idle + visible; ?3d=0 keeps the poster.
+let hero3d = null, c3d = null;
 function importMapHas(spec) { try { const m = JSON.parse(($('script[type="importmap"]') || {}).textContent || '{}'); return !!(m.imports && m.imports[spec]); } catch (e) { return false; } }
+const safe = fn => { try { return fn(); } catch (e) { console.warn('3d', e && e.message); } };
 function load3D() {
   const slot = $(SLOTS.day3d); if (!slot || !(qs.has('3d') || importMapHas('./city3d.js'))) return;
   import('./city3d.js').then(m => {
     if (!m || typeof m.mountHero !== 'function' || (m.supports3D && !m.supports3D() && qs.get('3d') !== '0')) return;
+    c3d = m;
     const showScene = id => {
       const d = T.dayById[id], scene = core.sceneOf(d), family = scene.startsWith('tokyo') ? 'tokyo' : ['osaka','kyoto'].includes(scene) ? scene : 'journey';
       // A partial build can ship a poster before its scene chunk. Don't request an absent module.
       if (qs.get('3d') !== '0' && importMapHas('./city3d.js') && !importMapHas(`./scenes-${family}.js`)) { hero3d?.destroy(); hero3d = null; return; }
       slot.hidden = false;
-      if (hero3d) hero3d.setDay(id, {scene}); else hero3d = m.mountHero(slot, {dayId:id, scene});
+      const focus = (d && d.focus) || null;
+      if (hero3d) hero3d.setDay(id, { scene, focus });
+      else hero3d = m.mountHero(slot, { dayId: id, scene, focus, bus, onLandmark: x => nav.open(x) });
     };
     showScene(curDay);
-    bus.on(EV.DAY_CHANGE, x => showScene(x.id));
-    bus.on(EV.THEME_CHANGE, x => { try { hero3d && hero3d.setTheme(x.theme); } catch (e) {} });
-    bus.on(EV.STAMP_PRESS, x => { try { hero3d && hero3d.pulseStamp(x.key); } catch (e) {} });
-    bus.on(EV.SHEET_OPEN, () => { try { hero3d && hero3d.pause(); } catch (e) {} });
-    bus.on(EV.SHEET_CLOSE, () => { try { hero3d && hero3d.resume(); } catch (e) {} });
-  }).catch(() => {});
+    // theme + sheet:open/close are handled by city3d through `bus`
+    bus.on(EV.DAY_CHANGE, x => safe(() => showScene(x.id)));
+    bus.on(EV.STAMP_PRESS, x => safe(() => hero3d && hero3d.pulseStamp(x.key)));
+    const feed = () => { if (hero3d && typeof hero3d.setProgress === 'function') { const b = core.getBoard(); if (b.inAir) safe(() => hero3d.setProgress(b.inAir.p)); } };
+    bus.on(EV.TICK_MIN, feed); feed();
+  }).catch(e => console.warn('3d', e && e.message));
 }
+const USER_NAV = new Set(['route', 'nav', 'key', 'swipe', 'board']);
+/** Shinkansen / flight interlude when the city changes on user navigation. Never blocks: the day swaps underneath. */
+function cityTransition(prevId, nextId, source) {
+  const a = T.dayById[prevId], b = T.dayById[nextId];
+  if (!c3d || typeof c3d.playTransition !== 'function' || !a || !b || a.city === b.city || !USER_NAV.has(source)) return;
+  const kind = a.city === 'Munich' || b.city === 'Munich' ? 'flight' : 'shinkansen';
+  const name = d => d.city === 'Munich' ? 'Munich' : core.cityMeta(d.city).name;
+  safe(() => Promise.race([c3d.playTransition(kind, { from: name(a), to: name(b) }), new Promise(r => setTimeout(r, 1600))]).catch(() => {}));
+}
+/** Journey poster for #hero-art-slot (Lane B decides visibility/styling): scene by trip phase. */
+export async function fillHeroArt() {
+  const slot = $(SLOTS.heroArt); if (!slot) return;
+  try {
+    const art = await import('./art.js'), b = core.getBoard();
+    const scene = b.phase === 'before' ? 'flight-out' : b.phase === 'after' ? 'flight-home' : b.phase === 'inair' ? (b.inAir && b.inAir.flight === T.trip.flights[0] ? 'flight-out' : 'flight-home') : core.sceneOf(b.day);
+    slot.dataset.scene = scene;
+    slot.innerHTML = art.poster(scene, { theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' });
+  } catch (e) {}
+}
+bus.on(EV.THEME_CHANGE, () => { if ($(SLOTS.heroArt) && $(SLOTS.heroArt).dataset.scene) fillHeroArt(); });
 
 /* ================= offline banner · service worker · update toast ================= */
 const ago = ms => { const m = Math.round(Math.max(0, Date.now() - ms) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
@@ -201,7 +228,7 @@ function boot(t) {
   goDay(pickStartDay(), { noHash: true, source: 'boot' });
   if (['stays', 'stamps', 'info'].includes(h)) show(h); else show('journey');
   paintBadge();
-  const go = () => { sync.start(); load3D(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
+  const go = () => { sync.start(); load3D(); fillHeroArt(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
 function offline() { $('#day').innerHTML = `<div class="blank"><b>Offline</b><p>Couldn't load the plan. Connect once and it will be kept on this phone.</p></div>`; }
 /* trip.json: network first with a 4 s timeout, then the cached copy (jp27-trip) */
@@ -214,4 +241,4 @@ function offline() { $('#day').innerHTML = `<div class="blank"><b>Offline</b><p>
     .catch(() => { clearTimeout(timer); const c = cached(); if (c) boot(c); else if (!booted) offline(); });
 })();
 
-window.__tabiji = { get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };
+window.__tabiji = { get day() { return curDay; }, get tab() { return curTab; }, get hero3d() { return hero3d; }, get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };
