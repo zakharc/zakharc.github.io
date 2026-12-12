@@ -4,8 +4,9 @@ import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-import { SCENES, poster, stampArt } from '../japan/art.js';
+import { SCENES, poster, stampArt, coupleSvg } from '../japan/art.js';
 import { createKit } from '../japan/city3d.js';
+import { createCouple, GESTURES, gestureForStop } from '../japan/couple3d.js';
 
 const threeArg = process.argv[2];
 const threeUrl = threeArg
@@ -44,6 +45,68 @@ for (const city of STAMP_CITIES) {
   }
 }
 console.log('PASS: 7 city eki-stamps valid for me (#d6336c) and her (#0f9488).');
+
+// 2b. Validate coupleSvg fallback + 3D couple budget (<= 6 draws, <= 4,000 tris, all 10 gestures, clean dispose)
+const cSvg = coupleSvg({ selected: 'me', theme: 'light' });
+assert.ok(cSvg.startsWith('<svg ') && cSvg.trim().endsWith('</svg>'), 'coupleSvg: invalid SVG');
+
+{
+  const kit = createKit(THREE, BufferGeometryUtils);
+  const cp = createCouple(THREE, kit, { role: 'me', theme: 'light' });
+  const cpGeos = new Set();
+
+  function measureGroup(root) {
+    let draws = 0, tris = 0;
+    function walk(obj) {
+      if (obj.geometry) cpGeos.add(obj.geometry);
+      if (!obj.visible) return;
+      if (obj.isInstancedMesh) {
+        draws += 1;
+        tris += geoTriangles(obj.geometry) * obj.count;
+      } else if (obj.isMesh) {
+        draws += 1;
+        tris += geoTriangles(obj.geometry);
+      } else if (obj.isLineSegments || obj.isLine || obj.isPoints) {
+        draws += 1;
+      }
+      for (const ch of obj.children || []) walk(ch);
+    }
+    walk(root);
+    return { draws, tris };
+  }
+
+  for (const gName of GESTURES) {
+    cp.setGesture(gName);
+    cp.update(0.8, 0.033);
+    cp.update(1.4, 0.033);
+  }
+  const walkStats = measureGroup(cp.group);
+  assert.ok(walkStats.draws <= 6, `couple walking draws ${walkStats.draws} exceeds 6`);
+  assert.ok(walkStats.tris <= 4000, `couple walking tris ${walkStats.tris} exceeds 4000`);
+
+  for (const mode of ['train', 'shinkansen', 'taxi', 'boat']) {
+    cp.walkTo([[0, 0, 0], [1, 0, 1]], { mode, duration: 500 });
+    cp.update(0.2, 0.033);
+    const vStats = measureGroup(cp.group);
+    assert.ok(vStats.draws <= 6, `couple ${mode} draws ${vStats.draws} exceeds 6`);
+    assert.ok(vStats.tris <= 4000, `couple ${mode} tris ${vStats.tris} exceeds 4000`);
+  }
+
+  assert.equal(gestureForStop({ kind: 'food', title: 'Ramen' }), 'heart');
+  assert.equal(gestureForStop({ kind: 'sight', title: 'Meiji Jingū Shrine' }), 'bow');
+  assert.equal(gestureForStop({ kind: 'sight', title: 'Shibuya Sky' }), 'photo');
+  assert.equal(gestureForStop({ kind: 'nature', title: 'Park' }), 'point');
+  assert.equal(gestureForStop({ kind: 'night', title: 'Alley' }), 'cheer');
+
+  const disposedCp = new Set();
+  for (const g of cpGeos) {
+    const orig = g.dispose.bind(g);
+    g.dispose = () => { disposedCp.add(g); orig(); };
+  }
+  cp.dispose();
+  assert.equal(disposedCp.size, cpGeos.size, `couple leaked ${cpGeos.size - disposedCp.size} BufferGeometries`);
+  console.log('PASS: 3D couple within budget (<=6 draws, <=4k tris), all 10 gestures, 4 vehicles, clean dispose:', JSON.stringify(walkStats));
+}
 
 // 3. Headless 3D scene budget + disposal tests (no WebGLRenderer required)
 const SCENE_FILES = [
