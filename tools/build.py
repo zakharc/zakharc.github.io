@@ -60,8 +60,10 @@ def _module_specs(src):
     for rx in _IMPORT_RES:
         out += rx.findall(src)
     return out
+ROOT_N = os.path.normpath(ROOT)
 def _japan_key(abs_path):
-    return "./" + os.path.relpath(abs_path, JAPAN).replace(os.sep, "/")
+    rel = os.path.relpath(abs_path, JAPAN).replace(os.sep, "/")
+    return rel if rel.startswith("../") else "./" + rel
 def version_japan(page):
     def _attr(m):
         asset = os.path.join(JAPAN, m.group(2))
@@ -86,7 +88,8 @@ def version_japan(page):
     seen = set()
     while todo:
         f = os.path.normpath(todo.pop())
-        if f in seen or not os.path.isfile(f) or not f.startswith(JAPAN + os.sep):
+        # shared modules outside japan/ (e.g. ../scene-motion.js) are versioned too, but never anything outside the repo
+        if f in seen or not os.path.isfile(f) or not f.startswith(ROOT_N + os.sep) or os.sep + ".git" + os.sep in f:
             continue
         seen.add(f)
         key = _japan_key(f)
@@ -121,7 +124,7 @@ def write_japan_sw(page, build):
                 if not any(a.split("?")[0] in (key, key[2:]) for a in assets):
                     assets.append(key)
     assets += ["./manifest.webmanifest", "./data/trip.json"]
-    norm = sorted({a if a.startswith("./") else "./" + a for a in assets})
+    norm = sorted({a if a.startswith(("./", "../")) else "./" + a for a in assets})
     src = open(sw_path, encoding="utf-8").read()
     new, n1 = re.subn(r"^const BUILD = '[^']*';", f"const BUILD = '{build}';", src, count=1, flags=re.M)
     new, n2 = re.subn(r"^const ASSETS = \[.*?\];", "const ASSETS = " + json.dumps(norm, separators=(",", ":")).replace('"', "'") + ";", new, count=1, flags=re.M | re.S)

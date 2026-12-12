@@ -13,6 +13,7 @@ const DATA = PREFIX + 'data';                  // trip.json (stale-while-revalid
 const RUNTIME = PREFIX + 'runtime';            // fonts + Firebase SDK
 const SCOPE = new URL('./', self.location).href;
 const TRIP = new URL('data/trip.json', SCOPE).href;
+const SHARED = new Set(ASSETS.filter(a => a.startsWith('../')).map(a => new URL(a, SCOPE).href));
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -52,7 +53,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = req.url;
   if (RUNTIME_HOSTS.test(url)) { e.respondWith(staleWhileRevalidate(req, RUNTIME)); return; }
-  if (!url.startsWith(SCOPE)) return;                     // outside japan/ (hub, korea.html, APIs): never touched
+  if (!url.startsWith(SCOPE)) {                           // outside japan/ (hub, korea.html, APIs): never touched,
+    if (url.startsWith(self.location.origin + '/') && /[?&]v=/.test(url) && SHARED.has(url))   // except hashed shared
+      e.respondWith(cacheFirst(req));                       // modules the app imports (e.g. ../scene-motion.js?v=…)
+    return;
+  }
   if (req.mode === 'navigate') { e.respondWith(navigate(req)); return; }
   const u = new URL(url);
   if (u.href.split('?')[0] === TRIP) { e.respondWith(staleWhileRevalidate(req, DATA, TRIP)); return; }
