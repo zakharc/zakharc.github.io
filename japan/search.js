@@ -31,7 +31,7 @@ function build() {
   arr(T.trip && T.trip.info).filter(c => c && c.title).forEach(c => add({ type: 'info', id: c.id, dayId: null, title: c.title, sub: 'Know-how', src: c, order: out.length },
     c.title, [], [arr(c.body).map(str).join(' '), arr(c.tips).map(str).join(' ')]));
   arr(T.trip && T.trip.stays).forEach(s => add({ type: 'stay', id: s.id, dayId: (T.days.find(d => d.stay === s.id) || {}).id || null, title: s.booked === false ? `${s.city} hotel` : s.name,
-    sub: `${s.city} · ${dDM(s.checkin)} – ${dDM(s.checkout)}`, src: s, order: out.length }, s.name, [s.ja, s.jaName, s.city, s.address, s.addrJa], [str(s.room), str(s.todo)]));
+    sub: `${s.city} · ${dDM(s.checkin)} – ${dDM(s.checkout)}`, src: s, order: out.length }, s.name, [s.ja, s.jaName, s.city, s.address, s.addrJa], [str(s.room), str(s.todo), arr(s.tips).map(str).join(" ")]));
   return out;
 }
 const ensure = () => { if (corpusOf !== T.trip) { corpus = build(); corpusOf = T.trip; } return corpus; };

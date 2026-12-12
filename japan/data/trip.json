@@ -124,7 +124,11 @@
    "phone": "+81 75-532-3131",
    "pay": "Booking.com charges the card automatically",
    "jaName": "ホテルSUI京都清水",
-   "addrJa": "〒605-0901 京都府京都市東山区朱雀町423"
+   "addrJa": "〒605-0901 京都府京都市東山区朱雀町423",
+   "tips": [
+    "Free hotel shuttle to JR Kyoto Station: from the hotel entrance every 30 min, 08:00–11:30 (≈10 min ride). Reserve at the front desk by the day before.",
+    "Keihan Kiyomizu-Gojō station (exit 2) is a 1-minute walk."
+   ]
   },
   {
    "id": "stay-tokyo-2",
@@ -3812,7 +3816,10 @@
      "lng": 135.76901,
      "about": "Shower, change for tea and the farewell dinner.",
      "cool": "—",
-     "need": "1 h"
+     "need": "1 h",
+     "tips": [
+      "While you're at the hotel: reserve tomorrow's free 09:30 shuttle to Kyoto Station at the front desk (it must be booked the day before)."
+     ]
     },
     {
      "id": "j11-10",
@@ -3957,6 +3964,7 @@
      "cool": "—",
      "need": "≈20 min",
      "tips": [
+      "Easiest with luggage: the hotel's free shuttle (booked at the front desk on 10 May). The 09:30 departure reaches Kyoto Station ≈09:40; shuttles run every 30 min 08:00–11:30. Taxi or train are the fallback.",
       "Grab an ekiben or a Kyoto sweet (yatsuhashi) at the station for the ride."
      ],
      "transit": {
@@ -3994,7 +4002,10 @@
       "duration": "≈2 h 15 min",
       "cost": "≈¥13,970 pp",
       "note": "Seat E = Fuji side; luggage ≤160 cm goes on the rack."
-     }
+     },
+     "tips": [
+      "Pick a Nozomi that leaves after the shuttle arrives — with the 09:30 shuttle (≈09:40 at Kyoto Station), one from ≈10:00 leaves time to reach the platform."
+     ]
     },
     {
      "id": "j12-04",

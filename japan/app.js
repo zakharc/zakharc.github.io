@@ -220,6 +220,14 @@ function pickStartDay() {
 let booted = false;
 function boot(t) {
   if (booted) return; booted = true;
+  try { start(t); } catch (e) {
+    console.error('boot', e);
+    failState('Something went wrong', 'The plan could not be shown. Try again — your hearts and stamps are safe on this phone.', () => location.reload());
+    return;
+  }
+  window.__jpBooted = true; try { sessionStorage.removeItem('jp27-reload'); } catch (e) {}
+}
+function start(t) {
   index(t); paintWho();
   $('#foot').innerHTML = `<span class="seal" aria-hidden="true"></span><span><b>tabiji</b> · a roameo trip for ${esc(nameOf('me'))} &amp; ${esc(nameOf('her'))}</span><a href="${marks.hubUrl()}" class="lk" style="justify-content:center">${ic('back')}All trips</a>`;
   VIEWS.forEach(([m, sel]) => register(m, sel));
@@ -231,15 +239,31 @@ function boot(t) {
   paintBadge();
   const go = () => { sync.start(); load3D(); fillHeroArt(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
-function offline() { $('#day').innerHTML = `<div class="blank"><b>Offline</b><p>Couldn't load the plan. Connect once and it will be kept on this phone.</p></div>`; }
-/* trip.json: network first with a 4 s timeout, then the cached copy (jp27-trip) */
-(function load() {
+/** Never leave the skeleton up: a blank state with a Retry button. */
+function failState(title, msg, retry) {
+  $('#day').innerHTML = `<div class="blank"><b>${esc(title)}</b><p>${esc(msg)}</p>${retry ? '<p><button type="button" class="btn" id="load-retry">Retry</button></p>' : ''}</div>`;
+  const b = $('#load-retry'); if (b) b.onclick = () => { b.disabled = true; retry(); };
+}
+const offline = retry => failState('Offline', "Couldn't load the plan. Connect once and it will be kept on this phone.", retry);
+/* trip.json: network first; after 4 s the cached copy (jp27-trip) if there is one; without a cache give up at 12 s
+   and show Offline + Retry (one automatic retry first). */
+function load(attempt) {
+  if (booted) return;
   const cached = () => store('jp27-trip', null);
   const ctl = 'AbortController' in window ? new AbortController() : null;
-  const timer = setTimeout(() => { const c = cached(); if (c) { if (ctl) ctl.abort(); boot(c); } }, 4000);
+  let done = false;
+  const fail = () => {
+    if (done || booted) return; done = true; clearTimeout(soft); clearTimeout(hard);
+    const c = cached(); if (c) { boot(c); return; }
+    if (!attempt) { failState('Loading again…', 'The plan is taking a while. Trying once more.'); setTimeout(() => load(1), 1500); }
+    else offline(() => load(attempt + 1));
+  };
+  const soft = setTimeout(() => { const c = cached(); if (c && !done) { done = true; clearTimeout(hard); if (ctl) ctl.abort(); boot(c); } }, 4000);
+  const hard = setTimeout(() => { if (ctl) ctl.abort(); fail(); }, 12000);
   fetch('data/trip.json', { cache: 'no-cache', signal: ctl && ctl.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(t => { clearTimeout(timer); try { localStorage.setItem('jp27-trip', JSON.stringify(t)); } catch (e) {} save('jp27-fetched', Date.now()); boot(t); })
-    .catch(() => { clearTimeout(timer); const c = cached(); if (c) boot(c); else if (!booted) offline(); });
-})();
+    .then(t => { if (done) return; done = true; clearTimeout(soft); clearTimeout(hard); try { localStorage.setItem('jp27-trip', JSON.stringify(t)); } catch (e) {} save('jp27-fetched', Date.now()); boot(t); })
+    .catch(fail);
+}
+load(0);
 
 window.__tabiji = { get day() { return curDay; }, get tab() { return curTab; }, get hero3d() { return hero3d; }, get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };

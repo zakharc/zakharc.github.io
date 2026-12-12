@@ -136,6 +136,13 @@
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script type="application/json" id="firebase-config">{"apiKey": "AIzaSyDAqKSn3d6A5-gsiYJ_lsfrQ6cMvahg7oY", "authDomain": "travel-8e297.firebaseapp.com", "projectId": "travel-8e297", "storageBucket": "travel-8e297.firebasestorage.app", "messagingSenderId": "616283674464", "appId": "1:616283674464:web:9f704c7d6a95b22bdcf005", "tripId": "japan-2027"}</script>
-<script type="module" src="app.js"></script>
+<script>/* no-hang guard: if the module graph fails to load (a dropped request, a stale cache) or the app never starts,
+   reload once automatically, then offer Retry — never leave the "Loading your trip…" skeleton up. */
+(function(){var K='jp27-reload';function fail(){if(window.__jpBooted||window.__jpFailed)return;window.__jpFailed=1;var n=0,d=document.getElementById('day');try{n=+sessionStorage.getItem(K)||0}catch(e){}
+if(n<1){try{sessionStorage.setItem(K,String(n+1))}catch(e){}if(d)d.innerHTML='<div class="blank"><b>Loading again…</b><p>The app didn\u2019t load completely. Trying once more.</p></div>';var u=[].map.call(document.querySelectorAll('link[rel=modulepreload],script[type=module][src]'),function(e){return e.href||e.src});try{var m=JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;for(var k in m)u.push(new URL(m[k],location.href).href)}catch(e){}/* refresh the HTTP cache first: WebKit otherwise reuses the failed module response after reload */Promise.all(u.map(function(x){return fetch(x,{cache:'reload'}).catch(function(){})})).then(function(){setTimeout(function(){location.reload()},300)});return}
+if(d)d.innerHTML='<div class="blank"><b>Couldn\u2019t load the app</b><p>Check the connection and try again.</p><p><button type="button" class="btn" id="boot-retry">Retry</button></p></div>';
+var b=document.getElementById('boot-retry');if(b)b.onclick=function(){try{sessionStorage.removeItem(K)}catch(e){}location.reload()}}
+window.__jpBootFail=fail;setTimeout(function(){if(!window.__tabiji)fail()},15000)})();</script>
+<script type="module" src="app.js" onerror="__jpBootFail()"></script>
 </body>
 </html>
