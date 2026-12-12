@@ -334,66 +334,185 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat, { highRes = fal
   return { root, bones: { body: bBody, head: bHead, armL: bArmL, armR: bArmR, legL: bLegL, legR: bLegR }, skeleton, bodyGeo, outlineGeo };
 }
 
-// ── Mini Travel Vehicles (bold storybook scale with BOTH heads clearly visible in the window!)
-function buildVehicleGeo(THREE, mode) {
+// ── Sculpted Collectible Mini Travel Vehicles (1 holo mesh + 1 BackSide ink outline = 2 draws while riding!)
+function buildVehicleGeos(THREE, mode) {
   const P = COUPLE_PALETTE;
   const parts = [];
   const add = (raw, hex, opts = {}) => parts.push(makeRiggedPart(THREE, raw, hex, 0, opts));
 
-  // Expressive peeking heads of Mykola (left) & Киця (right) framed cleanly inside the panoramic window
-  const addPassengers = (y, z) => {
-    // Mykola head + hair + eyes
-    add(new THREE.SphereGeometry(0.24, 8, 6), P.skin, { x: -0.22, y, z });
-    add(new THREE.SphereGeometry(0.25, 8, 6, 0, Math.PI * 2, 0, 1.35), P.hairM, { x: -0.22, y: y + 0.05, z: z - 0.02 });
-    // Киця head + dark hair + rose dress collar
-    add(new THREE.SphereGeometry(0.23, 8, 6), P.skin, { x: 0.22, y, z });
-    add(new THREE.SphereGeometry(0.25, 8, 6, 0, Math.PI * 2, 0, 1.75), P.hairW, { x: 0.22, y: y + 0.05, z: z - 0.02 });
-    add(new THREE.BoxGeometry(0.32, 0.28, 0.12), P.hairW, { x: 0.22, y: y - 0.16, z: z - 0.16 });
+  // Side-by-side smiling faces of Mykola & Киця framed clearly inside the vehicle window
+  const addWindowCouple = (y, zCenter, sideX = 0.0, sideFacing = false) => {
+    const dx = sideFacing ? 0 : 0.16;
+    const dz = sideFacing ? 0.17 : 0;
+    const xA = sideX - dx, zA = zCenter + dz;
+    const xB = sideX + dx, zB = zCenter - dz;
+    // Mykola (warm brown quiff + cute eyes)
+    add(new THREE.SphereGeometry(0.145, 8, 6), P.skin, { x: xA, y, z: zA, outline: false });
+    add(new THREE.SphereGeometry(0.155, 8, 6, 0, Math.PI * 2, 0, 1.35), P.hairM, { x: xA, y: y + 0.035, z: zA, outline: false });
+    add(new THREE.BoxGeometry(0.1, 0.055, 0.08), P.hairM, { x: xA + 0.02, y: y + 0.14, z: zA + 0.04, outline: false });
+    // Киця (dark hair + side locks + rosy cheeks)
+    add(new THREE.SphereGeometry(0.14, 8, 6), P.skin, { x: xB, y, z: zB, outline: false });
+    add(new THREE.SphereGeometry(0.155, 8, 6, 0, Math.PI * 2, 0, 1.72), P.hairW, { x: xB, y: y + 0.035, z: zB, outline: false });
+    add(new THREE.BoxGeometry(0.18, 0.16, 0.1), P.hairW, { x: xB, y: y - 0.1, z: zB - (sideFacing ? 0 : 0.08), outline: false });
   };
 
   if (mode === 'shinkansen') {
-    // Bold N700 bullet nose with open panoramic window so BOTH smiling heads read clearly!
-    add(new THREE.BoxGeometry(0.96, 0.44, 1.72), 0xf8f8fb, { y: 0.28, z: -0.18 });
-    add(new THREE.CylinderGeometry(0.12, 0.42, 0.88, 10), 0xf8f8fb, { y: 0.26, z: 1.06, rx: Math.PI / 2 });
-    add(new THREE.BoxGeometry(1.02, 0.13, 2.25), 0x0072bc, { y: 0.2, z: 0.06 });
-    add(new THREE.BoxGeometry(0.98, 0.055, 2.15), 0x9ff3e0, { y: 0.29, z: 0.04 });
-    // Sleek window corner pillars + light roof canopy above both heads
-    add(new THREE.BoxGeometry(0.7, 0.2, 0.48), 0xb9a6ff, { y: 0.52, z: 0.62, rx: 0.34 });
-    for (const [px, pz] of [[-0.44, 0.32], [0.44, 0.32], [-0.44, -0.68], [0.44, -0.68]]) {
-      add(new THREE.BoxGeometry(0.07, 0.46, 0.07), 0x1d2a4d, { x: px, y: 0.72, z: pz });
+    // Signature Shinkansen N700: long white fuselage + extruded aerodynamic duck-bill nose + double #0072bc stripes
+    const s = new THREE.Shape();
+    s.moveTo(-1.15, 0.1);
+    s.lineTo(1.22, 0.1);
+    // Signature N700 duck-bill nose sweep (low protruding snout -> concave bridge -> swept forehead -> roof!)
+    s.quadraticCurveTo(1.52, 0.12, 1.56, 0.22);
+    s.quadraticCurveTo(1.52, 0.34, 1.24, 0.42);
+    s.quadraticCurveTo(0.95, 0.56, 0.62, 0.74);
+    s.lineTo(-1.05, 0.74);
+    s.quadraticCurveTo(-1.18, 0.74, -1.18, 0.58);
+    s.lineTo(-1.18, 0.14);
+    s.closePath();
+
+    const bodyGeo = new THREE.ExtrudeGeometry(s, {
+      depth: 0.64,
+      bevelEnabled: true,
+      bevelThickness: 0.09,
+      bevelSize: 0.07,
+      bevelSegments: 2,
+      curveSegments: 8,
+    });
+    // Extrude is in XY (+X nose, +Y up, Z width) -> rotate so +Z is forward nose!
+    bodyGeo.translate(0, 0, -0.32);
+    bodyGeo.rotateY(-Math.PI / 2);
+    add(bodyGeo, 0xf9fafc);
+
+    // Tapered nose cone cap for extra duck-bill sleekness
+    add(new THREE.CylinderGeometry(0.06, 0.24, 0.54, 8), 0xf9fafc, { y: 0.24, z: 1.38, rx: Math.PI / 2, sx: 1.35, sy: 0.72 });
+
+    // Dark underbody bogie skirt & wheels
+    add(new THREE.BoxGeometry(0.68, 0.12, 2.25), 0x2a334d, { y: 0.08, z: -0.05 });
+
+    // Double Shinkansen #0072bc blue stripes wrapping both sides + nose tip
+    add(new THREE.BoxGeometry(0.84, 0.095, 2.38), 0x0072bc, { y: 0.27, z: 0.08, outline: false });
+    add(new THREE.BoxGeometry(0.83, 0.036, 2.15), 0x0072bc, { y: 0.41, z: -0.02, outline: false });
+    add(new THREE.BoxGeometry(0.56, 0.07, 0.52), 0x0072bc, { y: 0.24, z: 1.28, outline: false });
+
+    // Wrap-around dark indigo cockpit windshield + twin warm headlights
+    add(new THREE.BoxGeometry(0.56, 0.14, 0.36), 0x1d2a4d, { y: 0.58, z: 0.78, rx: 0.48, outline: false });
+    add(new THREE.BoxGeometry(0.11, 0.06, 0.08), 0xffd28f, { x: -0.22, y: 0.29, z: 1.48, outline: false });
+    add(new THREE.BoxGeometry(0.11, 0.06, 0.08), 0xffd28f, { x: 0.22, y: 0.29, z: 1.48, outline: false });
+
+    // Row of passenger windows along both sides (hero open bay in the middle framing both heads!)
+    for (const wz of [-0.88, -0.5, 0.34]) {
+      add(new THREE.BoxGeometry(0.84, 0.17, 0.24), 0x1d2a4d, { y: 0.55, z: wz, outline: false });
     }
-    add(new THREE.BoxGeometry(0.98, 0.075, 1.24), 0xf8f8fb, { y: 0.98, z: -0.18 });
-    addPassengers(0.68, -0.06);
+    // Wide panoramic hero window on BOTH sides with warm interior glow + Mykola & Киця visible right in the window!
+    add(new THREE.BoxGeometry(0.85, 0.24, 0.46), 0x263560, { y: 0.56, z: -0.08, outline: false });
+    addWindowCouple(0.55, -0.08, 0.36, true);
+    addWindowCouple(0.55, -0.08, -0.36, true);
   } else if (mode === 'taxi') {
-    // Classic Japanese crown taxi (Prussian ink + glowing sakura lantern + open cabin window)
-    add(new THREE.BoxGeometry(1.04, 0.38, 1.62), 0x1d2a4d, { y: 0.28 });
-    add(new THREE.BoxGeometry(0.94, 0.08, 1.66), 0x9ff3e0, { y: 0.28 });
-    add(new THREE.BoxGeometry(0.92, 0.075, 0.88), 0x1d2a4d, { y: 0.96, z: -0.06 });
-    add(new THREE.BoxGeometry(0.28, 0.13, 0.16), 0xff8fb1, { y: 1.06, z: -0.04 });
-    for (const [wx, wz] of [[-0.52, 0.48], [0.52, 0.48], [-0.52, -0.48], [0.52, -0.48]]) {
-      add(new THREE.CylinderGeometry(0.16, 0.16, 0.11, 8), 0x262a3a, { x: wx, y: 0.16, z: wz, rz: Math.PI / 2 });
+    // Classic Japanese Crown Comfort Taxi: boxy 3-box two-tone sedan (Prussian ink + warm cream + glowing roof TAXI lamp)
+    const s = new THREE.Shape();
+    s.moveTo(-0.92, 0.16);
+    s.lineTo(0.96, 0.16);
+    s.lineTo(0.96, 0.44);
+    s.lineTo(0.46, 0.48); // hood
+    s.lineTo(0.28, 0.84); // front windshield
+    s.lineTo(-0.46, 0.84); // boxy flat sedan roof
+    s.lineTo(-0.62, 0.48); // rear window
+    s.lineTo(-0.92, 0.46); // trunk deck
+    s.closePath();
+
+    const lowerGeo = new THREE.BoxGeometry(0.96, 0.32, 1.88);
+    add(lowerGeo, 0x1d2a4d, { y: 0.32 });
+    // Two-tone warm cream upper roof & pillars + mint waist pinstripe
+    add(new THREE.BoxGeometry(0.98, 0.06, 1.9), 0x9ff3e0, { y: 0.44, outline: false });
+    add(new THREE.BoxGeometry(0.86, 0.08, 0.86), 0xf8f5ec, { y: 0.86, z: -0.08 });
+    for (const [px, pz] of [[-0.4, 0.32], [0.4, 0.32], [-0.4, -0.48], [0.4, -0.48]]) {
+      add(new THREE.BoxGeometry(0.065, 0.38, 0.065), 0xf8f5ec, { x: px, y: 0.66, z: pz, outline: false });
     }
-    addPassengers(0.68, -0.04);
+    // Glowing Japanese roof "TAXI" lantern (amber/sakura crown lamp!)
+    add(new THREE.BoxGeometry(0.32, 0.13, 0.16), 0xff8fb1, { y: 0.96, z: -0.04 });
+    add(new THREE.BoxGeometry(0.22, 0.06, 0.18), 0xffd28f, { y: 0.96, z: -0.04, outline: false });
+    // Chrome grille, twin round headlights, red taillights & 4 wheels with silver hubcaps
+    add(new THREE.BoxGeometry(0.42, 0.13, 0.06), 0xdbe6ff, { y: 0.3, z: 0.94, outline: false });
+    for (const sx of [-0.34, 0.34]) {
+      add(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 8), 0xffd28f, { x: sx, y: 0.33, z: 0.95, rx: Math.PI / 2, outline: false });
+      add(new THREE.BoxGeometry(0.14, 0.08, 0.05), 0xe8442e, { x: sx, y: 0.33, z: -0.95, outline: false });
+    }
+    for (const [wx, wz] of [[-0.48, 0.56], [0.48, 0.56], [-0.48, -0.56], [0.48, -0.56]]) {
+      add(new THREE.CylinderGeometry(0.17, 0.17, 0.11, 10), 0x1b1f2e, { x: wx, y: 0.17, z: wz, rz: Math.PI / 2 });
+      add(new THREE.CylinderGeometry(0.085, 0.085, 0.12, 8), 0xdbe6ff, { x: wx, y: 0.17, z: wz, rz: Math.PI / 2, outline: false });
+    }
+    // Mykola & Киця smiling clearly in the open cabin!
+    addWindowCouple(0.64, -0.1, 0, false);
   } else if (mode === 'boat') {
-    // Ukiyo-e canal / bay wooden-holo cruise boat
-    add(new THREE.BoxGeometry(1.02, 0.32, 1.64), 0x8e5d4c, { y: 0.2 });
-    add(new THREE.ConeGeometry(0.62, 0.52, 4), 0x8e5d4c, { y: 0.2, z: 1.02, rx: Math.PI / 2, ry: Math.PI / 4 });
-    add(new THREE.BoxGeometry(1.08, 0.08, 1.66), 0x9ff3e0, { y: 0.38 });
-    addPassengers(0.66, 0.04);
-  } else {
-    // Yamanote / Metro green-band commuter car ('train') with open scenic window framing both heads
-    add(new THREE.BoxGeometry(0.96, 0.44, 1.88), 0xf7f7f5, { y: 0.28 });
-    add(new THREE.BoxGeometry(1.02, 0.15, 1.9), 0x80c342, { y: 0.22 });
-    for (const [px, pz] of [[-0.44, 0.62], [0.44, 0.62], [-0.44, -0.62], [0.44, -0.62]]) {
-      add(new THREE.BoxGeometry(0.07, 0.48, 0.07), 0x1d2a4d, { x: px, y: 0.72, z: pz });
+    // Ukiyo-e Sightseeing Boat: sculpted pointed wooden hull + mint gunwale + curved canopy + bow/stern lanterns
+    const hull = new THREE.Shape();
+    hull.moveTo(0, 1.12);
+    hull.quadraticCurveTo(0.48, 0.65, 0.46, -0.88);
+    hull.lineTo(-0.46, -0.88);
+    hull.quadraticCurveTo(-0.48, 0.65, 0, 1.12);
+    const hullGeo = new THREE.ExtrudeGeometry(hull, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
+    hullGeo.rotateX(Math.PI / 2);
+    hullGeo.translate(0, 0.32, 0);
+    add(hullGeo, 0x8e5d4c);
+
+    // Mint holo gunwale stripe + pale wood deck bench
+    add(new THREE.BoxGeometry(0.96, 0.055, 1.48), 0x9ff3e0, { y: 0.33, z: -0.1, outline: false });
+    add(new THREE.BoxGeometry(0.72, 0.06, 0.34), 0xe9dcc8, { y: 0.38, z: -0.08, outline: false });
+    // 4 slender timber canopy posts + curved cream/sakura sightseeing canopy roof
+    for (const [px, pz] of [[-0.36, 0.36], [0.36, 0.36], [-0.36, -0.56], [0.36, -0.56]]) {
+      add(new THREE.CylinderGeometry(0.028, 0.032, 0.56, 6), 0x5c3c28, { x: px, y: 0.62, z: pz, outline: false });
     }
-    add(new THREE.BoxGeometry(0.98, 0.08, 1.88), 0xf7f7f5, { y: 0.99 });
-    addPassengers(0.68, 0.02);
+    add(new THREE.CylinderGeometry(0.48, 0.48, 1.08, 10, 1, false, -Math.PI * 0.38, Math.PI * 0.76), 0xf8f5ec, { y: 0.58, z: -0.1, rx: Math.PI / 2 });
+    add(new THREE.BoxGeometry(0.86, 0.06, 1.1), 0xff8fb1, { y: 0.88, z: -0.1, outline: false });
+    // Warm glowing paper bow lantern
+    add(new THREE.SphereGeometry(0.095, 8, 6), 0xffd28f, { y: 0.54, z: 0.92, outline: false });
+    addWindowCouple(0.58, -0.06, 0, false);
+  } else {
+    // Yamanote Commuter Car ('train'): rounded-end silver body + bright #80c342 green stripe + AC roof pods + window row
+    const car = new THREE.Shape();
+    const w = 1.06, h = 0.72, r = 0.14;
+    car.moveTo(-w + r, 0.12);
+    car.lineTo(w - r, 0.12);
+    car.quadraticCurveTo(w, 0.12, w, 0.12 + r);
+    car.lineTo(w, h - r);
+    car.quadraticCurveTo(w, h, w - r, h);
+    car.lineTo(-w + r, h);
+    car.quadraticCurveTo(-w, h, -w, h - r);
+    car.lineTo(-w, 0.12 + r);
+    car.quadraticCurveTo(-w, 0.12, -w + r, 0.12);
+    const carGeo = new THREE.ExtrudeGeometry(car, { depth: 0.68, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 2 });
+    carGeo.translate(0, 0, -0.34);
+    carGeo.rotateY(-Math.PI / 2);
+    add(carGeo, 0xe2e8f0);
+
+    // Dark underframe bogies + roof AC pods
+    add(new THREE.BoxGeometry(0.7, 0.11, 1.96), 0x2a334d, { y: 0.08 });
+    add(new THREE.BoxGeometry(0.42, 0.09, 0.55), 0xcbd5e1, { y: 0.82, z: -0.42 });
+    add(new THREE.BoxGeometry(0.42, 0.09, 0.55), 0xcbd5e1, { y: 0.82, z: 0.42 });
+
+    // Signature Yamanote #80c342 green belt wrapping sides & rounded ends
+    add(new THREE.BoxGeometry(0.84, 0.12, 2.26), 0x80c342, { y: 0.3, outline: false });
+    add(new THREE.BoxGeometry(0.83, 0.04, 2.18), 0x80c342, { y: 0.72, outline: false });
+
+    // Front driver cab window & twin headlights
+    add(new THREE.BoxGeometry(0.56, 0.2, 0.08), 0x1d2a4d, { y: 0.54, z: 1.11, outline: false });
+    add(new THREE.BoxGeometry(0.11, 0.06, 0.08), 0xffd28f, { x: -0.22, y: 0.3, z: 1.12, outline: false });
+    add(new THREE.BoxGeometry(0.11, 0.06, 0.08), 0xffd28f, { x: 0.22, y: 0.3, z: 1.12, outline: false });
+
+    // Commuter side windows + doors + central hero window with Mykola & Киця smiling out!
+    for (const wz of [-0.72, 0.72]) {
+      add(new THREE.BoxGeometry(0.84, 0.22, 0.32), 0x1d2a4d, { y: 0.53, z: wz, outline: false });
+    }
+    add(new THREE.BoxGeometry(0.85, 0.26, 0.52), 0x263560, { y: 0.54, z: 0.0, outline: false });
+    addWindowCouple(0.54, 0.0, 0.37, true);
+    addWindowCouple(0.54, 0.0, -0.37, true);
   }
 
-  const merged = mergeRiggedGeos(THREE, parts);
+  const body = mergeRiggedGeos(THREE, parts);
+  const outlineParts = parts.filter((g) => g.userData._outline);
+  const outline = mergeRiggedGeos(THREE, outlineParts);
   for (const g of parts) g.dispose();
-  return merged;
+  return { body, outline };
 }
 
 // ── Gesture Pose Targets (smoothly interpolated via springStep) ─────────────
@@ -457,17 +576,20 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
   emoteInst.frustumCulled = false;
   group.add(emoteInst);
 
-  // 6th draw call (only visible during vehicle travel): Mini vehicle cache
+  // Vehicle group (only visible while riding -> 2 draws: body + BackSide Prussian ink outline!)
   const vehicleGeos = {
-    train: buildVehicleGeo(THREE, 'train'),
-    shinkansen: buildVehicleGeo(THREE, 'shinkansen'),
-    taxi: buildVehicleGeo(THREE, 'taxi'),
-    boat: buildVehicleGeo(THREE, 'boat'),
+    train: buildVehicleGeos(THREE, 'train'),
+    shinkansen: buildVehicleGeos(THREE, 'shinkansen'),
+    taxi: buildVehicleGeos(THREE, 'taxi'),
+    boat: buildVehicleGeos(THREE, 'boat'),
   };
-  const vehicleMesh = new THREE.Mesh(vehicleGeos.train, vehicleMat);
-  vehicleMesh.visible = false;
-  vehicleMesh.scale.setScalar(1.38);
-  group.add(vehicleMesh);
+  const vehicleGroup = new THREE.Group();
+  const vehicleMesh = new THREE.Mesh(vehicleGeos.train.body, vehicleMat);
+  const vehicleOutline = new THREE.Mesh(vehicleGeos.train.outline, outlineMat);
+  vehicleGroup.add(vehicleMesh, vehicleOutline);
+  vehicleGroup.visible = false;
+  vehicleGroup.scale.setScalar(1.36);
+  group.add(vehicleGroup);
 
   // Animation & gesture state
   let holdingHands = true;
@@ -475,6 +597,7 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
   let gestureT = 0;
   let walkPhase = 0;
   let walkBlend = 0;
+  let popOutT = 1; // bouncy spring pop-out when couple exits vehicle on arrival!
   let activeMode = 'walk';
   let activeWalk = null; // { curve, startT, duration, mode, resolve }
   let simTime = 0;
@@ -491,11 +614,17 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
   const tmpNext = new THREE.Vector3();
 
   function setVehicleMode(mode) {
+    const wasVeh = vehicleGroup.visible;
     activeMode = mode || 'walk';
     const isVeh = activeMode !== 'walk' && Boolean(vehicleGeos[activeMode]);
     figsGroup.visible = !isVeh;
-    vehicleMesh.visible = isVeh;
-    if (isVeh) vehicleMesh.geometry = vehicleGeos[activeMode];
+    vehicleGroup.visible = isVeh;
+    if (isVeh) {
+      vehicleMesh.geometry = vehicleGeos[activeMode].body;
+      vehicleOutline.geometry = vehicleGeos[activeMode].outline;
+    } else if (wasVeh) {
+      popOutT = 0; // trigger charming arrival pop-out!
+    }
   }
 
   function applyPose(t, dt) {
@@ -682,8 +811,18 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
         walkBlend = Math.max(0, walkBlend - dt * 4.5);
       }
 
-      if (vehicleMesh.visible) {
-        vehicleMesh.position.y = Math.sin(t * 7.5) * 0.03;
+      if (vehicleGroup.visible) {
+        // Authentic gentle riding motion: rail rock on trains/shinkansen, wave pitch+roll on boat
+        const isBoat = activeMode === 'boat';
+        vehicleGroup.position.y = Math.sin(t * (isBoat ? 4.2 : 8.5)) * (isBoat ? 0.05 : 0.025);
+        vehicleGroup.rotation.z = Math.sin(t * (isBoat ? 3.2 : 5.4)) * (isBoat ? 0.08 : 0.032);
+        vehicleGroup.rotation.x = isBoat ? Math.cos(t * 2.6) * 0.05 : 0;
+      } else if (popOutT < 1) {
+        popOutT = Math.min(1, popOutT + dt * 3.8);
+        const bounce = 1 + Math.sin(popOutT * Math.PI) * 0.16;
+        figsGroup.scale.setScalar(0.75 + popOutT * 0.25 * bounce);
+      } else {
+        figsGroup.scale.setScalar(1);
       }
       applyPose(t, dt);
     },
@@ -697,7 +836,10 @@ export function createCouple(THREE, kit, { role = 'me', theme = 'light', scale =
       figB.bodyGeo.dispose();
       figB.outlineGeo.dispose();
       emoteGeo.dispose();
-      for (const g of Object.values(vehicleGeos)) g.dispose();
+      for (const pair of Object.values(vehicleGeos)) {
+        pair.body.dispose();
+        pair.outline.dispose();
+      }
       bodyMat.dispose();
       outlineMat.dispose();
       vehicleMat.dispose();
