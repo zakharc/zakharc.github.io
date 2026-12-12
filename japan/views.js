@@ -2,11 +2,19 @@
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, num, enc, RM, store, save, hash, rng, vib, hm, ymd, dp, dEn, dDM, dW, dur, MON, JST, CET, parseISO, now, kindOf, cityOf, stampable, mapsUrl, airportTz, flightTimes, nameOf, initial, toast, openDlg, closeDlg, LK, TRIP_ID, SCRATCH, TRIP, DAYS, ITEM } from './core.js';
 import { role, setRole, stamp, countStamps, hubUrl } from './marks.js';
-import { stampSVG, ENSO } from './day.js';
+import { stampSVG, personGlyph } from './day.js';
 
-let root = null, lastSync = 'off';
+import { mountOmikuji, setSound } from './delights.js';
+let root = null, context, lastSync = 'off';
+const contrastQuery=matchMedia('(prefers-contrast: more)');
+const contrast=()=>document.documentElement.dataset.contrast || (contrastQuery.matches?'more':'normal');
+function displayChanged(){
+  const c=contrast(), btn=$('#sunlight'); if(btn)btn.setAttribute('aria-pressed',String(c==='more'));
+  $('#meta-theme').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  context.bus.emit(EV.THEME_CHANGE,{theme:document.documentElement.dataset.theme,contrast:c});
+}
 /** @param {HTMLElement} el  main#main (contains #stays, #stamps, #info, #who-slot) */
-export function mount(el, ctx) { root = el; renderWhoBanner(); }
+export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner(); }
 
 export function update(evt) {
   if (!root) return;
@@ -67,10 +75,10 @@ export function renderStamps() {
   const runs = []; DAYS.forEach(d => { const its = d.items.filter(stampable); const l = runs[runs.length - 1]; if (l && l.city === d.city) l.list.push(...its.map(it => ({ it, d }))); else runs.push({ city: d.city, list: its.map(it => ({ it, d })) }); });
   const total = Object.keys(ITEM).filter(k => stampable(ITEM[k].it)).length, me = countStamps('me'), her = countStamps('her');
   const both = Object.keys(ITEM).filter(k => stamp(k, 'me') && stamp(k, 'her')).length, any = Object.keys(ITEM).filter(k => stamp(k, 'me') || stamp(k, 'her')).length;
-  $('#stamps').innerHTML = `<header class="vh"><p class="eyebrow">Stamp book</p><h2>Collected stamps</h2><p>Tap <b>Stamp</b> on a stop once you've been there. ${esc(nameOf('me'))} stamps in vermilion, ${esc(nameOf('her'))} in indigo.</p></header>
-   <div class="sbook-stats"><div class="me"><b>${me}</b><span>${esc(nameOf('me'))}</span></div><div class="her"><b>${her}</b><span>${esc(nameOf('her'))}</span></div><div><b>${both}</b><span>Together</span></div></div>
+  $('#stamps').innerHTML = `<header class="vh"><p class="eyebrow">Stamp book</p><h2>Collected stamps</h2><p>Tap <b>Stamp</b> on a stop once you've been there. ${personGlyph('me')} ${esc(nameOf('me'))} stamps in pink; ${personGlyph('her')} ${esc(nameOf('her'))} in teal.</p></header>
+   <div class="sbook-stats"><div class="me"><b>${me}</b><span>● ${esc(nameOf('me'))}</span></div><div class="her"><b>${her}</b><span>◆ ${esc(nameOf('her'))}</span></div><div><b>${both}</b><span>Together</span></div></div>
    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${any}" aria-label="Stops visited"><i style="width:${total ? Math.round(any / total * 100) : 0}%"></i></div>
-   ${total ? runs.filter(r => r.list.length).map(r => { const c = cityOf(r.city), done = r.list.filter(({ it }) => stamp(it.id, 'me') || stamp(it.id, 'her')).length; return `<section class="spread" style="--c:var(${c.v})"><h3 class="spread-h"><i class="cdot" aria-hidden="true"></i>${c.tz ? 'Departure · ' : ''}${esc(r.city)}<small>${done} / ${r.list.length}</small></h3><div class="slots">${r.list.map(({ it, d }) => { const sm = stamp(it.id, 'me'), sh = stamp(it.id, 'her'); return `<button type="button" class="slot" data-open="${esc(it.id)}" aria-label="${esc(it.title)} — ${sm || sh ? 'stamped' : 'not yet visited'}"><span class="ss">${sm || sh ? (sm ? stampSVG(it.id, 'me', it, d) : '') + (sh ? stampSVG(it.id, 'her', it, d) : '') : `<span class="empty">${ic(kindOf(it).ic)}</span>`}</span><b>${esc(it.title)}</b><small>${dp(d.date).d} ${MON[dp(d.date).m - 1]}</small></button>`; }).join('')}</div></section>`; }).join('') : `<div class="blank">${ENSO}<b>Nothing to stamp yet</b><p>Stamp slots appear as soon as the itinerary is written.</p></div>`}`;
+   ${total ? runs.filter(r => r.list.length).map(r => { const c = cityOf(r.city), done = r.list.filter(({ it }) => stamp(it.id, 'me') || stamp(it.id, 'her')).length; return `<section class="spread" style="--c:var(${c.v})"><h3 class="spread-h"><i class="cdot" aria-hidden="true"></i>${c.tz ? 'Departure · ' : ''}${esc(r.city)}<small>${done} / ${r.list.length}</small></h3><div class="slots">${r.list.map(({ it, d }) => { const sm = stamp(it.id, 'me'), sh = stamp(it.id, 'her'); return `<button type="button" class="slot" data-open="${esc(it.id)}" aria-label="${esc(it.title)} — ${sm || sh ? 'stamped' : 'not yet visited'}"><span class="ss">${sm || sh ? (sm ? stampSVG(it.id, 'me', it, d) : '') + (sh ? stampSVG(it.id, 'her', it, d) : '') : `<span class="empty">${ic(kindOf(it).ic)}</span>`}</span><b>${esc(it.title)}</b><small>${dp(d.date).d} ${MON[dp(d.date).m - 1]}</small></button>`; }).join('')}</div></section>`; }).join('') : `<div class="blank"><b>Nothing to stamp yet</b><p>Stamp slots appear as soon as the itinerary is written.</p></div>`}`;
 }
 
 /* ================= info ================= */
@@ -79,54 +87,28 @@ export function renderInfo() {
   const body = b => arr(b).map(p => String(p).split(/\n{2,}/).map(x => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')).join('');
   const item = (x, i) => `<details class="info"${i === 0 ? ' open' : ''}><summary><span class="ic" aria-hidden="true">${esc(x.icon || '•')}</span><b>${esc(x.title)}</b>${ic('chev')}</summary><div class="bd">${body(x.body)}${arr(x.tips).length ? `<ul class="tips">${arr(x.tips).map(t => `<li>${esc(str(t))}</li>`).join('')}</ul>` : ''}</div></details>`;
   $('#info').innerHTML = `<header class="vh"><p class="eyebrow">Know before you go</p><h2>The essentials</h2><p>The small things that make Japan smooth — money, trains, manners, Golden Week.</p></header>
-   ${info.length ? `<div class="info-cols"><div class="info-list">${info.slice(0, half).map(item).join('')}</div><div class="info-list">${info.slice(half).map((x, i) => item(x, i + half)).join('')}</div></div>` : `<div class="blank">${ENSO}<b>Coming soon</b><p>Practical notes are being written.</p></div>`}
+   ${info.length ? `<div class="info-cols"><div class="info-list">${info.slice(0, half).map(item).join('')}</div><div class="info-list">${info.slice(half).map((x, i) => item(x, i + half)).join('')}</div></div>` : `<div class="blank"><b>Coming soon</b><p>Practical notes are being written.</p></div>`}
    <div class="cards2">
+     <div class="panel"><h3>${ic('sun')}Display &amp; sound</h3><p>Stronger contrast outdoors. Station chimes play only when you choose.</p><div class="display-actions"><button class="btn" id="sunlight" type="button" aria-pressed="${contrast()==='more'}">Sunlight</button><button class="btn" id="sound-setting" type="button" aria-pressed="${store('jp27-sound',false)===true}">Station sound</button></div></div>
      <div class="panel"><h3>${ic('fortune')}Omikuji · today's fortune</h3><p>Shrines sell paper fortunes for ¥100–200. Ours is free: one draw per person per day.</p><div style="margin-top:14px"><button type="button" class="btn shu" data-omikuji="1">Draw a fortune</button></div></div>
-     <div class="panel"><h3><span class="pseal ${role || 'none'}" aria-hidden="true">${role ? esc(initial(role)) : '?'}</span>${role ? `You are ${esc(nameOf(role))}` : 'Who are you?'}</h3><p id="sync-line">${lastSync === 'live' ? 'Live — hearts and stamps sync with the other phone.' : 'Hearts and stamps sync between both phones.'}</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-who="1">${ic('swap')}Switch person</button><a class="btn" id="hub2" href="../">${ic('back')}All trips</a></div></div>
+     <div class="panel"><h3><span class="pseal ${role || 'none'}" aria-hidden="true">${role ? personGlyph(role) : '?'}</span>${role ? `You are ${esc(nameOf(role))}` : 'Who are you?'}</h3><p id="sync-line">${lastSync === 'live' ? 'Live — hearts and stamps sync with the other phone.' : 'Hearts and stamps sync between both phones.'}</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-who="1">${ic('swap')}Switch person</button><a class="btn" id="hub2" href="../">${ic('back')}All trips</a></div></div>
    </div>`;
   $('#hub2').href = hubUrl();
+  $('#sunlight').onclick=()=>{const c=contrast()==='more'?'normal':'more'; save('jp27-contrast',c);document.documentElement.dataset.contrast=c;displayChanged();};
+  $('#sound-setting').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',String(setSound(b.getAttribute('aria-pressed')!=='true')));};
 }
 
 /* ================= omikuji ================= */
-const RANKS = [{ r: 'dai-kichi', en: 'Great blessing', w: 14 }, { r: 'kichi', en: 'Blessing', w: 22 }, { r: 'chū-kichi', en: 'Middle blessing', w: 20 }, { r: 'shō-kichi', en: 'Small blessing', w: 16 }, { r: 'sue-kichi', en: 'Blessing yet to come', w: 16 }, { r: 'kyō · tie it at the shrine', en: 'Bad luck', w: 12, bad: 1 }];
-const LINES = {
-  travel: ['Travel', 'The train you need is already on the platform. Walk, don\'t run.', 'A wrong turn leads to the best alley of the trip.', 'Sit on the right side of the Shinkansen — Fuji may be watching.', 'Your suitcase rides ahead by takkyūbin; your heart travels light.', 'Lost? Follow the smell of grilled eel.'],
-  food: ['Food', 'Order whatever the person next to you is having.', 'The longest ramen queue is worth it. Mostly.', 'Matcha after three o\'clock brings clarity.', 'Takoyaki will be eaten too hot. Accept it.', 'A konbini egg sandwich at midnight is a blessing.'],
-  love: ['Love', 'Hold hands on the Shibuya crossing — the crowd will part for you.', 'Share the last dango; luck doubles.', 'A photo together under wisteria brings a long, kind year.', 'Someone will laugh at your Japanese. Laugh with them.', 'Two hearts on the same stop: the trip is already a success.'],
-  wish: ['Wish', 'Granted — bow twice, clap twice, bow once.', 'Ask again at a quieter shrine.', 'Write it on an ema and let the wind keep it.', 'Wished for sunshine? Pack the umbrella anyway.'],
-  lost: ['Lost things', 'Will be found at the hotel front desk, folded neatly.', 'Check the station lost-and-found — Japan returns everything.', 'Not lost, just at the bottom of the bag.'] };
-function drawFortune() {
-  const day = ymd(now(), JST), r = rng(hash((role || 'guest') + '|' + day + '|' + TRIP_ID));
-  let x = r() * 100, rank = RANKS[0]; for (const k of RANKS) { if (x < k.w) { rank = k; break; } x -= k.w; }
-  const no = 1 + Math.floor(r() * 100); const lines = Object.keys(LINES).map(k => { const L = LINES[k]; return { k, en: L[0], t: L[1 + Math.floor(r() * (L.length - 1))] }; });
-  return { rank, no, lines: lines.sort(() => r() - .5).slice(0, 4), day };
-}
 export function openOmikuji() {
-  const dl = $('#omikuji'), f = drawFortune(), seen = store(LK('omikuji'), null), drawn = seen && seen.day === f.day && seen.role === role;
-  dl.innerHTML = `<button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button><div class="omk"><p class="eyebrow">Omikuji</p><h2 id="omk-title">Today's fortune</h2><p class="sub">${drawn ? 'Already drawn today — here it is again.' : 'Shake the box, draw a stick, read your slip.'}</p>
-    <div class="omk-stage"><span class="omk-stick" id="omk-stick">${f.no}</span><svg class="omk-box" id="omk-box" viewBox="0 0 92 132" aria-hidden="true"><rect x="14" y="14" width="64" height="114" rx="14" style="fill:var(--surface2);stroke:var(--line2)" stroke-width="1.5"/><rect x="14.75" y="54" width="62.5" height="28" style="fill:var(--shu)"/><circle cx="46" cy="24" r="3.5" style="fill:var(--ink2)"/><text x="46" y="72.5" text-anchor="middle" font-weight="700" font-size="9" letter-spacing="1.6" fill="#fff" style="font-family:var(--sans)">OMIKUJI</text></svg></div>
-    <div id="omk-slip"></div>
-    <div class="omk-acts" id="omk-acts"><button type="button" class="btn shu" id="omk-go">${drawn ? 'Show my slip' : 'Shake the box'}</button></div><p class="omk-note">One draw per person per day · Japan time.</p></div>`;
-  openDlg(dl); $('.sh-close', dl).onclick = () => closeDlg(dl);
-  $('#omk-go').onclick = () => {
-    const box = $('#omk-box'), st = $('#omk-stick'); $('#omk-go').disabled = true; vib(30);
-    const show = () => { save(LK('omikuji'), { day: f.day, role });
-      $('#omk-slip').innerHTML = `<div class="slip in"><p class="no">No. ${f.no} · ${dEn(f.day)}</p><p class="rank${f.rank.bad ? ' bad' : ''}">${f.rank.en}</p><p class="rr">${f.rank.r}</p><ul>${f.lines.map(l => `<li><small>${l.en}</small>${esc(l.t)}</li>`).join('')}</ul></div>`;
-      $('#omk-acts').innerHTML = f.rank.bad ? `<button type="button" class="btn" id="omk-tie">Tie it at the shrine</button>` : `<button type="button" class="btn" id="omk-close">Keep it</button>`;
-      const tie = $('#omk-tie'); if (tie) tie.onclick = () => { $('.slip').classList.add('tied'); toast('Bad luck left behind at the shrine. 🎋'); setTimeout(() => closeDlg(dl), 900); };
-      const cl = $('#omk-close'); if (cl) cl.onclick = () => closeDlg(dl);
-      $('.slip').scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' }); };
-    if (RM.matches) { show(); return; }
-    box.classList.add('shake'); setTimeout(() => st.classList.add('out'), 700); setTimeout(show, 1300);
-  };
+  const dl=$('#omikuji');mountOmikuji(dl,context);openDlg(dl);
 }
 
 /* ================= who am I ================= */
-const pickRole = w => { setRole(w); toast(`Hi ${esc(nameOf(w))} — your ink is ${w === 'me' ? 'vermilion' : 'indigo'}.`, w); };
+const pickRole = w => { setRole(w); toast(`Hi ${esc(nameOf(w))} — your ink is ${w === 'me' ? '● pink' : '◆ teal'}.`, w); };
 export function openWho() {
   const dl = $('#whodlg'), on = lastSync;
   dl.innerHTML = `<button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button><p class="eyebrow">Welcome</p><h2 id="who-title">Who's holding this phone?</h2><p class="sub">Your hearts and stamps are inked in your colour and synced to the other phone.</p>
-   <div class="picks">${['me', 'her'].map(w => `<button type="button" class="pick" data-role="${w}" aria-pressed="${role === w}"><span class="pseal ${w}" aria-hidden="true">${esc(initial(w))}</span><b>${esc(nameOf(w))}</b><small>${w === 'me' ? 'Vermilion ink' : 'Indigo ink'}</small></button>`).join('')}</div>
+   <div class="picks">${['me', 'her'].map(w => `<button type="button" class="pick" data-role="${w}" aria-pressed="${role === w}"><span class="pseal ${w}" aria-hidden="true">${personGlyph(w)}</span><b>${esc(nameOf(w))}</b><small>${w === 'me' ? 'Pink ink' : 'Teal ink'}</small></button>`).join('')}</div>
    <div class="kv"><div><span>Sync</span><b>${on === 'live' ? 'Live' : on === 'wait' ? 'Connecting…' : on === 'err' ? 'Offline — saved on this phone' : 'Local only'}</b></div>${SCRATCH ? `<div><span>Test doc</span><b>${esc(TRIP_ID)}</b></div>` : ''}</div>
    ${role ? '' : `<button type="button" class="linkbtn" id="who-skip">Just looking</button>`}`;
   openDlg(dl);
@@ -145,8 +127,8 @@ function renderWhoBanner() {
   if (role || later) { slot.innerHTML = ''; slot.hidden = true; return; }
   slot.hidden = false;
   slot.innerHTML = `<section class="who-banner" aria-label="Who is using this phone">
-    <p><b>Who's this phone?</b><span>Hearts &amp; stamps are inked in your colour.</span></p>
-    <div class="who-btns">${['me', 'her'].map(w => `<button type="button" class="who-chip ${w}" data-pick-role="${w}"><span class="pseal ${w}" aria-hidden="true">${esc(initial(w))}</span>${esc(nameOf(w))}</button>`).join('')}</div>
+    <p><b>Who's here?</b></p>
+    <div class="who-btns">${['me', 'her'].map(w => `<button type="button" class="who-chip ${w}" data-pick-role="${w}"><span class="pseal ${w}" aria-hidden="true">${personGlyph(w)}</span>${esc(nameOf(w))}</button>`).join('')}</div>
     <button type="button" class="ib who-later" aria-label="Just looking — hide">${ic('close')}</button></section>`;
   $$('[data-pick-role]', slot).forEach(b => b.onclick = () => pickRole(b.dataset.pickRole));
   $('.who-later', slot).onclick = () => { try { sessionStorage.setItem(LATER, '1'); } catch (e) {} renderWhoBanner(); };

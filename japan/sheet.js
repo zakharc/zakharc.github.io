@@ -2,9 +2,10 @@
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, has, num, RM, dEn, kindOf, MODE, stampable, optKey, mapsQ, mapsUrl, dirUrl, openDlg, closeDlg, bus, ITEM } from './core.js';
 import { role } from './marks.js';
-import { heartBtn, paintAll, paintOptCard } from './day.js';
+import { heartBtn, paintAll, paintOptCard, stationBadge } from './day.js';
+import { journeyLeg } from './board.js';
 
-let sh = null, sheetKey = null;
+let sh=null, sheetKey=null, closing=false;
 /** @param {HTMLDialogElement} el  dialog#sheet */
 export function mount(el, ctx) {
   sh = el;
@@ -17,28 +18,27 @@ export function mount(el, ctx) {
 export function update(evt) {}
 export const openId = () => sheetKey;
 
-function prevStop(it, day) { for (let k = ITEM[it.id].k - 1; k >= 0; k--) { const p = day.items[k]; if (p.kind !== 'transit') return p; } return null; }
 /** Open the sheet for an item id; emits sheet:open. */
 export function open(id) {
-  const r = ITEM[id]; if (!r) return; const { it, day } = r, k = kindOf(it), t = it.transit || {}, m = MODE[t.mode];
-  const prev = prevStop(it, day), q = mapsQ(it, day), opts = arr(it.options).filter(o => o && o.title);
+  const r = ITEM[id]; if (!r || closing) return; const { it, day } = r, k = kindOf(it), t = it.transit || {}, m = MODE[t.mode];
+  const leg=journeyLeg(it,day), q = mapsQ(it, day), opts = arr(it.options).filter(o => o && o.title);
   const fact = (icn, l, v) => v ? `<div><dt>${ic(icn)}${l}</dt><dd>${esc(str(v))}</dd></div>` : '';
   const facts = [fact('yen', 'Price', it.price), fact('clock', 'Hours', it.hours), fact('door', 'Closed', it.closed), fact('hour', 'Time needed', it.need), fact('ticket', 'Booking', it.booking)].join('');
   sheetKey = id;
   sh.innerHTML = `<div class="sh-grab" aria-hidden="true"></div><button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button>
    <div class="sh-scroll k-${esc(it.kind || 'sight')}" data-k="${esc(id)}">
-    <p class="sh-kind"><span class="tl-n" aria-hidden="true">${ic(m ? m.ic : k.ic)}</span>${k.en}<span class="when">· ${dEn(day.date)}${it.t ? ' · ' + esc(it.t) : ''}${it.end ? '–' + esc(it.end) : ''}</span></p>
+    <p class="sh-kind">${stationBadge(day)}<span class="tl-n" aria-hidden="true">${ic(m ? m.ic : k.ic)}</span>${k.en}<span class="when">· ${dEn(day.date)}${it.t ? ' · ' + esc(it.t) : ''}${it.end ? '–' + esc(it.end) : ''}</span></p>
     <h2 id="sh-title">${esc(it.title)}</h2>
-    ${it.ja ? `<p class="jp"><span lang="ja">${esc(it.ja)}</span><button type="button" class="lk" data-jbig="${esc(id)}">${ic('expand')}Show in Japanese</button></p>` : ''}
-    ${it.area ? `<p class="area-l">${ic('pin')}${esc(it.area)}</p>` : ''}
-    <div class="smk" aria-hidden="true" style="top:58px;right:18px"></div>
-    <div class="sh-acts">
-      ${stampable(it) ? `<button type="button" class="btn shu${role === 'her' ? ' her-ink' : ''}" data-stamp="${esc(id)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Stamp</span></button>${heartBtn(id, true)}` : ''}
+    <div class="sh-acts" aria-label="Quick actions">
+      <a class="btn btn-go" href="${esc(dirUrl(leg.from,leg.to,leg.mode))}" target="_blank" rel="noopener">${ic('dir')}Go</a>
       <a class="btn" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>
-      ${prev ? `<a class="btn" href="${dirUrl(mapsQ(prev, day), q, t.mode)}" target="_blank" rel="noopener">${ic('dir')}From ${esc(prev.title.length > 18 ? prev.title.slice(0, 17) + '…' : prev.title)}</a>` : ''}
-      ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">${ic('link')}Website</a>` : ''}
+      <a class="btn" href="${esc(dirUrl(leg.from,leg.to,'taxi'))}" target="_blank" rel="noopener">${ic('taxi')}Taxi</a>
+      ${stampable(it) ? `${heartBtn(id,true)}<button type="button" class="btn" data-stamp="${esc(id)}" aria-pressed="false">${ic('stamp')}<span class="sbl">Stamp</span></button>`:''}
     </div>
-    ${stampable(it) ? `<p class="pline"><span class="ph" hidden></span><span class="mutual" hidden>Both ♥</span></p>` : ''}
+    ${it.ja ? `<p class="jp"><span lang="ja">${esc(it.ja)}</span><button type="button" class="lk" data-jbig="${esc(id)}">${ic('expand')}Show in Japanese</button></p>` : ''}
+    <div class="sh-location">${it.area ? `<p class="area-l">${ic('pin')}${esc(it.area)}</p>` : ''}${it.url ? `<a class="lk" href="${esc(it.url)}" target="_blank" rel="noopener">${ic('link')}Official website</a>` : ''}</div>
+    <div class="smk" aria-hidden="true" style="top:58px;right:18px"></div>
+    ${stampable(it) ? `<p class="pline"><span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both</span></p>` : ''}
     ${it.transit ? `<div class="sh-sec"><h3>Getting there</h3><div class="ticket m-${esc(t.mode || 'train')}"><p class="tk-h"><em>${m ? m.en : 'Transit'}</em>${t.line ? `<span class="tk-line">${esc(t.line)}</span>` : ''}</p>${t.from || t.to ? `<div class="tk-r">${esc(t.from || '')} <span class="ar">→</span> ${esc(t.to || '')}</div>` : ''}<div class="tk-m">${t.duration ? `<span>${ic('clock')}${esc(str(t.duration))}</span>` : ''}${t.cost ? `<span>${ic('yen')}${esc(str(t.cost))}</span>` : ''}</div>${t.note ? `<p class="tk-note">${esc(str(t.note))}</p>` : ''}</div></div>` : ''}
     ${has(it.about) ? `<div class="sh-sec"><h3>About</h3><p>${esc(str(it.about))}</p></div>` : ''}
     ${has(it.cool) ? `<div class="sh-sec"><h3>Why it's special</h3><p class="cool">${ic('spark')}<span>${esc(str(it.cool))}</span></p></div>` : ''}
@@ -65,13 +65,20 @@ function optHTML(it, o, day) {
   return `<article class="opt" data-k="${esc(key)}" data-optcard="1"><h4>${esc(o.title)}</h4>${o.ja ? `<p class="ja" lang="ja">${esc(o.ja)}</p>` : ''}${o.about ? `<p>${esc(str(o.about))}</p>` : ''}${has(o.cool) ? `<p class="cool">${ic('spark')}<span>${esc(str(o.cool))}</span></p>` : ''}
    ${o.price || o.hours ? `<p class="meta">${o.price ? `<span>${ic('yen')}${esc(str(o.price))}</span>` : ''}${o.hours ? `<span>${ic('clock')}${esc(str(o.hours))}</span>` : ''}</p>` : ''}
    ${arr(o.tips).length ? `<ul class="tips" style="margin-top:10px">${arr(o.tips).map(x => `<li>${esc(str(x))}</li>`).join('')}</ul>` : ''}
-   <div class="row">${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>Both ♥ · our pick</span><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${o.url ? `<a class="lk" style="margin-left:0" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('link')}Site</a>` : ''}</div></article>`;
+   <div class="row"><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both · our pick</span>${o.url ? `<a class="lk" style="margin-left:0" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('link')}Site</a>` : ''}</div></article>`;
 }
 /** Close (animated); fromPop = triggered by history back. Emits sheet:close. */
 export function close(fromPop) {
-  if (!sh.open) return; sheetKey = null;
-  const done = () => closeDlg(sh);
-  if (RM.matches) done(); else sh.animate(matchMedia('(min-width:900px)').matches ? [{ transform: 'none', opacity: 1 }, { transform: 'translateX(40px)', opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 240, easing: 'ease-in' }).onfinish = done;
-  if (!fromPop && history.state && history.state.sheet) history.back();
-  bus.emit(EV.SHEET_CLOSE, {});
+  if(!sh.open || closing)return;
+  closing=true;sheetKey=null;
+  let popped=fromPop || !history.state?.sheet, animated=RM.matches || !sh.animate, fallback=0;
+  const finish=()=>{if(!popped||!animated||!closing)return;clearTimeout(fallback);window.removeEventListener('popstate',onPop);closeDlg(sh);closing=false;bus.emit(EV.SHEET_CLOSE,{});};
+  const onPop=()=>{popped=true;finish();};
+  // Keep the modal above the tabs until its own history entry has been consumed.
+  if(!popped){window.addEventListener('popstate',onPop,{once:true});fallback=setTimeout(onPop,500);history.back();}
+  if(!animated){
+    const frames=matchMedia('(min-width:900px)').matches?[{transform:'none',opacity:1},{transform:'translateX(40px)',opacity:0}]:[{transform:'none'},{transform:'translateY(100%)'}];
+    sh.animate(frames,{duration:220,easing:'ease-in'}).finished.catch(()=>{}).then(()=>{animated=true;finish();});
+  }
+  finish();
 }
