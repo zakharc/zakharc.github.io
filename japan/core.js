@@ -86,7 +86,10 @@ export const flightTimes = f => ({
   arr: f && f.to ? parseISO(f.to.time, airportOff(f.to.code)) : NaN,
 });
 export const NM = { me: 'Mykola', her: 'Киця' };
-export const nameOf = w => (TRIP && TRIP.travellers && TRIP.travellers[w]) || NM[w] || '';
+let NAMES = {};
+/** Name overrides synced in the trip doc (`names`), set by roles.js. */
+export const setNames = n => { NAMES = n && typeof n === 'object' ? n : {}; };
+export const nameOf = w => (NAMES[w] && String(NAMES[w]).trim()) || (TRIP && TRIP.travellers && TRIP.travellers[w]) || NM[w] || '';
 export const initial = w => (String(nameOf(w) || '?').trim().charAt(0) || '?').toUpperCase();
 export const CJK = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
 export const cleanHol = h => String(h || '').replace(/\s*[（(][^)）]*[)）]/g, m => CJK.test(m) ? '' : m).replace(/\s{2,}/g, ' ').trim();
@@ -133,22 +136,48 @@ export function sceneOf(day) {
 
 /* ================= data ================= */
 export let TRIP = null, DAYS = [], DAY = {}, ITEM = {}, STAY = {}, FLAT = [];
-/** @type {import('./contracts.js').Trip} */
+/**
+ * T and the live bindings above always hold the EFFECTIVE plan: the base trip.json plus agreed changes (roles.js
+ * registers the overlay with setOverlay). Views can therefore keep reading T / DAYS / ITEM unchanged.
+ * base() returns the unmodified base plan index.
+ * @type {import('./contracts.js').Trip}
+ */
 export const T = { trip: null, days: DAYS, dayById: DAY, itemById: ITEM, stayById: STAY, flat: FLAT };
-const flightOfItem = it => it && it.kind === 'flight' && TRIP ? arr(TRIP.flights).find(f => f && f.no && (it.flight === f.no || it.flight === f.id || String(it.title || '').includes(f.no))) : null;
-/** Build the trip index (T + live bindings). Call once per loaded trip.json. */
-export function index(t) {
-  TRIP = t; DAYS = arr(t.days); DAY = {}; ITEM = {}; STAY = {}; FLAT = [];
-  arr(t.stays).forEach(s => { if (s && s.id) STAY[s.id] = s; });
-  DAYS.forEach((d, i) => { d.items = arr(d.items).filter(x => x && typeof x === 'object'); d._i = i; DAY[d.id] = d;
-    d.items.forEach((it, k) => { if (!it.id) it.id = d.id + '-' + k; ITEM[it.id] = { it, day: d, k };
-      const fl = flightOfItem(it), ft = fl && flightTimes(fl);
-      if (ft && isFinite(ft.dep) && isFinite(ft.arr)) { FLAT.push({ it, day: d, st: ft.dep, en: ft.arr }); return; }
+let BASE = null, OVERLAY = null;
+const flightOf = (t, it) => it && it.kind === 'flight' && t ? arr(t.flights).find(f => f && f.no && (it.flight === f.no || it.flight === f.id || String(it.title || '').includes(f.no))) : null;
+/** Pure: index a trip object → {trip, days, dayById, itemById, stayById, flat} (days/items keep their identity). */
+export function buildIndex(t) {
+  const days = arr(t.days), dayById = {}, itemById = {}, stayById = {}, flat = [];
+  arr(t.stays).forEach(s => { if (s && s.id) stayById[s.id] = s; });
+  days.forEach((d, i) => { d.items = arr(d.items).filter(x => x && typeof x === 'object'); d._i = i; dayById[d.id] = d;
+    d.items.forEach((it, k) => { if (!it.id) it.id = d.id + '-' + k; itemById[it.id] = { it, day: d, k };
+      const fl = flightOf(t, it), ft = fl && flightTimes(fl);
+      if (ft && isFinite(ft.dep) && isFinite(ft.arr)) { flat.push({ it, day: d, st: ft.dep, en: ft.arr }); return; }
       const st = parseISO(d.date + 'T' + (/^\d\d:\d\d$/.test(it.t || '') ? it.t : '12:00'), offOf(d));
       let en = /^\d\d:\d\d$/.test(it.end || '') ? parseISO(d.date + 'T' + it.end, offOf(d)) : NaN; if (isFinite(en) && en < st) en += 864e5;
-      FLAT.push({ it, day: d, st, en: isFinite(en) ? en : st + (it.kind === 'transit' ? 36e5 : 5.4e6) }); }); });
-  FLAT.sort((a, b) => a.st - b.st);
-  Object.assign(T, { trip: t, days: DAYS, dayById: DAY, itemById: ITEM, stayById: STAY, flat: FLAT });
+      flat.push({ it, day: d, st, en: isFinite(en) ? en : st + (it.kind === 'transit' ? 36e5 : 5.4e6) }); }); });
+  flat.sort((a, b) => a.st - b.st);
+  return { trip: t, days, dayById, itemById, stayById, flat };
+}
+function publish(x) {
+  TRIP = x.trip; DAYS = x.days; DAY = x.dayById; ITEM = x.itemById; STAY = x.stayById; FLAT = x.flat;
+  Object.assign(T, x);
+}
+/** Index the base trip.json (once per load) and publish the effective plan. */
+export function index(t) {
+  BASE = buildIndex(t);
+  return refreshPlan();
+}
+/** The base plan index (trip.json as loaded, no agreed changes). */
+export const base = () => BASE;
+/** Register fn(baseTrip) → effective trip object (or null for "no changes"); used by roles.js. */
+export function setOverlay(fn) { OVERLAY = fn; if (BASE) refreshPlan(); }
+/** Recompute the effective plan from BASE + overlay and publish it into T / live bindings. */
+export function refreshPlan() {
+  if (!BASE) return T;
+  let eff = null;
+  try { eff = OVERLAY ? OVERLAY(BASE.trip) : null; } catch (e) { console.error('plan overlay', e); }
+  publish(eff ? buildIndex(eff) : BASE);
   return T;
 }
 export const stampable = it => it && it.kind !== 'transit';
