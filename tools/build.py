@@ -83,6 +83,8 @@ def version_japan(page):
         if _local(path) and os.path.exists(os.path.join(JAPAN, path)):
             out[key] = path + "?v=" + _sha(os.path.join(JAPAN, path))
             todo.append(os.path.normpath(os.path.join(JAPAN, path)))
+        elif _local(path):
+            print("note: importmap entry", key, "points at a missing file — dropped from the built map")
         else:
             out[key] = val
     seen = set()

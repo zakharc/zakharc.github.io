@@ -124,7 +124,7 @@ const safe = fn => { try { return fn(); } catch (e) { console.warn('3d', e && e.
 function load3D() {
   const slot = $(SLOTS.day3d); if (!slot || !(qs.has('3d') || importMapHas('./city3d.js'))) return;
   import('./city3d.js').then(m => {
-    if (!m || typeof m.mountHero !== 'function' || (m.supports3D && !m.supports3D() && qs.get('3d') !== '0')) return;
+    if (!m || typeof m.mountHero !== 'function') return;   // no WebGL → city3d keeps the poster itself
     c3d = m;
     const showScene = id => {
       const d = T.dayById[id], scene = core.sceneOf(d), family = scene.startsWith('tokyo') ? 'tokyo' : ['osaka','kyoto'].includes(scene) ? scene : 'journey';
