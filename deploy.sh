@@ -36,6 +36,13 @@ for page in pages:
         r = subprocess.run(["node", "--check", f], capture_output=True, text=True); os.remove(f)
         if r.returncode: bad += 1; print(f"{page} · inline script {i}:", r.stderr[:800])
     print(f"checked {page}")
+# Japan ES modules (japan/package.json has "type": "module", so node parses them as ESM)
+import glob
+mods = sorted(p for p in glob.glob("japan/**/*.js", recursive=True) if "/vendor/" not in p)
+for m in mods:
+    r = subprocess.run(["node", "--check", m], capture_output=True, text=True)
+    if r.returncode: bad += 1; print(f"{m}:", r.stderr[:800])
+if mods: print(f"checked {len(mods)} japan modules")
 sys.exit(1 if bad else 0)
 PY
 ok "Build OK ($(cat .build-stamp))"

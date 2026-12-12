@@ -44,6 +44,63 @@ new, motion_imports = re.subn(
     lambda m: m.group(1) + "?v=" + motion_version + m.group(2), new, count=1)
 assert motion_imports == 1, "scene-motion import not found in korea.html"
 open(idx_path, "w", encoding="utf-8").write(new)
+# ---- Japan asset versioning (content hashes; idempotent — re-running only replaces existing ?v=)
+JAPAN = os.path.normpath(os.path.join(ROOT, "japan"))
+def _sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]
+def _local(spec):
+    return not re.match(r'^(?:[a-z][\w+.-]*:|//|/)', spec, re.I)
+_IMPORT_RES = (
+    re.compile(r'''\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]'''),   # import x from '…' / export … from '…'
+    re.compile(r'''\bimport\s*['"]([^'"]+)['"]'''),                                 # import '…'
+    re.compile(r'''\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)'''),                       # import('…')
+)
+def _module_specs(src):
+    out = []
+    for rx in _IMPORT_RES:
+        out += rx.findall(src)
+    return out
+def _japan_key(abs_path):
+    return "./" + os.path.relpath(abs_path, JAPAN).replace(os.sep, "/")
+def version_japan(page):
+    def _attr(m):
+        asset = os.path.join(JAPAN, m.group(2))
+        if not os.path.exists(asset):
+            return m.group(0)
+        return m.group(1) + m.group(2) + "?v=" + _sha(asset) + m.group(3)
+    page = re.sub(r'((?:src|href)=")((?:[\w-]+/)*[\w.-]+\.(?:js|mjs|css))(?:\?v=[^"]*)?(")', _attr, page)
+    im = re.search(r'(<script type="importmap"[^>]*>)(.*?)(</script>)', page, re.S)
+    if not im:
+        return page
+    imports = (json.loads(im.group(2) or "{}") or {}).get("imports", {})
+    # roots: module scripts / modulepreloads of the page + local importmap targets
+    todo = [os.path.join(JAPAN, p) for p in re.findall(r'<(?:script type="module" src|link rel="modulepreload" href)="([^"?]+)', page)]
+    out = {}
+    for key, val in imports.items():
+        path = val.split("?")[0]
+        if _local(path) and os.path.exists(os.path.join(JAPAN, path)):
+            out[key] = path + "?v=" + _sha(os.path.join(JAPAN, path))
+            todo.append(os.path.normpath(os.path.join(JAPAN, path)))
+        else:
+            out[key] = val
+    seen = set()
+    while todo:
+        f = os.path.normpath(todo.pop())
+        if f in seen or not os.path.isfile(f) or not f.startswith(JAPAN + os.sep):
+            continue
+        seen.add(f)
+        key = _japan_key(f)
+        if key not in out:
+            out[key] = key + "?v=" + _sha(f)
+        for spec in _module_specs(open(f, encoding="utf-8").read()):
+            spec = spec.split("?")[0]
+            if spec.startswith("./") or spec.startswith("../"):
+                todo.append(os.path.join(os.path.dirname(f), spec))
+            elif spec in imports:
+                pass  # bare specifier, already versioned above
+    blob = json.dumps({"imports": dict(sorted(out.items()))}, ensure_ascii=False, separators=(",", ":"))
+    return page[:im.start()] + im.group(1) + blob + im.group(3) + page[im.end():]
+
 # ---- same build stamp in the hub and (once it exists) the Japan app; deploy.sh waits for the hub's stamp
 # ROAMEO_SKIP_JAPAN_STAMP=1 leaves japan/index.html alone (e.g. while another session is editing it)
 stamped = [("index.html", True)] + ([] if os.environ.get("ROAMEO_SKIP_JAPAN_STAMP") else [(os.path.join("japan", "index.html"), False)])
@@ -54,14 +111,12 @@ for rel, required in stamped:
         continue
     page = open(page_path, encoding="utf-8").read()
     page, stamps = re.subn(r'<meta name="build" content="[^"]*">', f'<meta name="build" content="{stamp}">', page, count=1)
-    # Japan's own scripts (e.g. src="art.js") get a content hash so phones never keep a stale copy
+    # Japan's own assets get a content hash so phones never keep a stale copy:
+    #   src="app.js" / href="ui.css" attributes directly, and every ES module reachable from the page
+    #   (static `import … from './x.js'`, `import './x.js'`, dynamic `import('./x.js')`, importmap entries)
+    #   through the page's <script type="importmap"> — so module files themselves are never rewritten.
     if rel.startswith("japan"):
-        def _ver(m):
-            asset = os.path.join(ROOT, "japan", m.group(2))
-            if not os.path.exists(asset):
-                return m.group(0)
-            return m.group(1) + m.group(2) + "?v=" + hashlib.sha256(open(asset, "rb").read()).hexdigest()[:12] + m.group(3)
-        page = re.sub(r'((?:src|href)=")([\w-]+\.(?:js|css))(?:\?v=[^"]*)?(")', _ver, page)
+        page = version_japan(page)
     if stamps:
         open(page_path, "w", encoding="utf-8").write(page)
     else:
