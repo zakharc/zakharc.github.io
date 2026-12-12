@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="holo.css">
-<script type="importmap">{"imports":{}}</script>
+<script type="importmap">{"imports":{"./city3d.js":"./city3d.js","./scenes-tokyo.js":"./scenes-tokyo.js","./scenes-osaka.js":"./scenes-osaka.js","./scenes-kyoto.js":"./scenes-kyoto.js"}}</script>
 <link rel="modulepreload" href="app.js">
 </head>
 <body>
@@ -118,7 +118,7 @@
       <div class="hero" id="hero"></div>
       <div id="todo-slot"></div>
     </div>
-    <div class="wrap"><nav class="route" id="route" aria-label="Route — choose a day"><div class="route-track" id="route-track"></div></nav>
+    <div class="wrap"><nav id="route" aria-label="Route — choose a day"></nav>
     <p class="sr" id="sr-live" aria-live="polite"></p>
     <div id="day-3d-slot" hidden></div>
     <div class="day" id="day"><div class="skel"><span class="seal" aria-hidden="true"></span>Loading your trip…</div></div></div>

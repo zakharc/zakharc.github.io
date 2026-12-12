@@ -34,13 +34,12 @@ function km(a,b) {
   return Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*111*Math.cos((a.lat+b.lat)*Math.PI/360));
 }
 /** Use recorded transfers first; estimate only short walks, never an unverified transit time. */
-export function journeyLeg(it,day,leaveBy=null,arrival=null) {
+export function journeyLeg(it,day) {
   const i=day.items.findIndex(p=>p.id===it.id), prev=day.items[i-1], dist=km(prev,it);
   const t=it.transit || (prev?.kind==='transit' && dist<=1.5 ? prev.transit : null);
   const mode=t?.mode || (dist<=1.5?'walk':'transit');
   const from=t?.from || (prev?mapsQ(prev,day):''), to=it.transit?.to || mapsQ(it,day);
-  const planned=Number.isFinite(leaveBy)&&Number.isFinite(arrival)?Math.round((arrival-leaveBy)/60000):0;
-  const duration=t?.duration || (planned>0?`${planned} min`:mode==='walk'&&Number.isFinite(dist)?`≈${Math.max(1,Math.round(dist*1.25/.075))} min`:'');
+  const duration=t?.duration || (mode==='walk'&&Number.isFinite(dist)?`≈${Math.max(1,Math.round(dist*1.25/.075))} min`:'');
   return {from,to,mode,text:[duration,({walk:'walk',shinkansen:'Shinkansen',taxi:'taxi',train:'train',metro:'metro',bus:'bus',flight:'flight',ferry:'ferry'})[mode]||'transit'].filter(Boolean).join(' ')};
 }
 function priceLabel(raw) {
@@ -59,13 +58,14 @@ function renderDock(b,ms) {
   const {ctx,dock}=state, row=b.next;
   dock.hidden=b.phase!=='trip'||!row;
   if(dock.hidden){document.documentElement.style.removeProperty('--next-space');return;}
-  const {it,day}=row, leg=journeyLeg(it,day,b.leaveBy,row.st), url=ctx.core.dirUrl(leg.from,leg.to,leg.mode);
+  const {it,day}=row, leg=journeyLeg(it,day), url=ctx.core.dirUrl(leg.from,leg.to,leg.mode);
   const open=ctx.core.isOpenAt(it,ms), price=String(it.price || it.transit?.cost || ''), short=priceLabel(price);
-  const when=day.id===b.day?.id?'':dDM(day.date)+' · ';
+  const browsing=state.selected && state.selected!==day.id;
+  const when=day.id===b.day?.id&&!browsing?'':dDM(day.date)+' · ';
   const meta=[`<span>${ic(leg.mode==='walk'?'walk':leg.mode==='taxi'?'taxi':'dir')}${esc(leg.text)}</span>`];
-  if(open.label || it.hours)meta.push(`<span class="open-${esc(open.state)}">${esc(open.label||'Check hours')}</span>`);
+  if(open.label || it.hours)meta.push(`<span class="open-${esc(open.state)}" title="${esc(open.label)}">${esc(open.label?.split(' · ')[0]||'Check hours')}</span>`);
   if(short)meta.push(`<span title="${esc(price)}">${esc(short)}</span>`);
-  section(dock,`<div class="next-card"><div class="next-copy"><p class="next-label"><b>Next</b><time>${esc(when+it.t)}</time><span>${esc(kindOf(it).en)}</span>${Number.isFinite(b.leaveBy)?`<strong>Leave by ${fmtTime(b.leaveBy,tzOf(day))}</strong>`:''}</p>
+  section(dock,`<div class="next-card"><div class="next-copy"><p class="next-label"><b>${browsing?'Live next':'Next'}</b><time>${esc(when+it.t)}</time><span>${esc(kindOf(it).en)}</span>${Number.isFinite(b.leaveBy)?`<strong>Leave by ${fmtTime(b.leaveBy,tzOf(day))}</strong>`:''}</p>
     <button type="button" class="next-title" data-open="${esc(it.id)}">${esc(it.title)}</button></div><a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Go: directions to ${esc(it.title)}">Go ${ic('dir')}</a><div class="next-facts">${meta.join('')}</div></div>`);
   reserveDock();
 }
@@ -98,7 +98,7 @@ function renderTodo(ms){
   section(todo,stays.map(s=>`<a class="todo" href="#stays" data-stay="${esc(s.id)}"><span class="tdot" aria-hidden="true"></span><span><b>Book the ${esc(s.city)} hotel</b><span>${dDM(s.checkin)} – ${dDM(s.checkout)} · ${s.nights} nights</span></span>${ic('chevr')}</a>`).join(''));
 }
 function renderPresence(){
-  const {ctx,online}=state, who=role&&other(role), p=who&&presence(who);online.hidden=!(p?.at&&Date.now()-p.at<150000);
+  const {ctx,online}=state, who=role&&other(role), p=who&&presence(who);online.dataset.by=who||'';online.hidden=!(p?.at&&Date.now()-p.at<150000);
   if(!online.hidden)online.textContent=`${personGlyph(who)} ${ctx.core.nameOf(who)} is here${p.view&&ctx.T.dayById[p.view]?' · '+dEn(ctx.T.dayById[p.view].date):''}`;
 }
 function render(ms){
@@ -118,6 +118,7 @@ export function mount(el,ctx){
 export function update(evt){
   if(!state)return;
   if(evt.type===EV.TICK_MIN || evt.type===EV.THEME_CHANGE || evt.type===EV.TRIP_READY)render(evt.detail.ms);
+  else if(evt.type===EV.DAY_CHANGE){state.selected=evt.detail.id;if(state.root.dataset.phase==='trip'){const ms=now();renderDock(state.ctx.core.getBoard(ms),ms);}}
   else if(evt.type===EV.PRESENCE||evt.type===EV.ROLE_CHANGE)renderPresence();
   else if(evt.type===EV.VIEW_SHOW)reserveDock();
   else if(evt.type===EV.MARK_CHANGE&&state.root.dataset.phase==='after')render(now());

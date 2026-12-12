@@ -12,7 +12,7 @@ import * as views from './views.js';
 const { $, $$, esc, ic, qs, RM, store, save, vib, ymd, dEn, now, JST, LK, SCRATCH, bus, closeDlg, nameOf, initial, index, T } = core;
 
 /* ================= dialogs: unlock scroll + backdrop close ================= */
-['sheet', 'omikuji', 'whodlg', 'jbig'].forEach(id => { const d = document.getElementById(id); d.addEventListener('close', () => { if (!$$('dialog[open]').length) document.documentElement.classList.remove('lock'); }); d.addEventListener('click', e => { if (e.target === d) closeDlg(d); }); });
+['sheet', 'omikuji', 'whodlg', 'jbig'].forEach(id => { const d = document.getElementById(id); d.addEventListener('close', () => { if (!$$('dialog[open]').length) document.documentElement.classList.remove('lock'); }); d.addEventListener('click', e => { if (e.target === d) { if (id === 'sheet') sheet.close(); else closeDlg(d); } }); });
 
 /* ================= view registry ================= */
 let curDay = null, curTab = null;
@@ -66,7 +66,7 @@ export function goDay(id, o) {
   o = o || {}; const d = T.dayById[id]; if (!d) return; if (id === curDay && !o.force) return;
   const prev = curDay, first = prev == null, dir = !first && T.dayById[prev] && T.dayById[prev]._i > d._i ? -1 : 1; curDay = id; if (!SCRATCH) save(LK('day'), id);
   if (!o.noHash) history.replaceState(history.state, '', '#' + id);
-  if (!first) $('#sr-live').textContent = `Day ${d._i}, ${dEn(d.date)}, ${d.city}: ${d.title || ''}`;
+  if (!first) $('#sr-live').textContent = `Day ${d._i}, ${dEn(d.date)}, ${core.stationNo(d)} · ${day.stationPlace(d)}: ${d.title || ''}`;
   bus.emit(EV.DAY_CHANGE, { id, prev, dir, source: o.source || (first ? 'boot' : 'nav'), anim: o.anim !== false, align: !o.noHash });
 }
 
@@ -120,9 +120,15 @@ function load3D() {
   const slot = $(SLOTS.day3d); if (!slot || !(qs.has('3d') || importMapHas('./city3d.js'))) return;
   import('./city3d.js').then(m => {
     if (!m || typeof m.mountHero !== 'function' || (m.supports3D && !m.supports3D() && qs.get('3d') !== '0')) return;
-    const d = T.dayById[curDay]; slot.hidden = false;
-    hero3d = m.mountHero(slot, { dayId: curDay, scene: core.sceneOf(d) });
-    bus.on(EV.DAY_CHANGE, x => { try { hero3d && hero3d.setDay(x.id); } catch (e) {} });
+    const showScene = id => {
+      const d = T.dayById[id], scene = core.sceneOf(d), family = scene.startsWith('tokyo') ? 'tokyo' : ['osaka','kyoto'].includes(scene) ? scene : 'journey';
+      // A partial build can ship a poster before its scene chunk. Don't request an absent module.
+      if (qs.get('3d') !== '0' && importMapHas('./city3d.js') && !importMapHas(`./scenes-${family}.js`)) { hero3d?.destroy(); hero3d = null; return; }
+      slot.hidden = false;
+      if (hero3d) hero3d.setDay(id, {scene}); else hero3d = m.mountHero(slot, {dayId:id, scene});
+    };
+    showScene(curDay);
+    bus.on(EV.DAY_CHANGE, x => showScene(x.id));
     bus.on(EV.THEME_CHANGE, x => { try { hero3d && hero3d.setTheme(x.theme); } catch (e) {} });
     bus.on(EV.STAMP_PRESS, x => { try { hero3d && hero3d.pulseStamp(x.key); } catch (e) {} });
     bus.on(EV.SHEET_OPEN, () => { try { hero3d && hero3d.pause(); } catch (e) {} });
@@ -133,9 +139,11 @@ function load3D() {
 /* ================= boot ================= */
 function pickStartDay() {
   const h = decodeURIComponent(location.hash.slice(1)); if (T.dayById[h]) return h;
-  const today = ymd(now(), JST), d = T.days.find(x => x.date === today); if (d) return d.id;
+  const ms = now(), live = core.getBoard(ms);
+  if (live.inAir) { const flight = T.flat.find(x => x.it.kind === 'flight' && x.st === live.inAir.dep); if (flight) return flight.day.id; }
+  const today = ymd(ms, JST), d = T.days.find(x => x.date === today); if (d) return d.id;
   const last = !SCRATCH && store(LK('day'), null); if (last && T.dayById[last]) return last;
-  return T.days[0] && T.days[0].id;
+  return live.day?.id || T.days[0]?.id;
 }
 let booted = false;
 function boot(t) {

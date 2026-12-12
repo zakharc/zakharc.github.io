@@ -1,8 +1,9 @@
 // day.js — the day page (sign + itinerary cards), mark painting (hearts/stamps) and stamp/heart effects (Lane B after CP1)
 import { EV } from './contracts.js';
-import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, getBoard, fmtTime, now, tzOf, T, kindOf, MODE, cityOf, cleanHol, stampable, optKey, nameOf, DAY, DAYS, ITEM, STAY } from './core.js';
+import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, getBoard, fmtTime, now, tzOf, T, sceneOf, kindOf, MODE, cityOf, cleanHol, stampable, optKey, nameOf, DAY, DAYS, ITEM, STAY } from './core.js';
 import { role, other, heart, stamp } from './marks.js';
 import { heartBurst, chime } from './delights.js';
+import { poster } from './art.js';
 
 export const CARP = `<svg viewBox="0 0 44 28" aria-hidden="true"><path d="M3 1.5v26" style="stroke:var(--ink3)" stroke-width="1.3" stroke-linecap="round"/><g class="carp"><path d="M4 3.5h19c4 0 7 1.6 9.5 3.5l5.5-3-1.8 5 1.8 5-5.5-3c-2.5 1.9-5.5 3.5-9.5 3.5H4z" style="fill:var(--shu)"/><circle cx="9" cy="8.8" r="1.4" fill="#fff"/></g><g class="carp"><path d="M4 16h14c3 0 5.5 1.2 7.5 2.7l4.5-2.4-1.5 4 1.5 4-4.5-2.4c-2 1.5-4.5 2.7-7.5 2.7H4z" style="fill:var(--her)"/><circle cx="8.5" cy="20.4" r="1.2" fill="#fff"/></g></svg>`;
 export const personGlyph = who => who === 'her' ? '◆' : '●';
@@ -19,7 +20,7 @@ let root = null, nav = null;
 export function mount(el, ctx) {
   root = el; nav = ctx.nav;
   let x0 = null, y0 = 0, t0 = 0;
-  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+  el.addEventListener('touchstart', e => { x0=null;if(e.touches.length!==1 || e.target.closest('#day-3d-slot,.dh-nav,[data-heart],[data-stamp],a'))return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
     if (Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - t0 < 600) { const i = DAY[cur]._i, n = DAYS[i + (dx < 0 ? 1 : -1)]; if (n) nav.goDay(n.id, { source: 'swipe' }); } }, { passive: true });
 }
@@ -29,25 +30,32 @@ let cur = null;
 export function update(evt) {
   if(!root)return;
   if(evt.type===EV.TICK_MIN){paintTimeline(evt.detail.ms);return;}
+  if(evt.type===EV.THEME_CHANGE&&cur){paintDayWindow(DAY[cur]);return;}
   if(evt.type!==EV.DAY_CHANGE)return;
-  const d = DAY[evt.detail.id]; if (!d) return;
-  const first = evt.detail.prev == null; cur = d.id;
-  const align = () => { const r = root.getBoundingClientRect().top, rt = $('#route'), want = $('.hdr').offsetHeight + (getComputedStyle(rt).position === 'sticky' ? rt.offsetHeight : 0) - 6;
-    if (r < want - 8 || r > innerHeight * .55) window.scrollTo(0, window.scrollY + r - want); };
-  const swap = () => { renderDay(d); if (!first) align(); };
-  if (!first && evt.detail.align) align();
-  if (first || !evt.detail.anim || RM.matches || $('#v-journey').hidden || !document.body.animate) swap(); else slide(evt.detail.dir, swap);
+  const d=DAY[evt.detail.id];if(!d)return;
+  const first=evt.detail.prev==null;cur=d.id;cancelDoors();renderDay(d);
+  if(!first && evt.detail.align){
+    const want=$('.hdr').offsetHeight+($('.wf-scrubber')?.offsetHeight||0)+4, top=root.getBoundingClientRect().top;
+    if(top<want-8 || top>innerHeight*.55)window.scrollTo(0,scrollY+top-want);
+  }
+  if(!first && evt.detail.anim && !$('#v-journey').hidden)openDoors();
 }
-
-let dayTok = 0;
-function slide(dir, swap) {
-  const el = root, tok = ++dayTok;
-  if (el.getAnimations) el.getAnimations().forEach(a => a.cancel());
-  const out = el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 14}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
-  out.finished.catch(() => {}).then(() => {
-    if (tok !== dayTok) return; swap(); out.cancel();
-    el.animate([{ opacity: 0, transform: `translateX(${dir * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  });
+let cancelDoors=()=>{};
+function openDoors(){
+  if(!root.animate)return;
+  let overlay=null,animations=[];
+  if(RM.matches){animations=[root.animate([{opacity:.78},{opacity:1}],{duration:120,easing:'linear'})];}
+  else{
+    overlay=document.createElement('div');overlay.className='platform-doors';overlay.setAttribute('aria-hidden','true');overlay.innerHTML='<i></i><i></i>';root.append(overlay);
+    animations=[...overlay.children].map((panel,i)=>panel.animate([{transform:'none'},{transform:`translateX(${i?102:-102}%)`}],{duration:340,easing:'cubic-bezier(.22,.72,.25,1)',fill:'forwards'}));
+  }
+  let done=false;const finish=()=>{if(done)return;done=true;animations.forEach(a=>a.cancel());overlay?.remove();if(cancelDoors===finish)cancelDoors=()=>{};};
+  cancelDoors=finish;Promise.allSettled(animations.map(a=>a.finished)).then(finish);
+}
+function paintDayWindow(d){
+  const art=$('#day-3d-slot');if(!art)return;art.hidden=false;art.dataset.scene=sceneOf(d);art.setAttribute('aria-label',`${stationPlace(d)} day scene`);
+  // The integrator's single renderer owns its subtree once mounted. Never replace its canvas.
+  if(!art.querySelector('.c3d-slot'))art.innerHTML=poster(sceneOf(d),{theme:document.documentElement.dataset.theme});
 }
 
 const timeOf = it => it.t ? `<time>${esc(it.t)}${it.end ? '–' + esc(it.end) : ''}</time>` : '';
@@ -92,23 +100,27 @@ function renderDay(d) {
   const kid = /children|こどもの日/i.test(d.holiday || '') || String(d.date).slice(5) === '05-05';
   const hol = cleanHol(d.holiday), gw = !!d.holiday && /golden|昭和|憲法|みどり|こども|children/i.test(d.holiday) && !/golden week/i.test(hol);
   const nStops = d.items.filter(stampable).length;
-  root.innerHTML = `<div class="day-grid">
-   <aside class="day-side">
-    <section class="sign" style="--c:var(${c.v})" aria-label="Day ${i}">
-      <div class="dh-top"><p class="eyebrow"><b>${stationBadge(d)}${esc(stationPlace(d))}</b><span>${i ? `Day ${i}` : 'Departure'} · ${dEn(d.date)}</span></p>
+  if(!root.querySelector('.day-grid')){
+    const art=$('#day-3d-slot');
+    root.innerHTML='<div class="day-grid"><aside class="day-side"><section class="sign"><div class="sign-head"></div><div class="sign-body"></div></section></aside><div class="day-main"></div></div>';
+    if(art)$('.sign-body',root).before(art);
+  }
+  const sign=$('.sign',root), focused=document.activeElement?.closest('.dh-nav [data-day]');sign.style.setProperty('--c',`var(${c.v})`);sign.setAttribute('aria-label',`Day ${i}`);
+  $('.sign-head',root).innerHTML=`      <div class="dh-top"><p class="eyebrow"><b>${stationBadge(d)}${esc(stationPlace(d))}</b><span>${i ? `Day ${i}` : 'Departure'} · ${dEn(d.date)}</span></p>
         <div class="dh-nav"><button type="button" class="nb" data-day="${prev ? esc(prev.id) : ''}" ${prev ? '' : 'disabled'} aria-label="Previous day${prev ? ': ' + esc(dEn(prev.date)) : ''}">${ic('back')}</button><button type="button" class="nb" data-day="${next ? esc(next.id) : ''}" ${next ? '' : 'disabled'} aria-label="Next day${next ? ': ' + esc(dEn(next.date)) : ''}">${ic('chevr')}</button></div></div>
       <h2 class="dh-title">${esc(d.title || d.city || '')}</h2>
-      ${hol || gw ? `<div class="tags">${hol ? `<span class="tag hol">${kid ? CARP : '<i aria-hidden="true"></i>'}${esc(hol)}</span>` : ''}${gw ? `<span class="tag gw">Golden Week</span>` : ''}</div>` : ''}
+  `;
+  paintDayWindow(d);
+  $('.sign-body',root).innerHTML=`${hol || gw ? `<div class="tags">${hol ? `<span class="tag hol">${kid ? CARP : '<i aria-hidden="true"></i>'}${esc(hol)}</span>` : ''}${gw ? `<span class="tag gw">Golden Week</span>` : ''}</div>` : ''}
       ${d.summary ? `<p class="summary">${esc(str(d.summary))}</p>` : ''}
       ${d.weather ? `<p class="wx">${ic('weather')}<span>${esc(str(d.weather))}</span></p>` : ''}
       ${stay ? `<a class="tonight${stay.booked === false ? ' todo-n' : ''}" href="#stays" data-stay="${esc(stay.id)}">${ic('bed')}<span><small>Tonight${stay.booked === false ? ' · <em>not booked yet</em>' : ''}</small><b>${esc(stay.booked === false ? (stay.city || '') + ' hotel' : stay.name)}</b></span>${ic('chevr')}</a>` : ''}
-    </section>
-   </aside>
-   <div class="day-main">
-    <h3 class="sec-h">Itinerary<small>${nStops ? nStops + (nStops === 1 ? ' stop' : ' stops') : ''}</small></h3>
+  `;
+  $('.day-main',root).innerHTML=`    <h3 class="sec-h">Itinerary<small>${nStops ? nStops + (nStops === 1 ? ' stop' : ' stops') : ''}</small></h3>
     ${d.items.length ? `<ol class="tl">${d.items.map((it, k) => cardHTML(it, d, k)).join('')}</ol>` : `<div class="blank"><b>A blank page</b><p>This day is still being planned. Check back soon — or simply wander.</p></div>`}
     ${next ? `<button type="button" class="day-next" data-day="${esc(next.id)}"><span><small>Next · ${dEn(next.date)} · ${esc(next.city || '')}</small><b>${esc(next.title || next.city || '')}</b></span>${ic('arrow')}</button>` : ''}
-   </div></div>`;
+   `;
+  if(focused){const direction=focused.getAttribute('aria-label')?.startsWith('Previous')?'Previous':'Next';const btn=$(`.dh-nav [aria-label^="${direction}"]:not(:disabled)`,root)||$('.dh-nav button:not(:disabled)',root);btn?.focus({preventScroll:true});}
   paintAll(root);paintTimeline(now());
 }
 function paintTimeline(ms){
