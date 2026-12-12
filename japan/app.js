@@ -24,7 +24,7 @@ const nav = { goDay, open: id => sheet.open(id), show: tab => { location.hash = 
  * ctx handed to every view. T is the EFFECTIVE plan (base + agreed changes; == ctx.plan()); core.base() is the base.
  * roles: roles.js (review, proposals, duel, approve, quiz, moments) · play: optional v3.1 modules (see below).
  */
-const ctx = { T, core, marks, bus, nav, search, roles, plan: roles.plan, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt(), play: null };
+const ctx = { T, core, marks, bus, nav, search, roles, plan: roles.plan, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt(), hero: () => hero3d, play: null };
 /** [module, slot selector] — mounted in order once trip.json is loaded; every bus event is forwarded to update(evt). */
 const VIEWS = [[route, '#route'], [day, '#day'], [board, '#board'], [sheet, '#sheet'], [views, '#main']];
 const mounted = [];
@@ -293,7 +293,7 @@ function start(t) {
   if (['stays', 'stamps', 'info'].includes(h)) show(h); else show('journey');
   paintBadge();
   maybeWelcome();
-  const go = () => { sync.start(); load3D(); fillHeroArt(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
+  const go = () => { sync.start(); load3D(); fillHeroArt(); ['propose', 'duel', 'quiz'].forEach(n => loadPlay(n).then(m => { if (m && m.mount) try { m.mount(ctx); } catch (e) { console.error(n, e); } })); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
 /** Never leave the skeleton up: a blank state with a Retry button. */
 function failState(title, msg, retry) {

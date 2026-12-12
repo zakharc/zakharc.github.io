@@ -284,3 +284,11 @@ test('quiz answers + score per person; moments by stop and by kind', async () =>
   assert.equal(roles.momentFor('j1-09').title, 'Share a plate');
   assert.ok(trip.quiz.every(q => core.base().itemById[q.itemId]), 'every quiz question points at a real stop');
 });
+test('plan overlay: replace = add with payload.replaces takes the old stop\'s place and time', async () => {
+  await ready;
+  const base = core.base().trip, old = base.days.find(d => d.id === 'j5').items.find(i => i.id === 'j5-08');
+  const eff = roles.applyChanges(base, [{ id: 'r1', kind: 'add', dayId: 'j5', itemId: 'j5-08', payload: { afterItemId: 'j5-08', replaces: 'j5-08', title: 'Takoyaki stand', kind: 'food' }, by: 'me', at: 1 }]);
+  const d = eff.days.find(x => x.id === 'j5'), x = d.items.find(i => i.id === 'x-r1');
+  assert.ok(x && !d.items.some(i => i.id === 'j5-08') && d._removed.some(i => i.id === 'j5-08'));
+  assert.equal(x.t, old.t); assert.equal(x._replaces, 'j5-08');
+});

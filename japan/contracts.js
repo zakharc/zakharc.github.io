@@ -78,7 +78,8 @@
  * @property {'swap'|'add'|'remove'|'time'|'note'} kind
  * @property {string} itemId        target stop (for add: the stop to insert after, or '' for the start of the day)
  * @property {string} dayId
- * @property {Object} payload       swap {optKey} · add {afterItemId, title, time, place, kind, note} · remove {} · time {time, end} · note {text}
+ * @property {Object} payload       swap {optKey} · add {afterItemId, title, time, place, kind, note, replaces?} · remove {note?} · time {time, end} · note {text}
+ *                                  (add + replaces = "replace this stop": the new stop takes the old one's place)
  * @property {'open'|'agreed'|'declined'} status
  * @property {'me'|'her'|null} resolvedBy
  * @property {number|null} resolvedAt

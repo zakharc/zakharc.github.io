@@ -41,6 +41,9 @@ export function applyChanges(t, list) {
       if (!it.t) delete it.t;
       const at = loc ? loc.k + 1 : (p.afterItemId === '' || p.afterItemId === 'start' ? 0 : d.items.length);
       d.items.splice(at, 0, it); owned.add(it);
+      // "replace": the new stop takes the old one's place (and its time unless a time was given)
+      if (p.replaces) { const k = d.items.findIndex(x => x && x.id === p.replaces);
+        if (k >= 0) { const old = d.items[k]; if (!it.t && old.t) { it.t = old.t; if (old.end) it.end = old.end; } d._removed.push(old); d.items.splice(k, 1); it._replaces = p.replaces; } }
       if (it.t) dirty.add(d);
       continue;
     }
@@ -136,6 +139,8 @@ const byAt = (a, b) => (a.at || 0) - (b.at || 0);
 export const openChanges = () => Object.values(changes()).filter(c => c && c.status === 'open').sort(byAt);
 /** All proposals touching a stop (incl. the one that added it), newest first. */
 export const changesFor = itemId => Object.values(changes()).filter(c => c && (c.itemId === itemId || 'x-' + c.id === itemId)).sort((a, b) => byAt(b, a));
+/** Every proposal, oldest first. */
+export const allChanges = () => Object.values(changes()).filter(Boolean).sort(byAt);
 /** One proposal by id (effective, incl. my pending edits). */
 export const change = id => changes()[id] || null;
 
