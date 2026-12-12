@@ -484,7 +484,6 @@ export function createKit(THREE, BufferGeometryUtils) {
 function hasOrientationSensor() {
   if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return false;
   if (getQueryFlag('tilt') === '1') return true;
-  if (typeof window.DeviceOrientationEvent.requestPermission === 'function') return true;
   return Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 }
 
