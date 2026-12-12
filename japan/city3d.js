@@ -1,0 +1,1233 @@
+// japan/city3d.js — Holographic ukiyo-e 3D hero engine (Three.js r160, lazy-loaded)
+// Single shared WebGLRenderer, poster-first, strict mobile performance budget.
+
+import { springStep } from '../scene-motion.js';
+import { poster, attachHolo, enableTilt, onTilt, isTiltEnabled } from './art.js';
+
+export const PALETTE = {
+  ink: 0x1d2a4d,
+  inkDark: 0xcbd8ff,
+  paper: 0xf7f7f5,
+  darkBg: 0x11182c,
+  sakura: 0xff8fb1,
+  lilac: 0xb9a6ff,
+  mint: 0x9ff3e0,
+  peach: 0xffd28f,
+  tokyo: 0x0072bc,
+  osaka: 0xe8442e,
+  kyoto: 0x7a3fa0,
+  gold: 0xf6c453,
+  yamanote: 0x80c342,
+  me: 0xd6336c,
+  her: 0x0f9488,
+};
+
+const DAY_TO_SCENE = {
+  j0: 'flight-out',
+  j1: 'tokyo',
+  j2: 'tokyo',
+  j3: 'tokyo',
+  j4: 'osaka',
+  j5: 'osaka',
+  j6: 'himeji-kobe',
+  j7: 'nara',
+  j8: 'kyoto',
+  j9: 'kyoto',
+  j10: 'kyoto',
+  j11: 'kyoto',
+  j12: 'tokyo-bay',
+  j13: 'tokyo',
+  j14: 'flight-home',
+};
+
+const sceneRegistry = new Map([
+  ['tokyo', () => import('./scenes-tokyo.js')],
+  ['tokyo-bay', () => import('./scenes-tokyo.js')],
+  ['osaka', () => import('./scenes-osaka.js')],
+  ['kyoto', () => import('./scenes-kyoto.js')],
+  ['himeji-kobe', () => import('./scenes-journey.js')],
+  ['nara', () => import('./scenes-journey.js')],
+  ['flight-out', () => import('./scenes-journey.js')],
+  ['flight-home', () => import('./scenes-journey.js')],
+  ['shinkansen', () => import('./scenes-journey.js')],
+]);
+
+export function registerScene(id, loader) {
+  sceneRegistry.set(id, loader);
+}
+
+function getQueryFlag(key) {
+  if (typeof location === 'undefined') return null;
+  try {
+    return new URLSearchParams(location.search).get(key);
+  } catch {
+    return null;
+  }
+}
+
+function isSaveData() {
+  return Boolean(typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData);
+}
+
+function isReducedMotion() {
+  return Boolean(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function isCoarsePointer() {
+  return Boolean(typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768));
+}
+
+let webglChecked = null;
+export function supports3D() {
+  if (getQueryFlag('3d') === '0') return false;
+  if (isSaveData()) return false;
+  if (typeof document === 'undefined') return false;
+  if (webglChecked !== null) return webglChecked;
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+    webglChecked = Boolean(gl);
+    if (gl && gl.getExtension) {
+      const lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    }
+  } catch {
+    webglChecked = false;
+  }
+  return webglChecked;
+}
+
+// ── Lazy Three.js + shared WebGLRenderer singleton ──────────────────────────
+let threePromise = null;
+function loadThree() {
+  if (!threePromise) {
+    threePromise = Promise.all([
+      import('./vendor/three.module.min.js'),
+      import('./vendor/BufferGeometryUtils.js'),
+    ]).then(([THREE, BufferGeometryUtils]) => ({ THREE, BufferGeometryUtils }));
+  }
+  return threePromise;
+}
+
+let sharedRenderer = null;
+let sharedRendererOwner = null;
+let sharedContextLost = false;
+const contextLostHandlers = new Set();
+
+function getSharedRenderer(THREE) {
+  if (sharedRenderer && !sharedContextLost) return sharedRenderer;
+  const coarse = isCoarsePointer();
+  const renderer = new THREE.WebGLRenderer({
+    antialias: !coarse,
+    alpha: true,
+    stencil: false,
+    depth: true,
+    powerPreference: coarse ? 'default' : 'high-performance',
+    failIfMajorPerformanceCaveat: false,
+  });
+  const maxDpr = coarse ? 1.5 : 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    sharedContextLost = true;
+    for (const fn of contextLostHandlers) fn();
+  }, false);
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    sharedContextLost = false;
+  }, false);
+  sharedRenderer = renderer;
+  sharedContextLost = false;
+  return renderer;
+}
+
+// ── Shared Procedural Holographic Art Kit ───────────────────────────────────
+const HOLO_VERT = /* glsl */ `
+varying vec3 vWorldNormal;
+varying vec3 vWorldPos;
+varying vec3 vViewDir;
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  #ifdef USE_INSTANCING
+    wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    mat3 nMat = mat3(modelMatrix) * mat3(instanceMatrix);
+    vWorldNormal = normalize(nMat * normal);
+  #else
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  #endif
+  vWorldPos = wp.xyz;
+  vViewDir = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const HOLO_FRAG = /* glsl */ `
+uniform float uTime;
+uniform vec2 uTilt;
+uniform float uTheme;
+uniform vec3 uBase;
+uniform vec3 uAccent;
+uniform float uIridescence;
+uniform float uOpacity;
+uniform float uGlow;
+uniform float uInkRim;
+uniform vec3 uLightDir;
+varying vec3 vWorldNormal;
+varying vec3 vWorldPos;
+varying vec3 vViewDir;
+varying vec2 vUv;
+
+vec3 holoSpectrum(float p) {
+  vec3 cSakura = vec3(1.00, 0.561, 0.694);
+  vec3 cLilac  = vec3(0.725, 0.651, 1.00);
+  vec3 cMint   = vec3(0.624, 0.953, 0.878);
+  vec3 cPeach  = vec3(1.00, 0.824, 0.561);
+  float s = fract(p) * 4.0;
+  if (s < 1.0) return mix(cSakura, cLilac, s);
+  if (s < 2.0) return mix(cLilac, cMint, s - 1.0);
+  if (s < 3.0) return mix(cMint, cPeach, s - 2.0);
+  return mix(cPeach, cSakura, s - 3.0);
+}
+
+void main() {
+  vec3 N = normalize(vWorldNormal);
+  vec3 V = normalize(vViewDir);
+  vec3 L = normalize(uLightDir);
+  float ndl = dot(N, L) * 0.5 + 0.5;
+  // Woodblock stepped diffuse shading
+  float cel = smoothstep(0.18, 0.24, ndl) * 0.36 + smoothstep(0.54, 0.62, ndl) * 0.34 + 0.32;
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);
+
+  float phase = dot(N, V) * 0.65 + (vWorldPos.x + vWorldPos.y * 0.8) * 0.08
+    + uTilt.x * 0.45 + uTilt.y * 0.3 + uTime * 0.07;
+  vec3 irid = holoSpectrum(phase);
+
+  vec3 baseCol = mix(uBase, uAccent, clamp(vUv.y * 0.45 + fresnel * 0.35, 0.0, 1.0));
+  vec3 darkBase = baseCol * mix(1.0, 0.68, uTheme);
+  vec3 lit = darkBase * cel;
+
+  // Thin-film iridescent blend
+  float iridAmt = uIridescence * (0.28 + fresnel * 0.72);
+  vec3 col = mix(lit, irid, clamp(iridAmt, 0.0, 0.85));
+  col += irid * fresnel * (0.22 + uTheme * 0.28 + uGlow * 0.45);
+  col += uAccent * uGlow * (0.35 + uTheme * 0.35);
+
+  // Subtle Prussian ink woodblock rim on light theme
+  vec3 inkCol = mix(vec3(0.114, 0.165, 0.302), vec3(0.796, 0.847, 1.0), uTheme);
+  float rim = smoothstep(0.76, 0.94, 1.0 - clamp(dot(N, V), 0.0, 1.0)) * uInkRim;
+  col = mix(col, inkCol, rim * (0.48 - uTheme * 0.16));
+
+  gl_FragColor = vec4(col, uOpacity);
+}
+`;
+
+export function createKit(THREE, BufferGeometryUtils) {
+  const holoMaterials = [];
+  const inkLineMaterials = [];
+  const themeCallbacks = [];
+  const sharedUniforms = {
+    uTime: { value: 0 },
+    uTilt: { value: new THREE.Vector2(0, 0) },
+    uTheme: { value: 0 },
+    uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.65).normalize() },
+  };
+
+  function normalizeGeo(raw) {
+    const g = raw.index ? raw.toNonIndexed() : raw.clone();
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    if (!g.getAttribute('uv')) {
+      const count = g.getAttribute('position').count;
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    // Keep only position, normal, uv so mergeGeometries never rejects mismatched attributes
+    for (const key of Object.keys(g.attributes)) {
+      if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+        g.deleteAttribute(key);
+      }
+    }
+    return g;
+  }
+
+  function mergeGeos(geos) {
+    const list = geos.filter(Boolean).map(normalizeGeo);
+    for (const g of geos) if (g && g.dispose) g.dispose();
+    if (!list.length) return new THREE.BufferGeometry();
+    const merged = BufferGeometryUtils.mergeGeometries(list, false);
+    for (const g of list) g.dispose();
+    if (!merged) throw new Error('kit.mergeGeos failed to merge geometries');
+    return merged;
+  }
+
+  function place(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    if (rx) geo.rotateX(rx);
+    if (ry) geo.rotateY(ry);
+    if (rz) geo.rotateZ(rz);
+    if (x || y || z) geo.translate(x, y, z);
+    return geo;
+  }
+
+  function boxGeo(w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    return place(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz);
+  }
+
+  function cylGeo(rt, rb, h, seg = 12, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    return place(new THREE.CylinderGeometry(rt, rb, h, seg), x, y, z, rx, ry, rz);
+  }
+
+  function coneGeo(r, h, seg = 12, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    return place(new THREE.ConeGeometry(r, h, seg), x, y, z, rx, ry, rz);
+  }
+
+  function sphereGeo(r, ws = 12, hs = 8, x = 0, y = 0, z = 0) {
+    return place(new THREE.SphereGeometry(r, ws, hs), x, y, z);
+  }
+
+  function HoloMaterial({
+    base = PALETTE.paper,
+    accent = PALETTE.lilac,
+    iridescence = 0.55,
+    opacity = 1,
+    glow = 0,
+    inkRim = 0.55,
+    side = THREE.FrontSide,
+    transparent = false,
+  } = {}) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: HOLO_VERT,
+      fragmentShader: HOLO_FRAG,
+      transparent: transparent || opacity < 1,
+      side,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uTilt: sharedUniforms.uTilt,
+        uTheme: sharedUniforms.uTheme,
+        uLightDir: sharedUniforms.uLightDir,
+        uBase: { value: new THREE.Color(base) },
+        uAccent: { value: new THREE.Color(accent) },
+        uIridescence: { value: iridescence },
+        uOpacity: { value: opacity },
+        uGlow: { value: glow },
+        uInkRim: { value: inkRim },
+      },
+    });
+    holoMaterials.push(mat);
+    return mat;
+  }
+
+  function InkMaterial({ color = PALETTE.ink, darkColor = 0x263560, opacity = 1, side = THREE.FrontSide } = {}) {
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: opacity < 1,
+      opacity,
+      side,
+    });
+    themeCallbacks.push((isDark) => mat.color.setHex(isDark ? darkColor : color));
+    return mat;
+  }
+
+  function GlowMaterial({ color = PALETTE.sakura, opacity = 0.92, side = THREE.FrontSide } = {}) {
+    return HoloMaterial({
+      base: color,
+      accent: PALETTE.peach,
+      iridescence: 0.72,
+      opacity,
+      glow: 0.85,
+      inkRim: 0.12,
+      side,
+      transparent: opacity < 1,
+    });
+  }
+
+  function getInkLineMat(color = PALETTE.ink, opacity = 0.82) {
+    const mat = new THREE.LineBasicMaterial({
+      color,
+      transparent: opacity < 1,
+      opacity,
+    });
+    inkLineMaterials.push({ mat, light: color, dark: PALETTE.inkDark });
+    return mat;
+  }
+
+  function inkEdges(geometry, thresholdAngle = 24, color = PALETTE.ink, opacity = 0.78) {
+    const edgesGeo = new THREE.EdgesGeometry(geometry, thresholdAngle);
+    const mat = getInkLineMat(color, opacity);
+    return new THREE.LineSegments(edgesGeo, mat);
+  }
+
+  function makeMerged(geos, material, { edges = true, threshold = 24, edgeColor = PALETTE.ink, stopId = null } = {}) {
+    const geo = mergeGeos(geos);
+    const mesh = new THREE.Mesh(geo, material);
+    if (stopId) mesh.userData.stopId = stopId;
+    if (!edges) return { mesh, lines: null };
+    const lines = inkEdges(geo, threshold, edgeColor);
+    mesh.add(lines);
+    return { mesh, lines };
+  }
+
+  function makeBaseDisc(radius = 5.4, accentHex = PALETTE.tokyo) {
+    const g = new THREE.Group();
+    const topGeo = new THREE.CylinderGeometry(radius, radius * 0.96, 0.34, 48);
+    topGeo.translate(0, -0.17, 0);
+    const baseMat = HoloMaterial({
+      base: 0xf7f7f5,
+      accent: 0xe6ecfb,
+      iridescence: 0.22,
+      inkRim: 0.45,
+    });
+    const baseMesh = new THREE.Mesh(topGeo, baseMat);
+    const rimLines = inkEdges(topGeo, 28, PALETTE.ink, 0.55);
+    baseMesh.add(rimLines);
+    g.add(baseMesh);
+
+    // Thin Shinkansen-style accent ring around platform rim
+    const ringGeo = new THREE.TorusGeometry(radius * 0.992, 0.036, 8, 56);
+    ringGeo.rotateX(Math.PI / 2);
+    ringGeo.translate(0, -0.02, 0);
+    const ringMat = HoloMaterial({
+      base: accentHex,
+      accent: PALETTE.mint,
+      iridescence: 0.45,
+      glow: 0.2,
+      inkRim: 0.1,
+    });
+    g.add(new THREE.Mesh(ringGeo, ringMat));
+
+    themeCallbacks.push((isDark) => {
+      baseMat.uniforms.uBase.value.setHex(isDark ? 0x1a233d : 0xf7f7f5);
+      baseMat.uniforms.uAccent.value.setHex(isDark ? 0x2c3b68 : 0xe6ecfb);
+    });
+
+    return { group: g, baseMesh, baseMat, ringMat };
+  }
+
+  function setTime(t) {
+    sharedUniforms.uTime.value = t;
+  }
+
+  function setTilt(x, y) {
+    sharedUniforms.uTilt.value.set(x, y);
+  }
+
+  function setTheme(theme) {
+    const isDark = theme === 'dark';
+    sharedUniforms.uTheme.value = isDark ? 1 : 0;
+    for (const item of inkLineMaterials) {
+      item.mat.color.setHex(isDark ? item.dark : item.light);
+    }
+    for (const cb of themeCallbacks) cb(isDark);
+  }
+
+  function disposeObject(root) {
+    if (!root) return;
+    const geos = new Set();
+    const mats = new Set();
+    root.traverse((obj) => {
+      if (obj.geometry) geos.add(obj.geometry);
+      if (obj.material) {
+        if (Array.isArray(obj.material)) {
+          for (const m of obj.material) mats.add(m);
+        } else {
+          mats.add(obj.material);
+        }
+      }
+    });
+    for (const g of geos) g.dispose();
+    for (const m of mats) {
+      if (m.map) m.map.dispose();
+      m.dispose();
+    }
+    holoMaterials.length = 0;
+    inkLineMaterials.length = 0;
+    themeCallbacks.length = 0;
+  }
+
+  return {
+    PALETTE,
+    HoloMaterial,
+    InkMaterial,
+    GlowMaterial,
+    inkEdges,
+    mergeGeos,
+    makeMerged,
+    makeBaseDisc,
+    boxGeo,
+    cylGeo,
+    coneGeo,
+    sphereGeo,
+    place,
+    setTime,
+    setTilt,
+    setTheme,
+    disposeObject,
+  };
+}
+
+// ── Hero Mount ──────────────────────────────────────────────────────────────
+function resolveSceneId(dayId, scene) {
+  if (scene) return scene;
+  if (dayId && DAY_TO_SCENE[dayId]) return DAY_TO_SCENE[dayId];
+  return 'tokyo';
+}
+
+function getFocusPoint(sceneInst, dayId, explicitFocus) {
+  const map = sceneInst?.focus || {};
+  return (
+    (explicitFocus && typeof explicitFocus === 'object' && explicitFocus.pos ? explicitFocus : null) ||
+    (typeof explicitFocus === 'string' && map[explicitFocus]) ||
+    (dayId && map[dayId]) ||
+    map.default ||
+    Object.values(map)[0] ||
+    { pos: [0, 5.2, 10.2], target: [0, 1.2, 0] }
+  );
+}
+
+export function mountHero(el, options = {}) {
+  if (!el) {
+    return {
+      setDay() {},
+      pulseStamp() {},
+      setTheme() {},
+      pause() {},
+      resume() {},
+      destroy() {},
+      getStats: () => ({ mode: 'poster', fps: 0, frameMs: 0, calls: 0, triangles: 0, geometries: 0, textures: 0 }),
+    };
+  }
+
+  const debugMode = getQueryFlag('3d') === 'debug';
+  let currentDay = options.dayId || 'j1';
+  let currentSceneId = resolveSceneId(currentDay, options.scene);
+  let currentFocus = options.focus || null;
+  let currentTheme = options.theme || (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  const bus = options.bus || null;
+  const onLandmark = typeof options.onLandmark === 'function' ? options.onLandmark : null;
+
+  // Build slot DOM (poster-first!)
+  el.innerHTML = '';
+  const slot = document.createElement('div');
+  slot.className = 'c3d-slot holo-card';
+  slot.innerHTML = `
+    <div class="c3d-stage">
+      <div class="c3d-poster">${poster(currentSceneId, { theme: currentTheme })}</div>
+      <div class="c3d-canvas-wrap" aria-hidden="true"></div>
+      <div class="holo-sheen"></div>
+      <div class="holo-foil"></div>
+      ${options.tiltButton !== false ? `<div class="c3d-controls"><button type="button" class="c3d-tilt-btn" aria-pressed="${isTiltEnabled() ? 'true' : 'false'}" title="Enable motion tilt">✨ Tilt</button></div>` : ''}
+      ${debugMode ? '<div class="c3d-debug">3D init…</div>' : ''}
+    </div>
+  `;
+  el.appendChild(slot);
+
+  const posterEl = slot.querySelector('.c3d-poster');
+  const canvasWrap = slot.querySelector('.c3d-canvas-wrap');
+  const tiltBtn = slot.querySelector('.c3d-tilt-btn');
+  const debugEl = slot.querySelector('.c3d-debug');
+  const detachHolo = attachHolo(slot);
+
+  // Runtime state
+  let destroyed = false;
+  let loaded = false;
+  let loading = false;
+  let visible = false;
+  let idleFired = false;
+  let paused = false;
+  let sheetOpen = false;
+  let rafId = 0;
+
+  let THREE = null;
+  let BufferGeometryUtils = null;
+  let renderer = null;
+  let threeScene = null;
+  let camera = null;
+  let kit = null;
+  let activeScene = null;
+  let activeSceneId = null;
+  let raycaster = null;
+
+  // Camera & orbit spring state
+  const camPos = [0, 5.2, 10.2];
+  const camPosV = [0, 0, 0];
+  const camTarget = [0, 1.2, 0];
+  const camTargetV = [0, 0, 0];
+  let goalPos = [0, 5.2, 10.2];
+  let goalTarget = [0, 1.2, 0];
+
+  const MAX_YAW = 25 * Math.PI / 180;
+  const MAX_PITCH = 11 * Math.PI / 180;
+  let orbitYaw = 0;
+  let orbitYawV = 0;
+  let orbitPitch = 0;
+  let orbitPitchV = 0;
+  let targetYaw = 0;
+  let targetPitch = 0;
+  let dragging = false;
+  let pointerId = null;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragLastX = 0;
+  let dragLastY = 0;
+  let dragDist = 0;
+  let dragStartT = 0;
+  let deviceTiltX = 0;
+  let deviceTiltY = 0;
+
+  // Frame governor & telemetry
+  let simTime = 0;
+  let lastFrameAt = 0;
+  let lastActivityAt = performance.now();
+  let highFpsUntil = performance.now() + 1800;
+  let pulseUntil = 0;
+  let pulseRing = null;
+  let frameMsAvg = 16.7;
+  let fpsAvg = 60;
+  let lastDebugUpdate = 0;
+  let renderedFirstFrame = false;
+
+  const stats = {
+    mode: 'poster',
+    fps: 0,
+    frameMs: 0,
+    calls: 0,
+    triangles: 0,
+    geometries: 0,
+    textures: 0,
+    scene: currentSceneId,
+    dayId: currentDay,
+  };
+
+  function wake(boostMs = 1500) {
+    const now = performance.now();
+    lastActivityAt = now;
+    if (boostMs > 0) highFpsUntil = Math.max(highFpsUntil, now + boostMs);
+    if (loaded && !paused && !sheetOpen && visible && !document.hidden && !destroyed && !sharedContextLost) {
+      if (!rafId) {
+        lastFrameAt = now;
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  function updatePoster() {
+    if (posterEl) posterEl.innerHTML = poster(currentSceneId, { theme: currentTheme });
+  }
+
+  function applySceneBackground() {
+    if (!threeScene || !THREE) return;
+    const isDark = currentTheme === 'dark';
+    threeScene.background = new THREE.Color(isDark ? PALETTE.darkBg : PALETTE.paper);
+    threeScene.fog = new THREE.FogExp2(isDark ? PALETTE.darkBg : PALETTE.paper, 0.022);
+    if (kit) kit.setTheme(currentTheme);
+    if (activeScene && typeof activeScene.setTheme === 'function') {
+      activeScene.setTheme(currentTheme);
+    }
+  }
+
+  let lastW = 0;
+  let lastH = 0;
+
+  function resize() {
+    if (!renderer || !camera || sharedRendererOwner !== slot) return;
+    const w = Math.max(1, canvasWrap.clientWidth || slot.clientWidth || 360);
+    const h = Math.max(1, canvasWrap.clientHeight || slot.clientHeight || 225);
+    if (w === lastW && h === lastH) return;
+    lastW = w;
+    lastH = h;
+    const coarse = isCoarsePointer();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    wake(400);
+  }
+
+  function snapCameraToFocus(f) {
+    goalPos = [...f.pos];
+    goalTarget = [...f.target];
+    for (let i = 0; i < 3; i++) {
+      camPos[i] = goalPos[i];
+      camTarget[i] = goalTarget[i];
+      camPosV[i] = 0;
+      camTargetV[i] = 0;
+    }
+  }
+
+  function setCameraGoal(f) {
+    goalPos = [...f.pos];
+    goalTarget = [...f.target];
+    wake(1800);
+  }
+
+  function disposeActiveScene() {
+    if (!activeScene) return;
+    if (threeScene && activeScene.group) {
+      threeScene.remove(activeScene.group);
+    }
+    try {
+      if (typeof activeScene.dispose === 'function') activeScene.dispose();
+    } catch { /* ignore */ }
+    if (kit && activeScene.group) kit.disposeObject(activeScene.group);
+    if (pulseRing) {
+      if (threeScene) threeScene.remove(pulseRing);
+      pulseRing.geometry?.dispose();
+      pulseRing.material?.dispose();
+      pulseRing = null;
+    }
+    activeScene = null;
+    activeSceneId = null;
+    if (renderer) renderer.renderLists?.dispose();
+  }
+
+  async function loadSceneById(sceneId, snap = false) {
+    if (!THREE || destroyed) return false;
+    const entry = sceneRegistry.get(sceneId);
+    if (!entry) return false;
+    let mod;
+    try {
+      mod = typeof entry === 'function' ? await entry() : entry;
+    } catch {
+      return false;
+    }
+    if (destroyed) return false;
+
+    const builder =
+      (typeof mod.build === 'function' && mod.build) ||
+      (mod.scenes && typeof mod.scenes[sceneId]?.build === 'function' && mod.scenes[sceneId].build) ||
+      (typeof mod.default === 'function' && mod.default);
+    if (!builder) return false;
+
+    disposeActiveScene();
+    kit = createKit(THREE, BufferGeometryUtils);
+    const built = builder(THREE, kit, { sceneId, dayId: currentDay, theme: currentTheme });
+    if (!built || !built.group) return false;
+
+    activeScene = built;
+    activeSceneId = sceneId;
+    threeScene.add(built.group);
+
+    // Build reusable stamp pulse ring
+    const pGeo = new THREE.RingGeometry(0.4, 0.56, 36);
+    pGeo.rotateX(-Math.PI / 2);
+    const pMat = new THREE.MeshBasicMaterial({
+      color: PALETTE.sakura,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    pulseRing = new THREE.Mesh(pGeo, pMat);
+    pulseRing.position.y = 0.08;
+    pulseRing.visible = false;
+    threeScene.add(pulseRing);
+
+    applySceneBackground();
+
+    const f = getFocusPoint(activeScene, currentDay, currentFocus);
+    if (snap) snapCameraToFocus(f);
+    else setCameraGoal(f);
+
+    stats.scene = sceneId;
+    stats.dayId = currentDay;
+    return true;
+  }
+
+  function renderOneFrame(now, dt) {
+    if (!renderer || !threeScene || !camera || !activeScene) return;
+    if (sharedRendererOwner !== slot) {
+      sharedRendererOwner = slot;
+      lastW = 0;
+      lastH = 0;
+      canvasWrap.appendChild(renderer.domElement);
+    }
+    resize();
+
+    const t0 = performance.now();
+    simTime += dt;
+    if (kit) {
+      kit.setTime(simTime);
+      kit.setTilt(orbitYaw / MAX_YAW + deviceTiltX * 0.6, orbitPitch / MAX_PITCH + deviceTiltY * 0.6);
+    }
+
+    // Spring camera toward day focus
+    const omega = 5.4;
+    for (let i = 0; i < 3; i++) {
+      [camPos[i], camPosV[i]] = springStep(camPos[i], camPosV[i], goalPos[i], omega, dt);
+      [camTarget[i], camTargetV[i]] = springStep(camTarget[i], camTargetV[i], goalTarget[i], omega, dt);
+    }
+
+    // Orbit spring-back when not dragging
+    const yawGoal = dragging ? targetYaw : deviceTiltX * 0.16;
+    const pitchGoal = dragging ? targetPitch : deviceTiltY * 0.08;
+    const orbOmega = dragging ? 16 : 6.2;
+    [orbitYaw, orbitYawV] = springStep(orbitYaw, orbitYawV, yawGoal, orbOmega, dt);
+    [orbitPitch, orbitPitchV] = springStep(orbitPitch, orbitPitchV, pitchGoal, orbOmega, dt);
+
+    // Apply orbit offset around camTarget
+    const dx = camPos[0] - camTarget[0];
+    const dy = camPos[1] - camTarget[1];
+    const dz = camPos[2] - camTarget[2];
+    const cosY = Math.cos(orbitYaw);
+    const sinY = Math.sin(orbitYaw);
+    const rx = dx * cosY + dz * sinY;
+    const rz = -dx * sinY + dz * cosY;
+    const ry = dy + orbitPitch * Math.hypot(dx, dz) * 0.55;
+
+    camera.position.set(camTarget[0] + rx, Math.max(0.7, camTarget[1] + ry), camTarget[2] + rz);
+    camera.lookAt(camTarget[0], camTarget[1], camTarget[2]);
+
+    // Update scene ambient motion
+    if (typeof activeScene.update === 'function') {
+      activeScene.update(simTime, dt);
+    }
+
+    // Update pulse ring animation
+    if (pulseRing && pulseUntil > now) {
+      const p = 1 - (pulseUntil - now) / 760;
+      pulseRing.visible = true;
+      const sc = 1 + p * 8.5;
+      pulseRing.scale.set(sc, sc, sc);
+      pulseRing.material.opacity = (1 - p) * 0.72;
+    } else if (pulseRing && pulseRing.visible) {
+      pulseRing.visible = false;
+    }
+
+    renderer.render(threeScene, camera);
+
+    if (!renderedFirstFrame) {
+      renderedFirstFrame = true;
+      slot.classList.add('c3d-ready');
+      stats.mode = '3d';
+    }
+
+    const elapsed = performance.now() - t0;
+    frameMsAvg += (elapsed - frameMsAvg) * 0.15;
+    if (dt > 0.001) fpsAvg += ((1 / dt) - fpsAvg) * 0.12;
+
+    stats.fps = Math.round(fpsAvg);
+    stats.frameMs = Number(frameMsAvg.toFixed(2));
+    stats.calls = renderer.info.render.calls;
+    stats.triangles = renderer.info.render.triangles;
+    stats.geometries = renderer.info.memory.geometries;
+    stats.textures = renderer.info.memory.textures;
+    stats.scene = activeSceneId || currentSceneId;
+    stats.dayId = currentDay;
+
+    if (debugEl && now - lastDebugUpdate > 240) {
+      lastDebugUpdate = now;
+      debugEl.textContent =
+        `${stats.scene} · ${stats.dayId}\n` +
+        `${stats.fps} fps · ${stats.frameMs.toFixed(1)} ms\n` +
+        `draws ${stats.calls} · tris ${stats.triangles}`;
+    }
+  }
+
+  function loop(now) {
+    rafId = 0;
+    if (destroyed || paused || sheetOpen || !visible || document.hidden || sharedContextLost) return;
+
+    const reduced = isReducedMotion();
+    const idleMs = now - lastActivityAt;
+
+    // Auto-stop after 10s idle (or after first frame under reduced motion)
+    if (!dragging && (idleMs > 10000 || (reduced && renderedFirstFrame && now > highFpsUntil))) {
+      return;
+    }
+
+    const targetStep = (dragging || now < highFpsUntil) ? 14 : 32; // ~60fps active, ~30fps ambient
+    const rawDelta = now - lastFrameAt;
+    if (rawDelta >= targetStep || !renderedFirstFrame) {
+      const dt = Math.min(0.05, Math.max(0.004, rawDelta / 1000));
+      lastFrameAt = now;
+      renderOneFrame(now, reduced ? 0 : dt);
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  async function maybeBoot3D() {
+    if (destroyed || loaded || loading || !visible || !idleFired) return;
+    if (!supports3D()) {
+      if (debugEl) debugEl.textContent = `${currentSceneId} · poster mode`;
+      return;
+    }
+    loading = true;
+    try {
+      const libs = await loadThree();
+      if (destroyed) return;
+      THREE = libs.THREE;
+      BufferGeometryUtils = libs.BufferGeometryUtils;
+      renderer = getSharedRenderer(THREE);
+      sharedRendererOwner = slot;
+      canvasWrap.appendChild(renderer.domElement);
+
+      threeScene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.2, 85);
+      raycaster = new THREE.Raycaster();
+      resize();
+
+      const ok = await loadSceneById(currentSceneId, true);
+      if (!ok || destroyed) {
+        if (debugEl) debugEl.textContent = `${currentSceneId} · poster fallback`;
+        loading = false;
+        return;
+      }
+
+      loaded = true;
+      loading = false;
+      lastFrameAt = performance.now();
+      renderOneFrame(lastFrameAt, 0.016);
+      wake(1600);
+    } catch {
+      loading = false;
+      slot.classList.remove('c3d-ready');
+      stats.mode = 'poster';
+      if (debugEl) debugEl.textContent = `${currentSceneId} · poster fallback`;
+    }
+  }
+
+  // ── Pointer Orbit + Tap Picking ───────────────────────────────────────────
+  function onPointerDown(e) {
+    if (!loaded || e.target.closest('.c3d-tilt-btn')) return;
+    dragging = true;
+    pointerId = e.pointerId;
+    dragStartX = dragLastX = e.clientX;
+    dragStartY = dragLastY = e.clientY;
+    dragDist = 0;
+    dragStartT = performance.now();
+    try { canvasWrap.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    wake(2000);
+  }
+
+  function onPointerMove(e) {
+    if (!dragging || e.pointerId !== pointerId) return;
+    const dx = e.clientX - dragLastX;
+    const dy = e.clientY - dragLastY;
+    dragLastX = e.clientX;
+    dragLastY = e.clientY;
+    dragDist += Math.hypot(dx, dy);
+
+    const w = Math.max(120, canvasWrap.clientWidth);
+    const h = Math.max(120, canvasWrap.clientHeight);
+    targetYaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, targetYaw - (dx / w) * 1.4));
+    targetPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, targetPitch + (dy / h) * 0.7));
+    if (activeScene && typeof activeScene.onDrag === 'function') {
+      activeScene.onDrag(dx / w, dy / h, targetYaw);
+    }
+    wake(2000);
+  }
+
+  function handleTap(clientX, clientY) {
+    if (!activeScene || !raycaster || !camera) return;
+    const rect = canvasWrap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(ndc, camera);
+    let hitId = null;
+    if (typeof activeScene.pick === 'function') {
+      hitId = activeScene.pick(raycaster);
+    }
+    if (!hitId) {
+      const hits = raycaster.intersectObjects(activeScene.group.children, true);
+      for (const h of hits) {
+        let cur = h.object;
+        while (cur) {
+          if (cur.userData && cur.userData.stopId) {
+            hitId = cur.userData.stopId;
+            break;
+          }
+          cur = cur.parent;
+        }
+        if (hitId) break;
+      }
+    }
+    if (hitId && onLandmark) onLandmark(hitId);
+  }
+
+  function onPointerUp(e) {
+    if (!dragging || e.pointerId !== pointerId) return;
+    dragging = false;
+    try { canvasWrap.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    const elapsed = performance.now() - dragStartT;
+    if (dragDist < 7 && elapsed < 340) {
+      handleTap(e.clientX, e.clientY);
+    }
+    targetYaw = 0;
+    targetPitch = 0;
+    wake(2200);
+  }
+
+  canvasWrap.addEventListener('pointerdown', onPointerDown);
+  canvasWrap.addEventListener('pointermove', onPointerMove);
+  canvasWrap.addEventListener('pointerup', onPointerUp);
+  canvasWrap.addEventListener('pointercancel', onPointerUp);
+
+  // Tilt button handler (user-tap gated permission)
+  async function onTiltClick() {
+    const ok = await enableTilt();
+    if (tiltBtn) tiltBtn.setAttribute('aria-pressed', ok ? 'true' : 'false');
+    if (ok) wake(2500);
+  }
+  if (tiltBtn) tiltBtn.addEventListener('click', onTiltClick);
+
+  const offTilt = onTilt((tx, ty) => {
+    deviceTiltX = tx;
+    deviceTiltY = ty;
+    wake(1200);
+  });
+
+  // WebGL context lost handler → graceful poster restore
+  const onContextLost = () => {
+    stopLoop();
+    slot.classList.remove('c3d-ready');
+    stats.mode = 'poster';
+    if (debugEl) debugEl.textContent = `${currentSceneId} · context lost (poster)`;
+  };
+  contextLostHandlers.add(onContextLost);
+
+  // Visibility, Intersection, Resize, Sheet bus listeners
+  const onVisibility = () => {
+    if (document.hidden) stopLoop();
+    else wake(1200);
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  let ro = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    ro = new ResizeObserver(() => resize());
+    ro.observe(slot);
+  } else {
+    window.addEventListener('resize', resize, { passive: true });
+  }
+
+  let io = null;
+  if (typeof IntersectionObserver !== 'undefined') {
+    io = new IntersectionObserver((entries) => {
+      const ent = entries[entries.length - 1];
+      visible = Boolean(ent && ent.isIntersecting && ent.intersectionRatio >= 0.1);
+      if (visible) {
+        maybeBoot3D();
+        wake(1200);
+      } else {
+        stopLoop();
+      }
+    }, { threshold: [0, 0.1, 0.25] });
+    io.observe(slot);
+  } else {
+    visible = true;
+  }
+
+  // Idle gate before lazy-importing Three.js
+  let idleHandle = 0;
+  const triggerIdle = () => {
+    idleFired = true;
+    maybeBoot3D();
+  };
+  if (typeof requestIdleCallback === 'function') {
+    idleHandle = requestIdleCallback(triggerIdle, { timeout: 900 });
+  } else {
+    idleHandle = setTimeout(triggerIdle, 120);
+  }
+
+  // Optional bus integration (`sheet:open` / `sheet:close` / `theme:change`)
+  const onSheetOpen = () => { sheetOpen = true; stopLoop(); };
+  const onSheetClose = () => { sheetOpen = false; wake(1200); };
+  const onThemeEvent = (detail) => {
+    if (detail && detail.theme) controller.setTheme(detail.theme);
+  };
+  if (bus && typeof bus.on === 'function') {
+    bus.on('sheet:open', onSheetOpen);
+    bus.on('sheet:close', onSheetClose);
+    bus.on('theme:change', onThemeEvent);
+  }
+
+  // ── Public Controller ─────────────────────────────────────────────────────
+  const controller = {
+    async setDay(dayId, focusOrOpts = null) {
+      if (destroyed) return;
+      currentDay = dayId || currentDay;
+      const explicitScene = focusOrOpts && typeof focusOrOpts === 'object' && focusOrOpts.scene ? focusOrOpts.scene : null;
+      currentFocus = focusOrOpts && typeof focusOrOpts === 'object' && 'focus' in focusOrOpts ? focusOrOpts.focus : focusOrOpts;
+      const nextSceneId = resolveSceneId(currentDay, explicitScene);
+      const sceneChanged = nextSceneId !== currentSceneId;
+      currentSceneId = nextSceneId;
+      stats.dayId = currentDay;
+      stats.scene = currentSceneId;
+      updatePoster();
+
+      if (!loaded) {
+        maybeBoot3D();
+        return;
+      }
+
+      if (sceneChanged || nextSceneId !== activeSceneId) {
+        slot.classList.remove('c3d-ready');
+        renderedFirstFrame = false;
+        const ok = await loadSceneById(currentSceneId, false);
+        if (ok && !destroyed) {
+          lastFrameAt = performance.now();
+          renderOneFrame(lastFrameAt, 0.016);
+          wake(1800);
+        }
+      } else if (activeScene) {
+        setCameraGoal(getFocusPoint(activeScene, currentDay, currentFocus));
+        if (isReducedMotion()) renderOneFrame(performance.now(), 0);
+      }
+    },
+
+    pulseStamp() {
+      if (destroyed) return;
+      slot.classList.remove('c3d-pulsing');
+      void slot.offsetWidth;
+      slot.classList.add('c3d-pulsing');
+      setTimeout(() => slot.classList.remove('c3d-pulsing'), 780);
+      pulseUntil = performance.now() + 760;
+      orbitPitchV += 0.45;
+      wake(1600);
+    },
+
+    setTheme(theme) {
+      if (destroyed) return;
+      currentTheme = theme === 'dark' ? 'dark' : 'light';
+      updatePoster();
+      applySceneBackground();
+      if (loaded) {
+        renderOneFrame(performance.now(), 0);
+        wake(600);
+      }
+    },
+
+    pause() {
+      paused = true;
+      stopLoop();
+    },
+
+    resume() {
+      paused = false;
+      wake(1200);
+    },
+
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      stopLoop();
+      if (typeof cancelIdleCallback === 'function' && idleHandle) {
+        try { cancelIdleCallback(idleHandle); } catch { /* ignore */ }
+      } else if (idleHandle) {
+        clearTimeout(idleHandle);
+      }
+      if (io) io.disconnect();
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
+      canvasWrap.removeEventListener('pointerdown', onPointerDown);
+      canvasWrap.removeEventListener('pointermove', onPointerMove);
+      canvasWrap.removeEventListener('pointerup', onPointerUp);
+      canvasWrap.removeEventListener('pointercancel', onPointerUp);
+      if (tiltBtn) tiltBtn.removeEventListener('click', onTiltClick);
+      offTilt();
+      contextLostHandlers.delete(onContextLost);
+      if (bus && typeof bus.off === 'function') {
+        bus.off('sheet:open', onSheetOpen);
+        bus.off('sheet:close', onSheetClose);
+        bus.off('theme:change', onThemeEvent);
+      }
+      detachHolo();
+      disposeActiveScene();
+      if (renderer && sharedRendererOwner === slot) {
+        if (renderer.domElement.parentNode === canvasWrap) {
+          canvasWrap.removeChild(renderer.domElement);
+        }
+        sharedRendererOwner = null;
+      }
+      el.innerHTML = '';
+    },
+
+    getStats() {
+      return { ...stats };
+    },
+  };
+
+  return controller;
+}
+
+// ── City / Flight Transitions (ALWAYS resolves, <= 1.6s, tap-skippable) ─────
+export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {}) {
+  if (typeof document === 'undefined' || isReducedMotion() || getQueryFlag('3d') === '0' || isSaveData()) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const overlay = document.createElement('div');
+    overlay.className = 'c3d-trans';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+
+    const safeFrom = String(from || '').replace(/[<>&"]/g, '');
+    const safeTo = String(to || '').replace(/[<>&"]/g, '');
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+
+    if (kind === 'flight') {
+      overlay.innerHTML = `
+        <div class="c3d-trans-stage">
+          <div class="c3d-poster">${poster(safeTo.toLowerCase().includes('munich') ? 'flight-home' : 'flight-out', { theme })}</div>
+          <svg viewBox="0 0 640 400" style="position:absolute;inset:0;width:100%;height:100%;z-index:4">
+            <path class="c3d-trans-arc" d="M120 264 Q320 82 522 238" fill="none" stroke="#ff8fb1" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div class="c3d-trans-label">
+            <span>${safeFrom || 'MUC'} → ${safeTo || 'HND'}</span>
+            <span class="c3d-trans-skip">Tap to skip</span>
+          </div>
+        </div>`;
+    } else {
+      overlay.innerHTML = `
+        <div class="c3d-trans-stage">
+          <div class="c3d-poster">${poster('shinkansen', { theme })}</div>
+          <div class="c3d-trans-door c3d-trans-door-l"></div>
+          <div class="c3d-trans-door c3d-trans-door-r"></div>
+          <div class="c3d-trans-train">
+            <svg viewBox="0 0 640 400" style="width:100%;height:100%">
+              <path d="M20 218 H392 C464 218 524 240 572 268 C582 274 576 282 560 282 H20 Z" fill="#f7f7f5" stroke="#1d2a4d" stroke-width="3"/>
+              <path d="M20 256 H538" stroke="#0072bc" stroke-width="8"/>
+              <path d="M20 268 H520" stroke="#9ff3e0" stroke-width="3"/>
+            </svg>
+          </div>
+          <div class="c3d-trans-label">
+            <span>Nozomi · ${safeFrom || 'Tokyo'} → ${safeTo || 'Osaka'}</span>
+            <span class="c3d-trans-skip">Tap to skip</span>
+          </div>
+        </div>`;
+    }
+
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      overlay.remove();
+      resolve();
+    };
+
+    const onKey = (e) => {
+      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') done();
+    };
+
+    overlay.addEventListener('click', done, { once: true });
+    window.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    const timer = setTimeout(done, 1450);
+  });
+}

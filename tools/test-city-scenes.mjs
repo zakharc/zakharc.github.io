@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+import { SCENES, poster, stampArt } from '../japan/art.js';
+import { createKit } from '../japan/city3d.js';
+
+const threeArg = process.argv[2];
+const threeUrl = threeArg
+  ? pathToFileURL(threeArg).href
+  : new URL('../japan/vendor/three.module.min.js', import.meta.url).href;
+
+const THREE = await import(threeUrl);
+assert.equal(THREE.REVISION, '160', `Expected Three.js r160, got ${THREE.REVISION}`);
+
+const BufferGeometryUtils = await import(new URL('../japan/vendor/BufferGeometryUtils.js', import.meta.url).href);
+
+// 1. Validate all 9 posters in light + dark themes (valid SVG, 16:10, no text/kanji, <= 6 KB gz)
+const KANJI_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+const posterSizes = {};
+for (const sceneId of SCENES) {
+  for (const theme of ['light', 'dark']) {
+    const svg = poster(sceneId, { theme });
+    assert.ok(svg.startsWith('<svg ') && svg.trim().endsWith('</svg>'), `${sceneId}/${theme}: invalid SVG wrapper`);
+    assert.ok(svg.includes('viewBox="0 0 640 400"'), `${sceneId}/${theme}: expected 16:10 viewBox`);
+    assert.ok(!/<text\b/i.test(svg), `${sceneId}/${theme}: poster must not contain <text>`);
+    assert.ok(!KANJI_RE.test(svg), `${sceneId}/${theme}: poster must not contain Japanese text/kanji`);
+    const gz = gzipSync(Buffer.from(svg, 'utf8')).length;
+    assert.ok(gz <= 6144, `${sceneId}/${theme}: poster gzip ${gz} B exceeds 6 KB`);
+    if (theme === 'light') posterSizes[sceneId] = gz;
+  }
+}
+console.log('PASS: 9 posters (light+dark) valid SVG, no text/kanji, <= 6 KB gz:', JSON.stringify(posterSizes));
+
+// 2. Validate eki-stamps for all 7 cities & both travellers
+const STAMP_CITIES = ['Tokyo', 'Osaka', 'Kyoto', 'Nara', 'Himeji', 'Kobe', 'Munich'];
+for (const city of STAMP_CITIES) {
+  for (const [who, hex] of [['me', '#d6336c'], ['her', '#0f9488']]) {
+    const svg = stampArt({ city, title: `${city} Station`, date: '03 MAY', who });
+    assert.ok(svg.startsWith('<svg ') && svg.trim().endsWith('</svg>'), `stamp ${city}/${who}: invalid SVG`);
+    assert.ok(svg.includes(hex), `stamp ${city}/${who}: missing person colour ${hex}`);
+  }
+}
+console.log('PASS: 7 city eki-stamps valid for me (#d6336c) and her (#0f9488).');
+
+// 3. Headless 3D scene budget + disposal tests (no WebGLRenderer required)
+const SCENE_FILES = [
+  { id: 'tokyo', file: '../japan/scenes-tokyo.js', expectedDays: ['j1', 'j2', 'j3', 'j12', 'j13'] },
+  { id: 'osaka', file: '../japan/scenes-osaka.js', expectedDays: ['j4', 'j5'] },
+  { id: 'kyoto', file: '../japan/scenes-kyoto.js', expectedDays: ['j8', 'j9', 'j10', 'j11'] },
+  { id: 'journey', file: '../japan/scenes-journey.js', expectedDays: ['j0', 'j6', 'j7', 'j14'] },
+];
+
+function geoTriangles(geo) {
+  if (!geo) return 0;
+  if (geo.index) return Math.floor(geo.index.count / 3);
+  const pos = geo.getAttribute('position');
+  return pos ? Math.floor(pos.count / 3) : 0;
+}
+
+const testedScenes = [];
+for (const entry of SCENE_FILES) {
+  const url = new URL(entry.file, import.meta.url);
+  if (!existsSync(url)) continue;
+
+  const rawBytes = readFileSync(url);
+  const gzBytes = gzipSync(rawBytes).length;
+  assert.ok(gzBytes <= 12288, `${entry.file}: ${gzBytes} B gz exceeds 12 KB budget`);
+
+  const mod = await import(url.href);
+  const subScenes = mod.scenes
+    ? Object.entries(mod.scenes).map(([sid, s]) => ({ sid, build: s.build }))
+    : [{ sid: entry.id, build: mod.build }];
+
+  for (const { sid, build } of subScenes) {
+    assert.equal(typeof build, 'function', `${sid}: missing build(THREE, kit) export`);
+
+    const kit = createKit(THREE, BufferGeometryUtils);
+    const t0 = performance.now();
+    const built = build(THREE, kit, { sceneId: sid, theme: 'light' });
+    const buildMs = Number((performance.now() - t0).toFixed(2));
+
+    assert.ok(buildMs < 120, `${sid}: build took ${buildMs} ms (>= 120 ms budget)`);
+    assert.ok(built && built.group && built.group.isObject3D, `${sid}: missing group`);
+    assert.ok(built.focus && Object.keys(built.focus).length > 0, `${sid}: missing focus map`);
+    assert.equal(typeof built.update, 'function', `${sid}: missing update(t, dt)`);
+    assert.equal(typeof built.dispose, 'function', `${sid}: missing dispose()`);
+
+    // Check expected day focuses for single-scene modules
+    if (!mod.scenes) {
+      for (const d of entry.expectedDays) {
+        const f = built.focus[d];
+        assert.ok(f && Array.isArray(f.pos) && f.pos.length === 3 && f.pos.every(Number.isFinite), `${sid}: invalid focus.${d}.pos`);
+        assert.ok(Array.isArray(f.target) && f.target.length === 3 && f.target.every(Number.isFinite), `${sid}: invalid focus.${d}.target`);
+      }
+    }
+
+    // Run ambient update across multiple frames & themes
+    for (const [t, dt] of [[0, 0.016], [1.5, 0.033], [6.2, 0.033], [14.0, 0.033]]) {
+      built.update(t, dt);
+    }
+    kit.setTheme('dark');
+    if (typeof built.setTheme === 'function') built.setTheme('dark');
+    built.update(15.0, 0.033);
+    kit.setTheme('light');
+    if (typeof built.setTheme === 'function') built.setTheme('light');
+
+    built.group.updateMatrixWorld(true);
+
+    // Count estimated draw calls, triangles, and track every BufferGeometry for disposal verification
+    let drawCalls = 0;
+    let triangles = 0;
+    const geos = new Set();
+
+    built.group.traverse((obj) => {
+      assert.ok(obj.position.toArray().every(Number.isFinite), `${sid}: non-finite position`);
+      if (obj.geometry) geos.add(obj.geometry);
+      if (!obj.visible) return;
+      if (obj.isInstancedMesh) {
+        drawCalls += 1;
+        triangles += geoTriangles(obj.geometry) * obj.count;
+      } else if (obj.isMesh) {
+        drawCalls += 1;
+        triangles += geoTriangles(obj.geometry);
+      } else if (obj.isLineSegments || obj.isLine || obj.isPoints) {
+        drawCalls += 1;
+      }
+    });
+
+    assert.ok(drawCalls <= 30, `${sid}: ${drawCalls} estimated draw calls exceeds 30`);
+    assert.ok(triangles <= 20000, `${sid}: ${triangles} triangles exceeds 20,000`);
+
+    // Track geometry disposal
+    const disposed = new Set();
+    for (const g of geos) {
+      const origDispose = g.dispose.bind(g);
+      g.dispose = () => {
+        disposed.add(g);
+        origDispose();
+      };
+    }
+
+    built.dispose();
+    kit.disposeObject(built.group);
+
+    assert.equal(disposed.size, geos.size, `${sid}: leaked ${geos.size - disposed.size} BufferGeometries on dispose()`);
+
+    testedScenes.push({ scene: sid, gzBytes, buildMs, drawCalls, triangles, geometries: geos.size });
+  }
+}
+
+console.log(`PASS: ${testedScenes.length} 3D scene(s) within budget and clean dispose:`, JSON.stringify(testedScenes));
