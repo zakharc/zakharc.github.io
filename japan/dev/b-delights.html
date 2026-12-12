@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>Station rituals · Platform fixture</title>
+<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="./b-fixture.css"><link rel="stylesheet" href="./b-delights.css">
+<style>.dl-lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:20px 0 42px}.dl-lab>section{padding:18px}.dl-lab h2{margin:0 0 10px;font-size:19px;letter-spacing:-.03em}.dl-lab p{margin:0 0 14px;color:var(--ink2)}.lab-actions{display:flex;flex-wrap:wrap;gap:8px}.btn[aria-pressed=true]{border-color:var(--tokyo-ink);color:var(--tokyo-ink);background:var(--action-wash)}.dev-top .dev-wrap{gap:12px}</style>
+</head><body>
+<header class="dev-top"><div class="dev-wrap"><span class="dev-brand">roameo</span><label class="dev-display"><select aria-label="Display mode"><option value="light">Light</option><option value="dark">Dark</option><option value="sunlight">Sunlight</option></select></label></div></header>
+<main class="dev-wrap"><header class="dev-intro"><p class="dev-over">Japan · Journey companion</p><h1>Station rituals</h1><p class="dev-sub">A daily slip, a shared heart, a departure chime.</p></header>
+<div id="omikuji"></div><div class="dl-lab"><section class="board"><h2>Heart a stop</h2><p>Each traveller marks it in their own colour.</p><div class="lab-actions"><button class="btn" data-who="me" aria-pressed="false" type="button"><span class="person-mark" data-person="me">Mykola</span></button><button class="btn" data-who="her" aria-pressed="false" type="button"><span class="person-mark" data-person="her">Киця</span></button></div></section><section class="board"><h2>Station chime</h2><p>Silent until you turn it on and play.</p><div class="lab-actions"><button id="sound" class="btn" type="button" aria-pressed="false">Sound off</button><button id="play" class="btn" type="button">Play chime</button></div></section></div></main>
+<script type="module">
+import {heartBurst,mountOmikuji,chime,setSound} from './b-delights.js';
+const q=new URLSearchParams(location.search), $=s=>document.querySelector(s), display=$('select');
+function theme(){document.documentElement.dataset.theme=display.value==='dark'?'dark':'light';if(display.value==='sunlight')document.documentElement.dataset.contrast='more';else delete document.documentElement.dataset.contrast;}
+display.value=q.get('theme')||'light';display.addEventListener('change',theme);theme();
+const ts=Date.parse(q.get('now')||'');mountOmikuji($('#omikuji'),{T:{trip:{id:'japan-2027'}},core:{now:()=>Number.isFinite(ts)?ts:Date.now()},marks:{role:q.get('as')==='her'?'her':'me'}});
+let on=false;try{on=JSON.parse(localStorage.getItem('jp27-sound'))===true;}catch{}
+function paint(){const b=$('#sound');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Sound on':'Sound off';$('#play').disabled=!on;}
+$('#sound').addEventListener('click',()=>{on=setSound(!on);paint();});$('#play').addEventListener('click',()=>chime('station'));paint();
+document.querySelectorAll('button[data-who]').forEach(b=>b.addEventListener('click',()=>{const pressed=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(pressed));if(pressed){heartBurst(b,b.dataset.who);chime('heart');}}));
+document.documentElement.dataset.ready='true';
+</script></body></html>
