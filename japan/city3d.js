@@ -539,7 +539,7 @@ export function mountHero(el, options = {}) {
       <div class="c3d-canvas-wrap" aria-hidden="true"></div>
       <div class="holo-sheen"></div>
       <div class="holo-foil"></div>
-      ${showTilt ? `<div class="c3d-controls"><button type="button" class="c3d-tilt-btn" aria-label="Enable motion tilt" aria-pressed="${isTiltEnabled() ? 'true' : 'false'}" title="Enable motion tilt">✨ Tilt</button></div>` : ''}
+      ${showTilt ? `<div class="c3d-controls"><button type="button" class="c3d-tilt-btn" aria-label="Enable motion tilt" aria-pressed="${isTiltEnabled() ? 'true' : 'false'}" title="Enable motion tilt"><span class="c3d-tilt-pill">✨ Tilt</span></button></div>` : ''}
       ${debugMode ? '<div class="c3d-debug">3D init…</div>' : ''}
     </div>
   `;
@@ -556,6 +556,7 @@ export function mountHero(el, options = {}) {
   let loaded = false;
   let loading = false;
   let visible = false;
+  let nearViewport = false;
   let idleFired = false;
   let paused = false;
   let sheetOpen = false;
@@ -806,6 +807,10 @@ export function mountHero(el, options = {}) {
 
   function renderOneFrame(now, dt) {
     if (!renderer || !threeScene || !camera || !activeScene) return;
+    if (sharedContextLost || renderer.getContext?.().isContextLost?.()) {
+      onContextLost();
+      return;
+    }
     if (sharedRendererOwner !== slot) {
       sharedRendererOwner = slot;
       lastW = 0;
@@ -938,7 +943,7 @@ export function mountHero(el, options = {}) {
   }
 
   async function maybeBoot3D() {
-    if (destroyed || loaded || loading || !visible || !idleFired) return;
+    if (destroyed || loaded || loading || (!visible && !nearViewport) || !idleFired) return;
     if (!supports3D()) {
       if (debugEl) debugEl.textContent = `${currentSceneId} · poster mode`;
       return;
@@ -969,7 +974,8 @@ export function mountHero(el, options = {}) {
       loading = false;
       lastFrameAt = performance.now();
       renderOneFrame(lastFrameAt, 0.016);
-      wake(1600);
+      if (visible) wake(1600);
+      else stopLoop();
     } catch {
       loading = false;
       slot.classList.remove('c3d-ready');
@@ -1112,11 +1118,13 @@ export function mountHero(el, options = {}) {
   }
 
   let io = null;
+  let bootIo = null;
   if (typeof IntersectionObserver !== 'undefined') {
     io = new IntersectionObserver((entries) => {
       const ent = entries[entries.length - 1];
       visible = Boolean(ent && ent.isIntersecting && ent.intersectionRatio >= 0.1);
       if (visible) {
+        nearViewport = true;
         maybeBoot3D();
         wake(1200);
       } else {
@@ -1124,8 +1132,21 @@ export function mountHero(el, options = {}) {
       }
     }, { threshold: [0, 0.1, 0.25] });
     io.observe(slot);
+
+    // Preload observer: mounts 1 crisp frame after idle when within 650px of viewport (zero ongoing rAF until visible >= 10%)
+    bootIo = new IntersectionObserver((entries) => {
+      const ent = entries[entries.length - 1];
+      if (ent && ent.isIntersecting) {
+        nearViewport = true;
+        maybeBoot3D();
+        bootIo.disconnect();
+        bootIo = null;
+      }
+    }, { rootMargin: '650px 0px' });
+    bootIo.observe(slot);
   } else {
     visible = true;
+    nearViewport = true;
   }
 
   // Idle gate before lazy-importing Three.js
@@ -1241,6 +1262,7 @@ export function mountHero(el, options = {}) {
         clearTimeout(idleHandle);
       }
       if (io) io.disconnect();
+      if (bootIo) bootIo.disconnect();
       if (ro) ro.disconnect();
       else window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
