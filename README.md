@@ -47,7 +47,7 @@ Trip companion for 29 Apr – 13 May 2027 (Tokyo · Osaka · Kyoto · Tokyo, wit
 
 **Offline.** On built pages `sw.js` precaches the shell, every hashed module and stylesheet, the icons, `trip.json` and the Three.js files. A cold start without network renders the trip from cache. `trip.json` is served from cache and refreshed in the background, and the app also keeps a copy in `localStorage` (`jp27-trip`; the fetch gives up after 4 s). Hearts, stamps and picks made offline are queued and sync when the phone is back online. A new deploy shows **Update ready — tap to refresh**. The worker never handles the hub or `korea.html`.
 
-**Dev harnesses.** `japan/dev/*.html` (for example `b-board.html`, `b-route.html`, `b-delights.html`, `c-scenes.html`) test single modules with fixture data. They are not linked from the app and are removed before release. Unbuilt copies don't register the service worker unless `?sw=1`.
+**Dev harnesses.** `japan/dev/*.html` (for example `b-board.html`, `b-route.html`, `b-delights.html`, `c-scenes.html`) test single modules with fixture data. They are not linked from the app and never published: `deploy.sh` takes every `*/dev/` folder out of the commit it pushes (the files stay on disk, untracked), and refuses to publish if any are still staged. Unbuilt copies don't register the service worker unless `?sw=1`.
 
 ## Build and test
 

@@ -19,7 +19,7 @@ const { $, $$, esc, ic, qs, RM, store, save, vib, ymd, dEn, now, JST, LK, SCRATC
 let curDay = null, curTab = null;
 const nav = { goDay, open: id => sheet.open(id), show: tab => { location.hash = tab; } };
 /** ctx handed to every view: {T, core, marks, bus} (+ nav: {goDay(id,{source}), open(itemId), show(tab)}, search: search.js, heroArt(): fill #hero-art-slot) */
-const ctx = { T, core, marks, bus, nav, search, heroArt: () => fillHeroArt() };
+const ctx = { T, core, marks, bus, nav, search, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt() };
 /** [module, slot selector] — mounted in order once trip.json is loaded; every bus event is forwarded to update(evt). */
 const VIEWS = [[route, '#route'], [day, '#day'], [board, '#board'], [sheet, '#sheet'], [views, '#main']];
 const mounted = [];
@@ -39,7 +39,7 @@ function paintWho() {
 }
 const paintBadge = () => { const r = marks.role; $('#stamp-badge').textContent = r && marks.countStamps(r) ? String(marks.countStamps(r)) : ''; };
 bus.on(EV.ROLE_CHANGE, () => { paintWho(); if (T.trip) { day.paintAll(document); paintBadge(); } });
-bus.on(EV.SYNC_STATUS, ({ state: s }) => { const d = $('#sync-dot'); d.className = 'dot' + (s === 'live' ? ' live' : s === 'wait' ? ' wait' : s === 'err' ? ' err' : ''); d.title = s === 'live' ? 'Live sync' : s === 'wait' ? 'Connecting…' : s === 'err' ? 'Offline — changes saved on this phone' : 'Local only'; });
+bus.on(EV.SYNC_STATUS, ({ state: s }) => { const d = $('#sync-dot'); d.className = 'dot' + (s === 'live' ? ' live' : s === 'wait' ? ' wait' : s === 'err' || s === 'offline' ? ' err' : ''); d.title = s === 'live' ? 'Live sync' : s === 'wait' ? 'Connecting…' : s === 'err' || s === 'offline' ? 'Offline — changes saved on this phone' : 'Local only'; });
 let dirty = new Set(), dirtyQ = false;
 bus.on(EV.MARK_CHANGE, ({ key, remote }) => {
   if (!T.trip) return;
@@ -224,6 +224,7 @@ function boot(t) {
   $('#foot').innerHTML = `<span class="seal" aria-hidden="true"></span><span><b>tabiji</b> · a roameo trip for ${esc(nameOf('me'))} &amp; ${esc(nameOf('her'))}</span><a href="${marks.hubUrl()}" class="lk" style="justify-content:center">${ic('back')}All trips</a>`;
   VIEWS.forEach(([m, sel]) => register(m, sel));
   bus.emit(EV.TRIP_READY, { T });
+  bus.emit(EV.SYNC_STATUS, sync.snapshot());   // views mounted after the first status event still get one
   const h = decodeURIComponent(location.hash.slice(1));
   goDay(pickStartDay(), { noHash: true, source: 'boot' });
   if (['stays', 'stamps', 'info'].includes(h)) show(h); else show('journey');

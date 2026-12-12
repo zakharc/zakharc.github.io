@@ -85,7 +85,7 @@ export const EV = Object.freeze({
   STAMP_PRESS: 'stamp:press',     // {key, rect}
   SHEET_OPEN: 'sheet:open',       // {id}
   SHEET_CLOSE: 'sheet:close',     // {}
-  SYNC_STATUS: 'sync:status',     // {state, pending, updatedAt}         state: 'off'|'wait'|'live'|'err'
+  SYNC_STATUS: 'sync:status',     // {state, pending, updatedAt}         state: 'off'|'wait'|'live'|'err'|'offline'; also sync.snapshot()
   TICK_MIN: 'tick:min',           // {ms}
   THEME_CHANGE: 'theme:change',   // {theme, contrast}                  theme: 'light'|'dark', contrast: 'normal'|'more'
   // additional (Lane A, CP1)

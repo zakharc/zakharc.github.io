@@ -72,7 +72,15 @@ REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
 if [[ "$REPO_NAME" == "$OWNER.github.io" ]]; then SITE="https://$OWNER.github.io/"; else SITE="https://$OWNER.github.io/$REPO_NAME/"; fi
 
 # ---- 4. commit + push ------------------------------------------------------
-git add -A
+# Dev harnesses (japan/dev/, any */dev/) are for local testing only: GitHub Pages publishes main as-is (.nojekyll),
+# so they are taken out of the published commit. The files stay on disk (untracked) for local use.
+DEV_DIRS="$(git ls-files | grep -E '^([^/]+/)+dev/' | sed -E 's#^(([^/]+/)*dev)/.*#\1#' | sort -u || true)"
+if [[ -n "$DEV_DIRS" ]]; then
+  while IFS= read -r d; do git rm -r -q --cached --ignore-unmatch -- "$d"; done <<< "$DEV_DIRS"
+  warn "Not publishing dev harnesses: $(echo $DEV_DIRS)"
+fi
+git add -A -- . ':(exclude)*/dev/**' ':(exclude)dev/**'
+if git ls-files | grep -qE '(^|/)dev/'; then die "dev harness files are still staged — refusing to publish"; fi
 if git diff --cached --quiet; then
   warn "Nothing new to commit — pushing anyway."
 else

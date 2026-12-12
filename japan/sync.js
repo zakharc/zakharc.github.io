@@ -9,10 +9,22 @@ try { FB.cfg = JSON.parse($('#firebase-config').textContent); } catch (e) {}
 export const status = () => FB.status;
 /** epoch ms of the last Firestore snapshot (persisted), or null */
 export const updatedAt = () => FB.updatedAt;
-function setSync(s) {
-  FB.status = s;
-  bus.emit(EV.SYNC_STATUS, { state: s, pending: Object.keys(S.pending).length, updatedAt: FB.updatedAt });
+/**
+ * Current sync:status payload. state: 'off' (no sync) | 'wait' (connecting) | 'live' | 'err' | 'offline' (no network);
+ * pending = local marks not yet confirmed by the server; updatedAt = last snapshot (epoch ms) or null.
+ */
+export function snapshot() {
+  const state = navigator.onLine === false && FB.status !== 'off' ? 'offline' : FB.status;
+  return { state, pending: Object.keys(S.pending).length, updatedAt: FB.updatedAt };
 }
+let lastSig = '';
+/** Emit sync:status whenever state, pending count or updatedAt changed (or always with force). */
+function emitStatus(force) {
+  const d = snapshot(), sig = d.state + '|' + d.pending + '|' + d.updatedAt;
+  if (!force && sig === lastSig) return;
+  lastSig = sig; bus.emit(EV.SYNC_STATUS, d);
+}
+function setSync(s) { FB.status = s; emitStatus(); }
 
 /** Connect (dynamic import of the Firebase SDK). Safe to call once; no-op without a config. */
 export async function start() {
@@ -33,7 +45,7 @@ export async function start() {
       const prevPresence = S.remote.presence || {};
       const { prev, diff } = applyRemote(next), wasFirst = FB.first;
       FB.updatedAt = Date.now(); save(LK('synced'), FB.updatedAt);
-      if (FB.status !== 'live') setSync('live');
+      if (FB.status !== 'live') setSync('live'); else emitStatus();
       if (wasFirst) { FB.first = false; flush(); beat(); }
       notifyPartner(prev, next, wasFirst);
       diff.forEach(x => bus.emit(EV.MARK_CHANGE, Object.assign({ remote: true }, x)));
@@ -49,7 +61,7 @@ export function flush() {
     const v = p.v == null ? fs.deleteField() : p.v;
     fs.updateDoc(FB.ref, new fs.FieldPath(p.k, p.key, p.who), v)
       .catch(e => { if (e && e.code === 'not-found') return fs.setDoc(FB.ref, { [p.k]: { [p.key]: { [p.who]: v } } }, { merge: true }); throw e; })
-      .then(() => { delete FB.inflight[pk]; if (!clearPending(pk, sig)) flush(); })
+      .then(() => { delete FB.inflight[pk]; if (!clearPending(pk, sig)) flush(); emitStatus(); })
       .catch(() => { delete FB.inflight[pk]; setSync('err'); }); });
 }
 
@@ -69,9 +81,11 @@ export function beat(force) {
   FB.fs.updateDoc(FB.ref, new FB.fs.FieldPath('presence', role), { at: Date.now(), view: FB.view || '' }).catch(() => {});
 }
 
-bus.on(EV.MARK_CHANGE, d => { if (!d.remote) flush(); });
+bus.on(EV.MARK_CHANGE, d => { if (!d.remote) { flush(); emitStatus(); } });
 bus.on(EV.ROLE_CHANGE, () => { beat(); flush(); });
 bus.on(EV.DAY_CHANGE, d => { FB.view = d.id || ''; beat(true); });
 setInterval(() => beat(), 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(true); });
-addEventListener('online', () => flush());
+addEventListener('online', () => { emitStatus(); flush(); });
+addEventListener('offline', () => emitStatus());
+queueMicrotask(() => emitStatus(true));
