@@ -1854,51 +1854,54 @@ export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {})
   });
 }
 
-// ── Optional Cinematic Interlude Backdrop (<= 8s, tap-skippable, instant on reduced motion)
-export function playInterlude(kind = 'shinkansen', { from = '', to = '', lines = [] } = {}) {
-  if (typeof document === 'undefined' || isReducedMotion() || getQueryFlag('3d') === '0' || isSaveData() || !supports3D()) {
-    return Promise.resolve();
+// ── Full-Viewport Cinematic Welcome & City-Arrival Interludes (lazy-delegated to couple3d.js)
+export function playWelcome(el, opts = {}) {
+  if (!el || typeof document === 'undefined') {
+    return { done: Promise.resolve(), skip() {}, destroy() {} };
   }
-  return new Promise((resolve) => {
-    let settled = false;
-    const overlay = document.createElement('div');
-    overlay.className = 'c3d-interlude';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', `${from || ''} to ${to || ''} interlude`);
+  let inner = null;
+  let skipped = false;
+  let destroyed = false;
+  let resolveDone;
+  const done = new Promise((r) => { resolveDone = r; });
 
-    const esc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
-    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    const sceneId = kind === 'flight'
-      ? (String(to).toLowerCase().includes('munich') ? 'flight-home' : 'flight-out')
-      : cityToScene(to || 'shinkansen');
-    const copy = (lines && lines.length) ? lines : [`${from || 'Tokyo'} → ${to || 'Osaka'}`, `Hello, ${to || 'Japan'}.`];
+  import('./couple3d.js').then((m) => {
+    if (destroyed) { resolveDone(); return; }
+    inner = m.playWelcome(el, opts);
+    if (skipped) inner.skip();
+    inner.done.then(() => resolveDone());
+  }).catch(() => resolveDone());
 
-    overlay.innerHTML = `
-      <div class="c3d-interlude-card">
-        <div class="c3d-poster">${poster(sceneId, { theme })}</div>
-        <div class="holo-sheen"></div>
-        <div class="c3d-interlude-lines">
-          ${copy.map((ln, i) => `<p class="c3d-interlude-line" style="animation-delay:${i * 550}ms">${esc(ln)}</p>`).join('')}
-        </div>
-        <button type="button" class="c3d-interlude-skip">Continue →</button>
-      </div>
-    `;
+  return {
+    done,
+    skip() {
+      skipped = true;
+      if (inner) inner.skip();
+      else resolveDone();
+    },
+    destroy() {
+      destroyed = true;
+      if (inner) inner.destroy();
+      resolveDone();
+    },
+  };
+}
 
-    const done = () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      window.removeEventListener('keydown', onKey);
-      overlay.remove();
-      resolve();
-    };
-    const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') done(); };
-
-    overlay.addEventListener('click', done, { once: true });
-    window.addEventListener('keydown', onKey);
-    document.body.appendChild(overlay);
-    const dur = Math.min(7600, Math.max(2600, copy.length * 1400));
-    const timer = setTimeout(done, dur);
-  });
+export function playInterlude(kind = 'shinkansen', opts = {}) {
+  if (typeof document === 'undefined' || getQueryFlag('3d') === '0' || isSaveData()) {
+    const p = Promise.resolve({ destroy() {} });
+    p.destroy = () => {};
+    p.skip = () => {};
+    return p;
+  }
+  let inner = null;
+  let cancelled = false;
+  const p = import('./couple3d.js').then((m) => {
+    if (cancelled) return { destroy() {} };
+    inner = m.playInterlude(kind, opts);
+    return inner;
+  }).catch(() => ({ destroy() {} }));
+  p.destroy = () => { cancelled = true; inner?.destroy?.(); };
+  p.skip = () => { cancelled = true; inner?.skip?.(); };
+  return p;
 }
