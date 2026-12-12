@@ -1,0 +1,75 @@
+// sync.js — live sync of marks with Firestore trips/<TRIP_ID> (Lane A). Local-first: marks.js works offline.
+import { EV } from './contracts.js';
+import { $, bus, TRIP_ID, TRIP, toast, esc, nameOf, titleOfKey } from './core.js';
+import { S, role, other, applyRemote, clearPending } from './marks.js';
+
+const FB = { cfg: null, fs: null, ref: null, status: 'off', first: true, inflight: {}, updatedAt: null, view: '' };
+try { FB.cfg = JSON.parse($('#firebase-config').textContent); } catch (e) {}
+
+export const status = () => FB.status;
+function setSync(s) {
+  FB.status = s;
+  bus.emit(EV.SYNC_STATUS, { state: s, pending: Object.keys(S.pending).length, updatedAt: FB.updatedAt });
+}
+
+/** Connect (dynamic import of the Firebase SDK). Safe to call once; no-op without a config. */
+export async function start() {
+  const cfg = FB.cfg; if (!cfg || !cfg.projectId || !cfg.apiKey || FB.ref) return;
+  setSync('wait');
+  try {
+    const V = '10.12.4';
+    const [app, fs] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
+    const a = app.getApps().find(x => x.name === 'tabiji') || app.initializeApp(cfg, 'tabiji');
+    let db; try { db = fs.initializeFirestore(a, { localCache: fs.memoryLocalCache() }); } catch (e) { db = fs.getFirestore(a); }
+    const ref = fs.doc(db, 'trips', TRIP_ID);
+    if (ref.id === 'seoul-busan-2026') throw new Error('Refusing the Korea trip document');
+    FB.fs = fs; FB.ref = ref;
+    setTimeout(() => { if (FB.status === 'wait') setSync('err'); }, 20000);
+    fs.onSnapshot(ref, snap => {
+      if (!snap.exists()) { if (!FB.creating) { FB.creating = true; fs.setDoc(ref, { app: 'tabiji-japan', hearts: {}, stamps: {}, createdAt: fs.serverTimestamp() }, { merge: true }).then(() => { FB.creating = false; }).catch(() => { FB.creating = false; setSync('err'); }); } return; }
+      const d = snap.data() || {}, next = { hearts: d.hearts || {}, stamps: d.stamps || {}, picks: d.picks || {}, presence: d.presence || {} };
+      const prevPresence = S.remote.presence || {};
+      const { prev, diff } = applyRemote(next), wasFirst = FB.first;
+      FB.updatedAt = Date.now();
+      if (FB.status !== 'live') setSync('live');
+      if (wasFirst) { FB.first = false; flush(); beat(); }
+      notifyPartner(prev, next, wasFirst);
+      diff.forEach(x => bus.emit(EV.MARK_CHANGE, Object.assign({ remote: true }, x)));
+      ['me', 'her'].forEach(w => { const a = prevPresence[w], b = next.presence[w]; if (JSON.stringify(a || null) !== JSON.stringify(b || null)) bus.emit(EV.PRESENCE, Object.assign({ who: w }, b || {})); });
+    }, err => { setSync('err'); console.warn('sync', err && err.code); });
+  } catch (e) { setSync('err'); console.warn('sync', e && e.message); }
+}
+
+/** Push pending local marks (idempotent; retried on next change / online). */
+export function flush() {
+  if (!FB.ref || FB.first) return; const fs = FB.fs;
+  Object.keys(S.pending).forEach(pk => { const p = S.pending[pk]; const sig = JSON.stringify(p.v); if (FB.inflight[pk] === sig) return; FB.inflight[pk] = sig;
+    const v = p.v == null ? fs.deleteField() : p.v;
+    fs.updateDoc(FB.ref, new fs.FieldPath(p.k, p.key, p.who), v)
+      .catch(e => { if (e && e.code === 'not-found') return fs.setDoc(FB.ref, { [p.k]: { [p.key]: { [p.who]: v } } }, { merge: true }); throw e; })
+      .then(() => { delete FB.inflight[pk]; if (!clearPending(pk, sig)) flush(); })
+      .catch(() => { delete FB.inflight[pk]; setSync('err'); }); });
+}
+
+function notifyPartner(prev, next, first) {
+  if (!role || !TRIP) return; const o = other(role), nm = esc(nameOf(o)); let h = [], s = [];
+  Object.keys(next.hearts || {}).forEach(k => { if (next.hearts[k] && next.hearts[k][o] && !(prev.hearts[k] && prev.hearts[k][o])) h.push(k); });
+  Object.keys(next.stamps || {}).forEach(k => { if (next.stamps[k] && next.stamps[k][o] && !(prev.stamps[k] && prev.stamps[k][o])) s.push(k); });
+  if (first) { if (h.length + s.length && Object.keys(prev.hearts).length + Object.keys(prev.stamps).length) toast(`Since your last visit ${nm} added ${s.length ? s.length + ' stamp' + (s.length > 1 ? 's' : '') : ''}${s.length && h.length ? ' and ' : ''}${h.length ? h.length + ' heart' + (h.length > 1 ? 's' : '') : ''}.`, o); return; }
+  s.slice(0, 2).forEach(k => toast(`${nm} stamped <b>${esc(titleOfKey(k))}</b>`, o));
+  h.slice(0, 2).forEach(k => toast(`${nm} ♥ <b>${esc(titleOfKey(k))}</b>`, o));
+}
+
+let lastBeat = 0;
+/** Presence heartbeat {at, view} for my role (≤ 1/55 s unless forced). */
+export function beat(force) {
+  if (!FB.ref || FB.first || !role || document.visibilityState !== 'visible') return; if (!force && Date.now() - lastBeat < 55000) return; lastBeat = Date.now();
+  FB.fs.updateDoc(FB.ref, new FB.fs.FieldPath('presence', role), { at: Date.now(), view: FB.view || '' }).catch(() => {});
+}
+
+bus.on(EV.MARK_CHANGE, d => { if (!d.remote) flush(); });
+bus.on(EV.ROLE_CHANGE, () => { beat(); flush(); });
+bus.on(EV.DAY_CHANGE, d => { FB.view = d.id || ''; beat(true); });
+setInterval(() => beat(), 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(true); });
+addEventListener('online', () => flush());
