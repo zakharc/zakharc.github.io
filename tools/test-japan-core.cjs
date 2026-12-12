@@ -1,4 +1,4 @@
-// node --test tools/test-japan-core.cjs — Japan app core: opening hours, departure board, flights
+// node --test tools/test-japan-core.cjs — Japan app core: opening hours, departure board, flights, decisions, search
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -13,10 +13,11 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
 
 const J = path.join(__dirname, '..', 'japan');
 const trip = JSON.parse(fs.readFileSync(path.join(J, 'data', 'trip.json'), 'utf8'));
-let core, marks;
+let core, marks, search;
 const ready = (async () => {
   core = await import(path.join(J, 'core.js'));
   marks = await import(path.join(J, 'marks.js'));
+  search = await import(path.join(J, 'search.js'));
   core.index(trip);
 })();
 const jst = (s) => Date.parse(s + '+09:00');
@@ -117,4 +118,57 @@ test('stationNo / sceneOf use enriched day codes', async () => {
   assert.deepEqual(core.T.days.map(core.stationNo), ['MU00', 'TK01', 'TK02', 'TK03', 'OS04', 'OS05', 'HM06', 'NR07', 'KY08', 'KY09', 'KY10', 'KY11', 'TK12', 'TK13', 'MU14']);
   assert.equal(core.sceneOf('j7'), 'nara'); assert.equal(core.sceneOf('j14'), 'flight-home');
   assert.equal(core.dirUrl('a', 'b', 'walk').split('travelmode=')[1], 'walking');
+});
+test('marks: decision open → deciding → agreed; openDecisions sorted by day', async () => {
+  await ready;
+  const list = marks.openDecisions();
+  const idx = list.map(d => core.T.dayById[d.dayId]._i * 100 + core.T.itemById[d.itemId].k);
+  assert.deepEqual(idx, [...idx].sort((a, b) => a - b));
+  const id = list[0].itemId, it = core.T.itemById[id].it, [k1, k2] = it.options.map(o => core.optKey(it, o));
+  assert.equal(marks.decision(id).status, 'open');
+  marks.setRole('me'); marks.pick(id, k1);
+  assert.equal(marks.decision(id).status, 'deciding');
+  marks.setRole('her'); marks.pick(id, k2 || k1);
+  if (k2) { assert.equal(marks.decision(id).status, 'deciding'); marks.pick(id, k1); }
+  const d = marks.decision(id);
+  assert.equal(d.status, 'agreed'); assert.equal(d.optKey, k1); assert.equal(d.me, k1); assert.equal(d.her, k1);
+  assert.ok(!marks.openDecisions().some(x => x.itemId === id));
+  const seen = [];
+  const { EV } = await import(path.join(J, 'contracts.js'));
+  const off = core.bus.on(EV.MARK_CHANGE, x => seen.push(x));
+  marks.pick(id, null); off();
+  assert.equal(seen[0].kind, 'picks'); assert.equal(seen[0].key, id); assert.equal(seen[0].on, false);
+});
+test('search: romaji / diacritics / case, Japanese, ranking', async () => {
+  await ready;
+  const r = search.search('senso');
+  assert.equal(r[0].id, 'j2-02'); assert.match(r[0].title, /Sensō-ji/);
+  assert.equal(search.search('SENSOJI')[0].id, 'j2-02');
+  assert.equal(search.search('浅草寺')[0].id, 'j2-02');
+  assert.ok(search.search('kinkakuji').some(x => x.id === 'j10-07' || /Kinkaku/.test(x.title)));
+  assert.ok(search.search('fushimi inari')[0].title.includes('Inari'));
+  assert.equal(search.search('forza')[0].type, 'stay');
+  assert.ok(search.search('suica').some(x => x.type === 'info'));
+  assert.deepEqual(search.search(''), []);
+  for (const x of search.search('tokyo')) for (const k of ['type', 'id', 'dayId', 'title', 'sub', 'score']) assert.ok(k in x);
+});
+test('search: filters open-now / food / today / ours', async () => {
+  await ready;
+  const ms = jst('2027-05-08T13:10');
+  const today = search.search('', { filters: ['today'], ms });
+  assert.ok(today.length > 5 && today.every(x => x.dayId === 'j9'));
+  assert.ok(search.search('', { filters: ['food'], ms }).every(x => /food|cafe/.test(core.T.itemById[x.itemId || x.id].it.kind)));
+  const open = search.search('', { filters: ['open-now'], ms, limit: 500 });
+  assert.ok(open.length > 0 && open.every(x => ['open', 'closing'].includes(core.isOpenAt(x.type === 'option' ? core.T.itemById[x.itemId].it.options.find(o => core.optKey(core.T.itemById[x.itemId].it, o) === x.id) : core.T.itemById[x.id].it, ms).state)));
+  marks.setRole('me'); marks.toggle('hearts', 'j9-02');
+  assert.ok(search.search('', { filters: ['ours'], ms }).some(x => x.id === 'j9-02'));
+});
+test('search: full data in ≤ 50 ms', async () => {
+  await ready;
+  search.search('warmup');
+  const q = ['senso', 'ramen', 'kyoto temple', 'a', 'golden week', 'tea', 'castle', 'shinkansen', 'deer', 'night'];
+  const t0 = performance.now();
+  q.forEach(s => search.search(s, { filters: [] }));
+  const per = (performance.now() - t0) / q.length;
+  assert.ok(per <= 50, `search took ${per.toFixed(1)} ms`);
 });

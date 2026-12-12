@@ -51,7 +51,11 @@ export function toggle(kind, key) {
 export function pick(itemId, key) { return setMine('picks', itemId, key || null); }
 export const pickOf = (itemId, who) => val('picks', itemId, who || role);
 const optsOf = itemId => { const r = ITEM[itemId]; return r ? arr(r.it.options).filter(o => o && o.title).map(o => optKey(r.it, o)) : []; };
-/** @returns {import('./contracts.js').Decision} — P1: picks first, mutual heart on an option counts as agreed. */
+/**
+ * open: nobody has picked or hearted an option · deciding: one pick, two different picks, or hearts without a match ·
+ * agreed: both picked the same option (or, with no picks yet, both hearted the same option).
+ * @returns {import('./contracts.js').Decision}
+ */
 export function decision(itemId) {
   const me = pickOf(itemId, 'me'), her = pickOf(itemId, 'her');
   if (me && her && me === her) return { status: 'agreed', optKey: me, me, her };
@@ -60,9 +64,11 @@ export function decision(itemId) {
   if (both) return { status: 'agreed', optKey: both, me, her };
   return { status: optsOf(itemId).some(k => heart(k, 'me') || heart(k, 'her')) ? 'deciding' : 'open', optKey: null, me, her };
 }
-/** Items with options that are not agreed yet, in trip order: [{itemId, dayId, ...Decision}] */
+/** Items with options that are not agreed yet, sorted by day then time: [{itemId, dayId, ...Decision}] */
 export function openDecisions() {
-  return Object.keys(ITEM).filter(id => optsOf(id).length).map(id => Object.assign({ itemId: id, dayId: ITEM[id].day.id }, decision(id))).filter(d => d.status !== 'agreed');
+  return Object.keys(ITEM).filter(id => optsOf(id).length)
+    .sort((a, b) => (ITEM[a].day._i - ITEM[b].day._i) || (ITEM[a].k - ITEM[b].k))
+    .map(id => Object.assign({ itemId: id, dayId: ITEM[id].day.id }, decision(id))).filter(d => d.status !== 'agreed');
 }
 
 /* ================= remote merge (used by sync.js) ================= */

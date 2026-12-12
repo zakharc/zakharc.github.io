@@ -3,6 +3,7 @@ import { EV, TABS, SLOTS } from './contracts.js';
 import * as core from './core.js';
 import * as marks from './marks.js';
 import * as sync from './sync.js';
+import * as search from './search.js';
 import * as board from './board.js';
 import * as route from './route.js';
 import * as day from './day.js';
@@ -17,8 +18,8 @@ const { $, $$, esc, ic, qs, RM, store, save, vib, ymd, dEn, now, JST, LK, SCRATC
 /* ================= view registry ================= */
 let curDay = null, curTab = null;
 const nav = { goDay, open: id => sheet.open(id), show: tab => { location.hash = tab; } };
-/** ctx handed to every view: {T, core, marks, bus} (+ nav: {goDay(id,{source}), open(itemId), show(tab)}) */
-const ctx = { T, core, marks, bus, nav };
+/** ctx handed to every view: {T, core, marks, bus} (+ nav: {goDay(id,{source}), open(itemId), show(tab)}, search: search.js) */
+const ctx = { T, core, marks, bus, nav, search };
 /** [module, slot selector] — mounted in order once trip.json is loaded; every bus event is forwarded to update(evt). */
 const VIEWS = [[route, '#route'], [day, '#day'], [board, '#board'], [sheet, '#sheet'], [views, '#main']];
 const mounted = [];
@@ -205,4 +206,4 @@ function offline() { $('#day').innerHTML = `<div class="blank">${day.ENSO}<b>Off
     .catch(() => { clearTimeout(timer); const c = cached(); if (c) boot(c); else if (!booted) offline(); });
 })();
 
-window.__tabiji = { get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, sync };
+window.__tabiji = { get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };
