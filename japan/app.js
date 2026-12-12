@@ -203,7 +203,8 @@ async function playInterlude(fromDay, toDay) {
       lines: [`Day ${toDay._i} · ${kind === 'flight' ? 'wheels up' : 'the Nozomi slows down…'}`, `${cityName(fromDay)}, that was wonderful.`, `Hello, ${cityName(toDay)}.`] });
     if (c3d && typeof c3d.playTransition === 'function') return c3d.playTransition(kind, { from: cityName(fromDay), to: cityName(toDay) });
   };
-  try { await Promise.race([run(), wait(8000)]); } catch (e) { console.warn('interlude', e && e.message); }
+  interludeOn = true;
+  try { await Promise.race([run(), wait(8000)]); } catch (e) { console.warn('interlude', e && e.message); } finally { interludeOn = false; }
 }
 function cityTransition(prevId, nextId, source) {
   const a = T.dayById[prevId], b = T.dayById[nextId];
@@ -274,8 +275,23 @@ function maybeWelcome() {
   if (q !== '1' && (store('jp27-welcomed', null) || ph === 'trip' || ph === 'inair')) return setPlayMode('trip');
   ctx.play.welcome();
 }
-// the game entry appears once game.js is part of the build
+// the game: header entry once game.js is part of the build (Lane B's menu shows "Play the game" when it's visible)
 if (importMapHas(PLAY_MODULES.game)) { const b = $('#btn-play'); if (b) { b.hidden = false; b.onclick = () => ctx.play.game(); } }
+let interludeOn = false;
+/** A quiet moment: no welcome / review / interlude / transition overlay, no open dialog or sheet, page visible. */
+function quietNow() {
+  return (playMode === 'trip' || playMode == null) && !interludeOn && !$$('dialog[open]').length && !document.querySelector('.c3d-interlude, .c3d-trans, [class*="interlude"][role=dialog]')
+    && document.visibilityState === 'visible' && T.trip;
+}
+/** Offer the game (game.js applies its own once-a-day / not-during-the-trip rules). */
+async function invite() {
+  if (!importMapHas(PLAY_MODULES.game) || store('jp27-no-invite', null) || !quietNow()) return false;   // jp27-no-invite: opt-out (also used by QA)
+  const m = await loadPlay('game'); return !!(m && m.maybeInvite && quietNow() && m.maybeInvite(ctx));
+}
+// quiet moments: opening the Know-how tab, or ~20 s after boot once idle (retried twice if busy)
+bus.on(EV.VIEW_SHOW, d => { if (d.tab === 'info') setTimeout(invite, 1200); });
+function inviteLater(n) { setTimeout(() => { const go = () => invite().then(ok => { if (!ok && n > 1 && !quietNow()) inviteLater(n - 1); });
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 3000 }); else go(); }, 20000); }
 // agreed changes rebuilt T: re-render the current day, the open tab and the sheet
 bus.on(EV.PLAN_CHANGE, () => {
   if (!T.trip) return;
@@ -360,6 +376,7 @@ function start(t) {
   if (['stays', 'stamps', 'info'].includes(h)) show(h); else show('journey');
   paintBadge();
   maybeWelcome();
+  inviteLater(3);
   const go = () => { sync.start(); load3D(); fillHeroArt(); if (!qs.has('welcome') || qs.get('welcome') === '0') bootInterlude(); ['propose', 'duel', 'quiz'].forEach(n => loadPlay(n).then(m => { if (m && m.mount) try { m.mount(ctx); } catch (e) { console.error(n, e); } })); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
 /** Never leave the skeleton up: a blank state with a Retry button. */
