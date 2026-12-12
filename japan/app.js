@@ -1,8 +1,9 @@
 // app.js — integrator: boot, router, day state, header, global events, view registry (Lane A)
-import { EV, TABS, SLOTS } from './contracts.js';
+import { EV, TABS, SLOTS, PLAY_MODULES } from './contracts.js';
 import * as core from './core.js';
 import * as marks from './marks.js';
 import * as sync from './sync.js';
+import * as roles from './roles.js';
 import * as search from './search.js';
 import * as board from './board.js';
 import * as route from './route.js';
@@ -19,7 +20,11 @@ const { $, $$, esc, ic, qs, RM, store, save, vib, ymd, dEn, now, JST, LK, SCRATC
 let curDay = null, curTab = null;
 const nav = { goDay, open: id => sheet.open(id), show: tab => { location.hash = tab; } };
 /** ctx handed to every view: {T, core, marks, bus} (+ nav: {goDay(id,{source}), open(itemId), show(tab)}, search: search.js, heroArt(): fill #hero-art-slot) */
-const ctx = { T, core, marks, bus, nav, search, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt() };
+/**
+ * ctx handed to every view. T is the EFFECTIVE plan (base + agreed changes; == ctx.plan()); core.base() is the base.
+ * roles: roles.js (review, proposals, duel, approve, quiz, moments) · play: optional v3.1 modules (see below).
+ */
+const ctx = { T, core, marks, bus, nav, search, roles, plan: roles.plan, syncStatus: () => sync.snapshot(), heroArt: () => fillHeroArt(), play: null };
 /** [module, slot selector] — mounted in order once trip.json is loaded; every bus event is forwarded to update(evt). */
 const VIEWS = [[route, '#route'], [day, '#day'], [board, '#board'], [sheet, '#sheet'], [views, '#main']];
 const mounted = [];
@@ -164,6 +169,56 @@ export async function fillHeroArt() {
 }
 bus.on(EV.THEME_CHANGE, () => { if ($(SLOTS.heroArt) && $(SLOTS.heroArt).dataset.scene) fillHeroArt(); });
 
+/* ================= v3.1 play layer: optional modules, effective plan, welcome ================= */
+// Optional modules owned by other lanes. On a built page only modules present in the import map are loaded (build.py
+// drops entries for missing files), so a missing file is a silent no-op; failures are swallowed.
+const PLAY = { welcome: () => import('./welcome.js'), review: () => import('./review.js'), interlude: () => import('./interlude.js'),
+  couple3d: () => import('./couple3d.js'), game: () => import('./game.js'), propose: () => import('./propose.js'), duel: () => import('./duel.js'), quiz: () => import('./quiz.js') };
+const playCache = {};
+/** Load an optional module by name ('welcome'|'review'|…); resolves to the module or null. */
+function loadPlay(name) {
+  if (!PLAY[name] || !importMapHas(PLAY_MODULES[name])) return Promise.resolve(null);
+  return playCache[name] || (playCache[name] = PLAY[name]().catch(e => { console.warn('play', name, e && e.message); return null; }));
+}
+let playMode = null;
+function setPlayMode(mode) { if (mode === playMode) return; playMode = mode; bus.emit(EV.PLAY_MODE, { mode }); }
+ctx.play = {
+  load: loadPlay,
+  mode: () => playMode,
+  setMode: setPlayMode,
+  /** Cinematic welcome (+ player select when no role). Resolves to the role. */
+  welcome: async () => {
+    const m = await loadPlay('welcome'); if (!m || typeof m.mountWelcome !== 'function') return marks.role;
+    setPlayMode(marks.role ? 'welcome' : 'select');
+    let r = null; try { r = await m.mountWelcome(ctx); } catch (e) { console.warn('welcome', e && e.message); }
+    if ((r === 'me' || r === 'her') && r !== marks.role) marks.setRole(r);
+    save('jp27-welcomed', Date.now()); setPlayMode('trip');
+    return marks.role;
+  },
+  review: async () => { const m = await loadPlay('review'); if (m && m.openReview) { setPlayMode('review'); try { await m.openReview(ctx); } finally { setPlayMode('trip'); } } },
+  summary: async () => { const m = await loadPlay('review'); if (m && m.openSummary) return m.openSummary(ctx); },
+  game: async () => { const m = await loadPlay('game'); if (m && m.openGame) return m.openGame(ctx); },
+};
+/** First open per device (outside the trip / in-air phases), ?welcome=1 forces, ?welcome=0 skips. */
+function maybeWelcome() {
+  const q = qs.get('welcome');
+  if (q === '0') return setPlayMode('trip');
+  const ph = core.getBoard().phase;
+  if (q !== '1' && (store('jp27-welcomed', null) || ph === 'trip' || ph === 'inair')) return setPlayMode('trip');
+  ctx.play.welcome();
+}
+// the game entry appears once game.js is part of the build
+if (importMapHas(PLAY_MODULES.game)) { const b = $('#btn-play'); if (b) { b.hidden = false; b.onclick = () => ctx.play.game(); } }
+// agreed changes rebuilt T: re-render the current day, the open tab and the sheet
+bus.on(EV.PLAN_CHANGE, () => {
+  if (!T.trip) return;
+  if (curDay && T.dayById[curDay]) goDay(curDay, { force: true, anim: false, noHash: true, source: 'plan' });
+  if (curTab && curTab !== 'journey') bus.emit(EV.VIEW_SHOW, { tab: curTab, prev: curTab });
+  const open = sheet.openId && sheet.openId();
+  if (open) { if (T.itemById[open]) sheet.open(open); else sheet.close(); }
+  paintBadge();
+});
+
 /* ================= offline banner · service worker · update toast ================= */
 const ago = ms => { const m = Math.round(Math.max(0, Date.now() - ms) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 let netEl = null, netHidden = false;
@@ -237,6 +292,7 @@ function start(t) {
   goDay(pickStartDay(), { noHash: true, source: 'boot' });
   if (['stays', 'stamps', 'info'].includes(h)) show(h); else show('journey');
   paintBadge();
+  maybeWelcome();
   const go = () => { sync.start(); load3D(); fillHeroArt(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
 /** Never leave the skeleton up: a blank state with a Retry button. */
@@ -266,4 +322,4 @@ function load(attempt) {
 }
 load(0);
 
-window.__tabiji = { get day() { return curDay; }, get tab() { return curTab; }, get hero3d() { return hero3d; }, get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };
+window.__tabiji = { get day() { return curDay; }, get tab() { return curTab; }, get hero3d() { return hero3d; }, get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync, roles, ctx };

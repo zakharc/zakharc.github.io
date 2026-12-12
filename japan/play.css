@@ -1,0 +1,8 @@
+/* play.css — v3.1 "Play it together" layer (shared file: each lane edits ONLY its own section).
+   Use the tokens from tokens.css (colours, type scale, radii, motion); ≥44 px targets; respect reduced motion. */
+
+/* ===== A ===== */
+/* Lane A: propose.js (composer, inbox, chips, live toast), duel.js (rock-paper-scissors), quiz.js (Did you know?) */
+
+/* ===== B ===== */
+/* Lane B: welcome.js (welcome + player select shell), review.js (review run, approve, summary), interlude.js */

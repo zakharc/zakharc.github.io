@@ -4912,5 +4912,895 @@
     "Free-cancellation deadlines: Osaka hotel 1 May, Kyoto 5 May, Toyosu 9 May."
    ]
   }
- ]
+ ],
+ "quiz": [
+  {
+   "id": "q01",
+   "itemId": "j1-04",
+   "q": "Where did Tsukiji's famous wholesale fish market move in 2018?",
+   "a": [
+    "Yokohama",
+    "Odaiba",
+    "Toyosu"
+   ],
+   "ok": 2,
+   "fact": "The inner market and the tuna auction moved to Toyosu in October 2018 — the outer market's food stalls stayed in Tsukiji."
+  },
+  {
+   "id": "q02",
+   "itemId": "j1-05",
+   "q": "What makes Hama-rikyu's big pond special?",
+   "a": [
+    "It never freezes",
+    "A hot spring warms it",
+    "Seawater from Tokyo Bay rises and falls with the tide"
+   ],
+   "ok": 2,
+   "fact": "Shioiri-no-ike is a rare tidal pond from the Edo era — watch the water level change while you sip your matcha."
+  },
+  {
+   "id": "q03",
+   "itemId": "j1-08",
+   "q": "When did the red-brick Marunouchi building of Tokyo Station open?",
+   "a": [
+    "1914",
+    "1964",
+    "1868"
+   ],
+   "ok": 0,
+   "fact": "Designed by Tatsuno Kingo; restored in 2012 — and since 2024 it's on the back of the 10,000-yen note."
+  },
+  {
+   "id": "q04",
+   "itemId": "j1-09",
+   "q": "What does 'yakitori' literally mean?",
+   "a": [
+    "Little chicken",
+    "Grilled bird",
+    "Fire skewer"
+   ],
+   "ok": 1,
+   "fact": "Yaki = grilled, tori = bird — and the brick railway arches above have carried trains for over a century."
+  },
+  {
+   "id": "q05",
+   "itemId": "j2-02",
+   "q": "Legend says Sensō-ji was founded after two fishermen pulled what out of the Sumida River?",
+   "a": [
+    "A samurai sword",
+    "A small statue of Kannon",
+    "A golden carp"
+   ],
+   "ok": 1,
+   "fact": "In 628 two brothers netted a statue of Kannon, goddess of mercy — Tokyo's oldest temple was built to keep it."
+  },
+  {
+   "id": "q06",
+   "itemId": "j2-02",
+   "q": "What does 'Kaminarimon' mean?",
+   "a": [
+    "Moon Gate",
+    "Thunder Gate",
+    "Dragon Gate"
+   ],
+   "ok": 1,
+   "fact": "The gods of wind (Fūjin) and thunder (Raijin) guard it; the giant red lantern weighs around 700 kg."
+  },
+  {
+   "id": "q07",
+   "itemId": "j2-04",
+   "q": "Tokyo Skytree is 634 m tall. Why that number?",
+   "a": [
+    "6-3-4 reads 'Mu-sa-shi', the old name of the Tokyo region",
+    "It matches the year Edo was founded",
+    "It's the number of steps to the top"
+   ],
+   "ok": 0,
+   "fact": "Mu (6), sa (3), shi (4): Musashi was the old province around Edo."
+  },
+  {
+   "id": "q08",
+   "itemId": "j2-06",
+   "q": "Ueno Park is home to Japan's oldest…",
+   "a": [
+    "Ferris wheel",
+    "Zoo",
+    "Baseball stadium"
+   ],
+   "ok": 1,
+   "fact": "Ueno Zoo opened in 1882; the Tokyo National Museum is in the same park."
+  },
+  {
+   "id": "q09",
+   "itemId": "j2-07",
+   "q": "Where does the name 'Ameyoko' come from?",
+   "a": [
+    "Post-war stalls selling candy (ame)",
+    "Its rainy-season market",
+    "An American general"
+   ],
+   "ok": 0,
+   "fact": "Ame-ya Yokochō means 'candy-shop alley' — later it became famous for American goods too."
+  },
+  {
+   "id": "q10",
+   "itemId": "j2-10",
+   "q": "Shinjuku Gyoen used to be…",
+   "a": [
+    "A rice field",
+    "An imperial garden",
+    "A racecourse"
+   ],
+   "ok": 1,
+   "fact": "It became an imperial garden in 1906 and opened to everyone in 1949, mixing French, English and Japanese styles."
+  },
+  {
+   "id": "q11",
+   "itemId": "j2-11",
+   "q": "On which floor are the free observatories of the Tokyo Metropolitan Government Building?",
+   "a": [
+    "45th",
+    "100th",
+    "20th"
+   ],
+   "ok": 0,
+   "fact": "They're 202 m up — on a clear evening you can spot Mt Fuji to the west."
+  },
+  {
+   "id": "q12",
+   "itemId": "j2-13",
+   "q": "About how many tiny bars squeeze into Golden Gai's six alleys?",
+   "a": [
+    "About 2,000",
+    "About 200",
+    "About 20"
+   ],
+   "ok": 1,
+   "fact": "Many seat fewer than ten people, so every bar feels like someone's living room."
+  },
+  {
+   "id": "q13",
+   "itemId": "j3-02",
+   "q": "Meiji Jingū's forest feels ancient. How old is it really?",
+   "a": [
+    "It's a piece of ice-age forest",
+    "About 1,000 years",
+    "About 100 years"
+   ],
+   "ok": 2,
+   "fact": "Around 100,000 trees donated from all over Japan were planted for the shrine, which opened in 1920."
+  },
+  {
+   "id": "q14",
+   "itemId": "j3-04",
+   "q": "What's the signature snack of Takeshita-dōri?",
+   "a": [
+    "Curry bread",
+    "Rolled sweet crêpes",
+    "Takoyaki"
+   ],
+   "ok": 1,
+   "fact": "Harajuku's crêpe stands date back to the late 1970s."
+  },
+  {
+   "id": "q15",
+   "itemId": "j3-06",
+   "q": "How long did Hachikō the dog keep waiting at Shibuya Station?",
+   "a": [
+    "Almost 10 years",
+    "Three months",
+    "One winter"
+   ],
+   "ok": 0,
+   "fact": "After Professor Ueno died in 1925, Hachikō came to the station every day until 1935."
+  },
+  {
+   "id": "q16",
+   "itemId": "j3-08",
+   "q": "How high is Shibuya Sky's open-air rooftop?",
+   "a": [
+    "About 450 m",
+    "About 230 m",
+    "About 90 m"
+   ],
+   "ok": 1,
+   "fact": "It tops Shibuya Scramble Square, which opened in 2019 right above the crossing."
+  },
+  {
+   "id": "q17",
+   "itemId": "j4-10",
+   "q": "When did the Glico Running Man first light up Dōtonbori?",
+   "a": [
+    "1935",
+    "2005",
+    "1985"
+   ],
+   "ok": 0,
+   "fact": "Today's LED runner is the sixth version of the sign."
+  },
+  {
+   "id": "q18",
+   "itemId": "j4-10",
+   "q": "Why is the statue at Hōzen-ji covered in moss?",
+   "a": [
+    "Visitors splash water on it when they pray",
+    "It was found at the bottom of a river",
+    "Monks grow it for luck"
+   ],
+   "ok": 0,
+   "fact": "Mizukake Fudō has been splashed so often that it's completely green — take a ladle and add yours."
+  },
+  {
+   "id": "q19",
+   "itemId": "j4-11",
+   "q": "What does 'okonomiyaki' mean?",
+   "a": [
+    "Osaka pancake",
+    "Grilled as you like",
+    "Cabbage feast"
+   ],
+   "ok": 1,
+   "fact": "Okonomi = what you like, yaki = grilled — so you choose the fillings."
+  },
+  {
+   "id": "q20",
+   "itemId": "j5-02",
+   "q": "Osaka Castle's main tower today is…",
+   "a": [
+    "The original 1583 wooden keep",
+    "A 2001 replica",
+    "A 1931 reconstruction with a museum inside"
+   ],
+   "ok": 2,
+   "fact": "Toyotomi Hideyoshi began the castle in 1583; Osaka's citizens paid for today's tower in 1931."
+  },
+  {
+   "id": "q21",
+   "itemId": "j5-04",
+   "q": "What does 'Kuromon' mean?",
+   "a": [
+    "Black gate",
+    "Morning market",
+    "Fish street"
+   ],
+   "ok": 0,
+   "fact": "It's named after a black temple gate that once stood nearby — today it's nicknamed Osaka's kitchen."
+  },
+  {
+   "id": "q22",
+   "itemId": "j5-05",
+   "q": "Dōguyasuji is the street to buy…",
+   "a": [
+    "Trading cards",
+    "Plastic food samples and kitchen knives",
+    "Kimono"
+   ],
+   "ok": 1,
+   "fact": "Japan has made fake food displays (sampuru) for about a century."
+  },
+  {
+   "id": "q23",
+   "itemId": "j5-07",
+   "q": "Inside Tsūtenkaku, what do you rub on the lucky god Billiken?",
+   "a": [
+    "The soles of his feet",
+    "His ears",
+    "His belly"
+   ],
+   "ok": 0,
+   "fact": "Billiken came from America in 1908 and became Osaka's own god of 'things as they ought to be'."
+  },
+  {
+   "id": "q24",
+   "itemId": "j5-08",
+   "q": "The golden rule at a kushikatsu counter?",
+   "a": [
+    "Order in even numbers",
+    "No double-dipping in the shared sauce",
+    "Chopsticks only"
+   ],
+   "ok": 1,
+   "fact": "Dip once — use a piece of cabbage to scoop more sauce."
+  },
+  {
+   "id": "q25",
+   "itemId": "j5-10",
+   "q": "About how high is the Floating Garden that joins Umeda Sky Building's two towers?",
+   "a": [
+    "373 m",
+    "73 m",
+    "173 m"
+   ],
+   "ok": 2,
+   "fact": "The building opened in 1993; its rooftop ring was built on the ground and hoisted up."
+  },
+  {
+   "id": "q26",
+   "itemId": "j6-02",
+   "q": "What's Himeji Castle's nickname?",
+   "a": [
+    "Snow Crane Castle",
+    "White Heron Castle",
+    "Silver Swan Castle"
+   ],
+   "ok": 1,
+   "fact": "One of Japan's twelve original keeps — and among the country's first UNESCO World Heritage Sites (1993)."
+  },
+  {
+   "id": "q27",
+   "itemId": "j6-06",
+   "q": "Kitano's best-known Western house is named after…",
+   "a": [
+    "A ship's captain",
+    "Its first owner's dog",
+    "The weathercock on its roof"
+   ],
+   "ok": 2,
+   "fact": "The Weathercock House was built around 1909 for a German merchant; Kobe opened to foreign trade in 1868."
+  },
+  {
+   "id": "q28",
+   "itemId": "j6-08",
+   "q": "Kobe Port Tower's shape is inspired by…",
+   "a": [
+    "A lighthouse",
+    "A sake bottle",
+    "A tsuzumi hand drum"
+   ],
+   "ok": 2,
+   "fact": "The 108 m red lattice tower opened in 1963."
+  },
+  {
+   "id": "q29",
+   "itemId": "j6-09",
+   "q": "Real Kobe beef comes from…",
+   "a": [
+    "Any wagyu grilled in Kobe",
+    "Cattle fed only on beer",
+    "Tajima cattle raised in Hyōgo Prefecture"
+   ],
+   "ok": 2,
+   "fact": "Certified Kobe beef carries a nojigiku (chrysanthemum) stamp."
+  },
+  {
+   "id": "q30",
+   "itemId": "j7-02",
+   "q": "Kōfuku-ji's five-storey pagoda is Japan's…",
+   "a": [
+    "Oldest building",
+    "Only red pagoda",
+    "Second-tallest wooden pagoda"
+   ],
+   "ok": 2,
+   "fact": "It's about 50 m tall; only Kyoto's Tō-ji pagoda is taller."
+  },
+  {
+   "id": "q31",
+   "itemId": "j7-03",
+   "q": "Why do Nara's deer roam free?",
+   "a": [
+    "The city breeds them for tourists",
+    "They're sacred messengers of the Kasuga gods",
+    "They escaped a zoo"
+   ],
+   "ok": 1,
+   "fact": "About 1,200 wild sika deer live around Nara Park — many bow for a shika-senbei cracker."
+  },
+  {
+   "id": "q32",
+   "itemId": "j7-04",
+   "q": "About how tall is the seated Great Buddha of Tōdai-ji?",
+   "a": [
+    "5 m",
+    "15 m",
+    "50 m"
+   ],
+   "ok": 1,
+   "fact": "Squeeze through the hole in a pillar the size of the Buddha's nostril and you're promised enlightenment."
+  },
+  {
+   "id": "q33",
+   "itemId": "j7-06",
+   "q": "About how many lanterns line Kasuga Taisha?",
+   "a": [
+    "About 300",
+    "About 3,000",
+    "About 30,000"
+   ],
+   "ok": 1,
+   "fact": "They're all lit only twice a year, at the Mantōrō lantern festivals in February and August."
+  },
+  {
+   "id": "q34",
+   "itemId": "j7-09",
+   "q": "What makes Nakatanidō in Nara famous?",
+   "a": [
+    "The biggest sushi in Japan",
+    "Lightning-fast mochi pounding",
+    "A 300-year-old ramen recipe"
+   ],
+   "ok": 1,
+   "fact": "Two people pound and flip the yomogi mochi at astonishing speed — listen for the shouts."
+  },
+  {
+   "id": "q35",
+   "itemId": "j8-04",
+   "q": "Nishiki Market is nicknamed…",
+   "a": [
+    "Kyoto's Kitchen",
+    "The Golden Mile",
+    "The Silk Road"
+   ],
+   "ok": 0,
+   "fact": "Merchants have traded along this narrow arcade for about 400 years."
+  },
+  {
+   "id": "q36",
+   "itemId": "j8-05",
+   "q": "When were Kennin-ji's twin dragons painted on the ceiling?",
+   "a": [
+    "1602",
+    "1902",
+    "2002"
+   ],
+   "ok": 2,
+   "fact": "The temple itself was founded in 1202 — it's Kyoto's oldest Zen temple."
+  },
+  {
+   "id": "q37",
+   "itemId": "j8-08",
+   "q": "Yasaka Shrine is home to which famous festival?",
+   "a": [
+    "A cherry-blossom parade",
+    "The Daimonji fires",
+    "Gion Matsuri, all of July"
+   ],
+   "ok": 2,
+   "fact": "Gion Matsuri began in 869 to calm the gods during an epidemic."
+  },
+  {
+   "id": "q38",
+   "itemId": "j8-09",
+   "q": "When are Pontochō's kawayuka river platforms up?",
+   "a": [
+    "Every summer, from May to September",
+    "Only at New Year",
+    "All year round"
+   ],
+   "ok": 0,
+   "fact": "Dining over the water on summer evenings is a Kyoto tradition from the Edo period."
+  },
+  {
+   "id": "q39",
+   "itemId": "j9-02",
+   "q": "Kiyomizu-dera's famous wooden stage was built…",
+   "a": [
+    "Without a single nail",
+    "From one giant tree",
+    "Around hidden steel beams"
+   ],
+   "ok": 0,
+   "fact": "'To jump off the stage at Kiyomizu' is the Japanese way of saying 'to take the plunge'."
+  },
+  {
+   "id": "q40",
+   "itemId": "j9-02",
+   "q": "What does 'Kiyomizu' mean?",
+   "a": [
+    "Pure water",
+    "Clear sky",
+    "Pine hill"
+   ],
+   "ok": 0,
+   "fact": "The Otowa waterfall below has three streams — for long life, love and success. Drink from only one!"
+  },
+  {
+   "id": "q41",
+   "itemId": "j9-08",
+   "q": "The red-brick aqueduct at Nanzen-ji carries water from…",
+   "a": [
+    "Lake Biwa",
+    "The Pacific",
+    "Mt Fuji's snow"
+   ],
+   "ok": 0,
+   "fact": "It's part of the Lake Biwa Canal, opened in 1890 to bring water and power to Kyoto."
+  },
+  {
+   "id": "q42",
+   "itemId": "j9-09",
+   "q": "The Philosopher's Path is named after…",
+   "a": [
+    "Nishida Kitarō, who walked it every day",
+    "A haiku-writing monk",
+    "Confucius"
+   ],
+   "ok": 0,
+   "fact": "The canal-side path runs for about 2 km under hundreds of cherry trees."
+  },
+  {
+   "id": "q43",
+   "itemId": "j9-11",
+   "q": "How much silver covers the Silver Pavilion?",
+   "a": [
+    "Silver roof tiles",
+    "A thin silver leaf",
+    "None — it was never silvered"
+   ],
+   "ok": 2,
+   "fact": "Shogun Ashikaga Yoshimasa built it as a retirement villa in the 1480s."
+  },
+  {
+   "id": "q44",
+   "itemId": "j10-02",
+   "q": "The rustle of Arashiyama's bamboo was chosen as one of Japan's…",
+   "a": [
+    "National symbols",
+    "100 soundscapes worth preserving",
+    "Seven wonders"
+   ],
+   "ok": 1,
+   "fact": "Japan's Ministry of the Environment picked it in 1996 — stand still and listen."
+  },
+  {
+   "id": "q45",
+   "itemId": "j10-03",
+   "q": "What does 'Togetsukyō' mean?",
+   "a": [
+    "Moon-crossing bridge",
+    "Bridge of the river god",
+    "Bridge of a thousand maples"
+   ],
+   "ok": 0,
+   "fact": "A 13th-century emperor said the moon looked as if it was crossing it."
+  },
+  {
+   "id": "q46",
+   "itemId": "j10-05",
+   "q": "What does 'Tenryū-ji' mean?",
+   "a": [
+    "Temple of the River",
+    "Temple of Ten Thousand Trees",
+    "Temple of the Heavenly Dragon"
+   ],
+   "ok": 2,
+   "fact": "Its 14th-century garden by Zen master Musō Soseki is one of the oldest of its kind."
+  },
+  {
+   "id": "q47",
+   "itemId": "j10-09",
+   "q": "The Golden Pavilion you see today was rebuilt in…",
+   "a": [
+    "1955",
+    "2005",
+    "1555"
+   ],
+   "ok": 0,
+   "fact": "A young monk burned the original in 1950 — Yukio Mishima turned the story into a novel."
+  },
+  {
+   "id": "q48",
+   "itemId": "j11-02",
+   "q": "Who are the stone foxes at Fushimi Inari?",
+   "a": [
+    "Guardians of the shogun",
+    "Messengers of Inari, god of rice",
+    "Characters from a folk tale"
+   ],
+   "ok": 1,
+   "fact": "Each vermilion torii is donated by a person or company — their name is written on the back."
+  },
+  {
+   "id": "q49",
+   "itemId": "j11-02",
+   "q": "About how many torii gates climb Mount Inari?",
+   "a": [
+    "About 100,000",
+    "About 1,000",
+    "About 10,000"
+   ],
+   "ok": 2,
+   "fact": "The full walk to the summit and back takes about 2–3 hours."
+  },
+  {
+   "id": "q50",
+   "itemId": "j11-05",
+   "q": "Where else can you see Byōdō-in's Phoenix Hall?",
+   "a": [
+    "On every Shinkansen ticket",
+    "On the 10-yen coin",
+    "On the national flag"
+   ],
+   "ok": 1,
+   "fact": "Built in 1053 — its roof phoenix also decorated the 10,000-yen note until the 2024 redesign."
+  },
+  {
+   "id": "q51",
+   "itemId": "j11-06",
+   "q": "How is matcha made?",
+   "a": [
+    "By roasting green tea with rice",
+    "By brewing leaves for a whole day",
+    "By stone-grinding shade-grown tea leaves"
+   ],
+   "ok": 2,
+   "fact": "Uji has grown tea since the 13th century."
+  },
+  {
+   "id": "q52",
+   "itemId": "j11-10",
+   "q": "In a tea ceremony, what do you do before drinking?",
+   "a": [
+    "Turn the bowl so its front faces away",
+    "Stir it with a finger",
+    "Blow on the tea three times"
+   ],
+   "ok": 0,
+   "fact": "Turning the bowl is a small gesture of humility toward your host."
+  },
+  {
+   "id": "q53",
+   "itemId": "j12-07",
+   "q": "When does Toyosu's tuna auction begin?",
+   "a": [
+    "At midnight",
+    "Around 5:30 am",
+    "Around 10 am"
+   ],
+   "ok": 1,
+   "fact": "Buyers inspect the tuna's tail cut with a torch before the bidding starts."
+  },
+  {
+   "id": "q54",
+   "itemId": "j12-10",
+   "q": "How do you walk through teamLab Planets?",
+   "a": [
+    "Barefoot — sometimes knee-deep in water",
+    "On roller skates",
+    "Blindfolded"
+   ],
+   "ok": 0,
+   "fact": "Wear shorts or trousers you can roll up: one room is a pool full of digital koi."
+  },
+  {
+   "id": "q55",
+   "itemId": "j12-13",
+   "q": "Rainbow Bridge carries cars, trains and…",
+   "a": [
+    "Horse carriages",
+    "People on two walkways",
+    "Ships through a lift"
+   ],
+   "ok": 1,
+   "fact": "It opened in 1993; the driverless Yurikamome trains loop onto it."
+  },
+  {
+   "id": "q56",
+   "itemId": "j13-02",
+   "q": "Nezu Shrine is famous for its spring festival of…",
+   "a": [
+    "Azaleas",
+    "Wisteria",
+    "Peonies"
+   ],
+   "ok": 0,
+   "fact": "About 3,000 azalea bushes bloom on the slope from mid-April into early May."
+  },
+  {
+   "id": "q57",
+   "itemId": "j13-04",
+   "q": "Yanaka is a quiet district full of…",
+   "a": [
+    "Temples and cats",
+    "Fish markets",
+    "Skyscrapers"
+   ],
+   "ok": 0,
+   "fact": "Much of it escaped the 1923 earthquake and the war, so old Tokyo streets survive."
+  },
+  {
+   "id": "q58",
+   "itemId": "j13-10",
+   "q": "Why is Tokyo Tower painted orange and white?",
+   "a": [
+    "It was the cheapest paint in 1958",
+    "Orange is Tokyo's colour",
+    "Aviation safety rules"
+   ],
+   "ok": 2,
+   "fact": "It's 333 m tall, opened in 1958 and gets a fresh coat about every five years."
+  }
+ ],
+ "moments": {
+  "byKind": {
+   "sight": {
+    "emoji": "📸",
+    "title": "Picture this",
+    "text": "One photo of the place, one of the two of you — same spot.",
+    "gesture": "photo"
+   },
+   "food": {
+    "emoji": "🥢",
+    "title": "Share a plate",
+    "text": "Order one thing neither of you has tried and split it.",
+    "gesture": "heart"
+   },
+   "cafe": {
+    "emoji": "☕",
+    "title": "Slow sip",
+    "text": "Phones face down for one cup. Tell each other the best moment so far.",
+    "gesture": "think"
+   },
+   "shop": {
+    "emoji": "🎁",
+    "title": "Secret souvenir",
+    "text": "Five minutes, one small gift for each other — reveal it tonight.",
+    "gesture": "point"
+   },
+   "nature": {
+    "emoji": "🌿",
+    "title": "Hand in hand",
+    "text": "Walk the next stretch hand in hand, no map.",
+    "gesture": "heart"
+   },
+   "night": {
+    "emoji": "🏮",
+    "title": "Night lights",
+    "text": "Find the prettiest lantern and make a wish under it.",
+    "gesture": "wave"
+   },
+   "experience": {
+    "emoji": "✨",
+    "title": "First time together",
+    "text": "Something new for both of you — cheer when you finish!",
+    "gesture": "cheer"
+   },
+   "default": {
+    "emoji": "💗",
+    "title": "Little moment",
+    "text": "Stop for a second and look around together.",
+    "gesture": "idle"
+   }
+  },
+  "byItem": {
+   "j2-02": {
+    "emoji": "🙏",
+    "title": "A wish at dawn",
+    "text": "Wave the incense smoke towards each other, then draw an omikuji — keep the good one, tie the bad one.",
+    "gesture": "bow"
+   },
+   "j2-11": {
+    "emoji": "🗻",
+    "title": "Spot Fuji",
+    "text": "First one to find Mt Fuji in the sunset picks dinner.",
+    "gesture": "point"
+   },
+   "j3-06": {
+    "emoji": "🚦",
+    "title": "Scramble together",
+    "text": "Cross the scramble hand in hand when the lights turn green.",
+    "gesture": "heart"
+   },
+   "j3-08": {
+    "emoji": "🌇",
+    "title": "Sunset on the roof",
+    "text": "Same photo, sun going down behind you both.",
+    "gesture": "photo"
+   },
+   "j4-10": {
+    "emoji": "🏃",
+    "title": "Glico pose",
+    "text": "Strike the running-man pose in front of the sign — both of you.",
+    "gesture": "cheer"
+   },
+   "j5-02": {
+    "emoji": "🏯",
+    "title": "Castle lords",
+    "text": "Point out where you'd build your own little castle.",
+    "gesture": "point"
+   },
+   "j5-07": {
+    "emoji": "🦶",
+    "title": "Billiken luck",
+    "text": "Rub Billiken's feet and whisper one wish for the trip.",
+    "gesture": "think"
+   },
+   "j6-02": {
+    "emoji": "🕊️",
+    "title": "White Heron",
+    "text": "Spread your arms like heron wings for one silly photo.",
+    "gesture": "photo"
+   },
+   "j6-08": {
+    "emoji": "⚓",
+    "title": "Harbour wave",
+    "text": "Wave to the next ship leaving the port.",
+    "gesture": "wave"
+   },
+   "j7-03": {
+    "emoji": "🦌",
+    "title": "Deer bow-off",
+    "text": "Bow to a deer — whoever gets a bow back first wins.",
+    "gesture": "bow"
+   },
+   "j7-04": {
+    "emoji": "🛕",
+    "title": "Through the nostril",
+    "text": "Cheer the other one on through the Buddha's-nostril pillar.",
+    "gesture": "cheer"
+   },
+   "j8-08": {
+    "emoji": "🌸",
+    "title": "Gion at dusk",
+    "text": "Walk slowly along the Shirakawa and take one photo of the lanterns' reflection.",
+    "gesture": "photo"
+   },
+   "j8-09": {
+    "emoji": "🌊",
+    "title": "Above the river",
+    "text": "Toast to the trip over the water.",
+    "gesture": "heart"
+   },
+   "j9-02": {
+    "emoji": "💧",
+    "title": "Pure water",
+    "text": "Choose one Otowa stream each — and don't tell which.",
+    "gesture": "think"
+   },
+   "j9-09": {
+    "emoji": "🌳",
+    "title": "Philosophers",
+    "text": "Walk the canal hand in hand and agree on the meaning of life in one sentence.",
+    "gesture": "heart"
+   },
+   "j10-02": {
+    "emoji": "🎋",
+    "title": "Listen",
+    "text": "Stand still for ten seconds and just listen to the bamboo.",
+    "gesture": "idle"
+   },
+   "j10-09": {
+    "emoji": "✨",
+    "title": "Golden selfie",
+    "text": "Find the spot where the pavilion and its reflection both fit behind you.",
+    "gesture": "photo"
+   },
+   "j11-02": {
+    "emoji": "⛩️",
+    "title": "Torii tunnel",
+    "text": "Race to the next fox statue — loser carries the water bottle.",
+    "gesture": "wave"
+   },
+   "j11-05": {
+    "emoji": "🪙",
+    "title": "Pocket phoenix",
+    "text": "Hold up a 10-yen coin next to the real Phoenix Hall.",
+    "gesture": "point"
+   },
+   "j11-10": {
+    "emoji": "🍵",
+    "title": "Bow and sip",
+    "text": "Bow to each other before the first sip.",
+    "gesture": "bow"
+   },
+   "j12-10": {
+    "emoji": "🐟",
+    "title": "Digital koi",
+    "text": "Find each other in the mirror room — first to wave wins.",
+    "gesture": "cheer"
+   },
+   "j12-13": {
+    "emoji": "🌉",
+    "title": "Rainbow night",
+    "text": "Sit on the beach and name your favourite day so far.",
+    "gesture": "heart"
+   },
+   "j13-10": {
+    "emoji": "🗼",
+    "title": "Last night lights",
+    "text": "One last photo with the tower — and a promise for the next trip.",
+    "gesture": "heart"
+   }
+  }
+ }
 }

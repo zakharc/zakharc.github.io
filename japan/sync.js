@@ -1,7 +1,7 @@
 // sync.js — live sync of marks with Firestore trips/<TRIP_ID> (Lane A). Local-first: marks.js works offline.
 import { EV } from './contracts.js';
 import { $, bus, TRIP_ID, TRIP, LK, store, save, toast, esc, nameOf, titleOfKey } from './core.js';
-import { S, role, other, applyRemote, clearPending } from './marks.js';
+import { S, KINDS, role, other, applyRemote, clearPending } from './marks.js';
 
 const FB = { cfg: null, fs: null, ref: null, status: 'off', first: true, inflight: {}, updatedAt: store(LK('synced'), null), view: '' };
 try { FB.cfg = JSON.parse($('#firebase-config').textContent); } catch (e) {}
@@ -41,14 +41,15 @@ export async function start() {
     setTimeout(() => { if (FB.status === 'wait') setSync('err'); }, 20000);
     fs.onSnapshot(ref, snap => {
       if (!snap.exists()) { if (!FB.creating) { FB.creating = true; fs.setDoc(ref, { app: 'tabiji-japan', hearts: {}, stamps: {}, createdAt: fs.serverTimestamp() }, { merge: true }).then(() => { FB.creating = false; }).catch(() => { FB.creating = false; setSync('err'); }); } return; }
-      const d = snap.data() || {}, next = { hearts: d.hearts || {}, stamps: d.stamps || {}, picks: d.picks || {}, presence: d.presence || {} };
+      const d = snap.data() || {}, next = {}; KINDS.forEach(k => { next[k] = d[k] == null ? (k === 'approved' ? null : {}) : d[k]; });
       const prevPresence = S.remote.presence || {};
-      const { prev, diff } = applyRemote(next), wasFirst = FB.first;
+      const { prev, diff, kinds } = applyRemote(next), wasFirst = FB.first;
       FB.updatedAt = Date.now(); save(LK('synced'), FB.updatedAt);
       if (FB.status !== 'live') setSync('live'); else emitStatus();
       if (wasFirst) { FB.first = false; flush(); beat(); }
       notifyPartner(prev, next, wasFirst);
       diff.forEach(x => bus.emit(EV.MARK_CHANGE, Object.assign({ remote: true }, x)));
+      if (kinds.length) bus.emit(EV.DATA_CHANGE, { kinds, remote: true, first: wasFirst });
       ['me', 'her'].forEach(w => { const a = prevPresence[w], b = next.presence[w]; if (JSON.stringify(a || null) !== JSON.stringify(b || null)) bus.emit(EV.PRESENCE, Object.assign({ who: w }, b || {})); });
     }, err => { setSync('err'); console.warn('sync', err && err.code); });
   } catch (e) { setSync('err'); console.warn('sync', e && e.message); }
@@ -57,10 +58,12 @@ export async function start() {
 /** Push pending local marks (idempotent; retried on next change / online). */
 export function flush() {
   if (!FB.ref || FB.first) return; const fs = FB.fs;
-  Object.keys(S.pending).forEach(pk => { const p = S.pending[pk]; const sig = JSON.stringify(p.v); if (FB.inflight[pk] === sig) return; FB.inflight[pk] = sig;
-    const v = p.v == null ? fs.deleteField() : p.v;
-    fs.updateDoc(FB.ref, new fs.FieldPath(p.k, p.key, p.who), v)
-      .catch(e => { if (e && e.code === 'not-found') return fs.setDoc(FB.ref, { [p.k]: { [p.key]: { [p.who]: v } } }, { merge: true }); throw e; })
+  // in write order (the SDK applies queued writes in the order they are issued)
+  Object.keys(S.pending).sort((a, b) => (S.pending[a].t || 0) - (S.pending[b].t || 0)).forEach(pk => { const p = S.pending[pk]; const sig = JSON.stringify(p.v); if (FB.inflight[pk] === sig) return; FB.inflight[pk] = sig;
+    const v = p.v == null ? fs.deleteField() : p.v, path = p.path || [p.k, p.key, p.who];
+    const nested = () => path.slice().reverse().reduce((acc, seg) => ({ [seg]: acc }), v);
+    fs.updateDoc(FB.ref, new fs.FieldPath(...path), v)
+      .catch(e => { if (e && e.code === 'not-found') return fs.setDoc(FB.ref, nested(), { merge: true }); throw e; })
       .then(() => { delete FB.inflight[pk]; if (!clearPending(pk, sig)) flush(); emitStatus(); })
       .catch(() => { delete FB.inflight[pk]; setSync('err'); }); });
 }
@@ -82,6 +85,7 @@ export function beat(force) {
 }
 
 bus.on(EV.MARK_CHANGE, d => { if (!d.remote) { flush(); emitStatus(); } });
+bus.on(EV.DATA_CHANGE, d => { if (!d.remote) { flush(); emitStatus(); } });
 bus.on(EV.ROLE_CHANGE, () => { beat(); flush(); });
 bus.on(EV.DAY_CHANGE, d => { FB.view = d.id || ''; beat(true); });
 setInterval(() => beat(), 60000);

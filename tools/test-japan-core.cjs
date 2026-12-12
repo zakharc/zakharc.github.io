@@ -1,4 +1,4 @@
-// node --test tools/test-japan-core.cjs — Japan app core: opening hours, departure board, flights, decisions, search
+// node --test tools/test-japan-core.cjs — Japan app core: opening hours, departure board, flights, decisions, search, roles
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -13,11 +13,13 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
 
 const J = path.join(__dirname, '..', 'japan');
 const trip = JSON.parse(fs.readFileSync(path.join(J, 'data', 'trip.json'), 'utf8'));
-let core, marks, search;
+let core, marks, search, roles, EV;
 const ready = (async () => {
   core = await import(path.join(J, 'core.js'));
   marks = await import(path.join(J, 'marks.js'));
   search = await import(path.join(J, 'search.js'));
+  roles = await import(path.join(J, 'roles.js'));
+  EV = (await import(path.join(J, 'contracts.js'))).EV;
   core.index(trip);
 })();
 const jst = (s) => Date.parse(s + '+09:00');
@@ -171,4 +173,114 @@ test('search: full data in ≤ 50 ms', async () => {
   q.forEach(s => search.search(s, { filters: [] }));
   const per = (performance.now() - t0) / q.length;
   assert.ok(per <= 50, `search took ${per.toFixed(1)} ms`);
+});
+
+/* ===================== v3.1 roles ===================== */
+const ids = d => core.T.dayById[d].items.map(it => it.id);
+test('plan overlay (pure): add after, remove, time (re-sorted, end shifted), note, swap; base untouched', async () => {
+  await ready;
+  const base = core.base().trip, j2 = base.days.find(d => d.id === 'j2');
+  const t04 = j2.items.find(i => i.id === 'j2-04');
+  const eff = roles.applyChanges(base, [
+    { id: 'c1', kind: 'add', dayId: 'j2', payload: { afterItemId: 'j2-02', title: 'Rickshaw ride', kind: 'experience', place: 'Asakusa' }, by: 'me', at: 1 },
+    { id: 'c2', kind: 'remove', itemId: 'j2-03', dayId: 'j2', payload: {}, by: 'her', at: 2 },
+    { id: 'c3', kind: 'time', itemId: 'j2-04', dayId: 'j2', payload: { time: '05:50' }, by: 'me', at: 3 },
+    { id: 'c4', kind: 'note', itemId: 'j2-06', dayId: 'j2', payload: { text: 'Bring the camera' }, by: 'her', at: 4 },
+    { id: 'c5', kind: 'swap', itemId: 'j2-07', dayId: 'j2', payload: { optKey: 'j2-07~j2-07-a' }, by: 'me', at: 5 }]);
+  const d = eff.days.find(x => x.id === 'j2'), order = d.items.map(i => i.id);
+  assert.equal(order[order.indexOf('j2-02') + 1], 'x-c1');
+  assert.ok(!order.includes('j2-03') && d._removed.some(i => i.id === 'j2-03'));
+  const moved = d.items.find(i => i.id === 'j2-04');
+  assert.equal(moved.t, '05:50'); assert.ok(order.indexOf('j2-04') < order.indexOf('j2-02'), 'time change re-sorts the day');
+  if (t04.end) assert.notEqual(moved.end, t04.end, 'end shifts with the start');
+  assert.equal(d.items.find(i => i.id === 'j2-06')._notes[0].text, 'Bring the camera');
+  assert.equal(d.items.find(i => i.id === 'j2-07')._pick, 'j2-07~j2-07-a');
+  // base untouched
+  assert.ok(j2.items.some(i => i.id === 'j2-03')); assert.equal(t04.t, j2.items.find(i => i.id === 'j2-04').t);
+  assert.equal(roles.applyChanges(base, []), null);
+});
+test('propose → agree rebuilds T (effective plan) and emits plan:change; decline leaves it; approval goes stale', async () => {
+  await ready;
+  const seen = []; const off = core.bus.on(EV.PLAN_CHANGE, x => seen.push(x));
+  marks.setRole('her'); roles.approve();
+  assert.equal(roles.approval().by, 'her'); assert.equal(roles.approval().stale, false);
+  marks.setRole('me');
+  const id = roles.propose({ kind: 'remove', itemId: 'j3-04' });
+  const keep = roles.propose({ kind: 'note', itemId: 'j3-02', payload: { text: 'early!' } });
+  assert.ok(id && roles.openChanges().some(c => c.id === id) && roles.changesFor('j3-04')[0].id === id);
+  assert.ok(core.T.itemById['j3-04'], 'open proposals do not change the plan');
+  marks.setRole('her');
+  assert.equal(roles.resolve(id, 'agreed'), true);
+  assert.equal(roles.resolve(keep, 'declined'), true);
+  assert.equal(core.T.itemById['j3-04'], undefined); assert.ok(core.base().itemById['j3-04'], 'base keeps it');
+  assert.ok(!ids('j3').includes('j3-04'));
+  assert.equal(core.T.itemById['j3-02'].it._notes, undefined, 'declined note not applied');
+  assert.ok(seen.some(x => x.changeId === id)); off();
+  assert.equal(roles.change(id).resolvedBy, 'her');
+  assert.equal(roles.approval().stale, true, 'an agreed change after approval makes it stale');
+  roles.reply(id, 'ok, more time for brunch');
+  assert.equal(roles.change(id).replies[0].text, 'ok, more time for brunch');
+});
+test('agreed swap sets both picks; added stop gets id x-<id> and is a real stop', async () => {
+  await ready;
+  marks.setRole('me');
+  const sw = roles.propose({ kind: 'swap', itemId: 'j3-05', payload: { optKey: 'j3-05~j3-05-a' } });
+  const ad = roles.propose({ kind: 'add', dayId: 'j3', payload: { afterItemId: 'j3-06', title: 'Photo booth', time: '15:20', kind: 'experience' } });
+  marks.setRole('her'); roles.resolve(sw, 'agreed'); roles.resolve(ad, 'agreed');
+  assert.equal(marks.pickOf('j3-05', 'me'), 'j3-05~j3-05-a'); assert.equal(marks.pickOf('j3-05', 'her'), 'j3-05~j3-05-a');
+  assert.equal(marks.decision('j3-05').status, 'agreed');
+  const x = core.T.itemById['x-' + ad];
+  assert.ok(x && x.day.id === 'j3' && x.it.t === '15:20' && x.it._added === ad);
+  assert.ok(core.T.flat.some(f => f.it.id === 'x-' + ad), 'added stop is on the timeline');
+});
+test('duel: secret throws, tie → rematch, winner writes both picks', async () => {
+  await ready;
+  const item = 'j1-09', A = 'j1-09~j1-09-a', B = 'j1-09~j1-09-b';
+  marks.setRole('me'); marks.pick(item, A); marks.setRole('her'); marks.pick(item, B);
+  assert.ok(roles.conflicts().includes(item));
+  const events = []; const off = core.bus.on(EV.DUEL_CHANGE, d => events.push(d.duel.state));
+  marks.setRole('me'); assert.equal(roles.throwHand(item, 'rock'), true);
+  assert.equal(roles.duel(item).state, 'waiting'); assert.equal(roles.throwHand(item, 'paper'), false, 'one throw per round');
+  marks.setRole('her'); let d = roles.duel(item);
+  assert.equal(d.state, 'their-turn'); assert.equal(d.theirs, null, 'the other hand stays secret');
+  roles.throwHand(item, 'rock'); d = roles.duel(item);
+  assert.equal(d.state, 'tie'); assert.equal(d.theirs, 'rock'); assert.equal(d.winner, null);
+  assert.equal(roles.rematch(item), true); assert.equal(roles.duel(item).round, 2); assert.equal(roles.duel(item).state, 'idle');
+  roles.throwHand(item, 'scissors');            // her
+  marks.setRole('me'); roles.throwHand(item, 'rock');   // me wins
+  d = roles.duel(item);
+  assert.equal(d.state, 'won'); assert.equal(d.winner, 'me');
+  assert.equal(marks.pickOf(item, 'her'), A); assert.equal(marks.pickOf(item, 'me'), A);
+  assert.ok(!roles.conflicts().includes(item)); assert.equal(roles.rematch(item), false, 'no rematch after a win');
+  assert.ok(events.includes('waiting') && events.includes('tie') && events.includes('won')); off();
+  assert.equal(roles.rpsWinner({ me: { c: 'paper' }, her: { c: 'rock' } }), 'me');
+  assert.equal(roles.rpsWinner({ me: { c: 'paper' }, her: { c: 'scissors' } }), 'her');
+});
+test('review: heart/skip exclusive, queue in trip order, progress, canApprove', async () => {
+  await ready;
+  marks.setRole('her');
+  const q0 = roles.reviewQueue('her'), p0 = roles.reviewProgress('her');
+  assert.ok(q0.length > 50 && p0.total >= q0.length);
+  assert.ok(q0.every(x => roles.reviewable(core.T.itemById[x.itemId].it)), 'no transit / hotel logistics');
+  const order = q0.map(x => core.T.dayById[x.dayId]._i * 1000 + core.T.itemById[x.itemId].k);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  const k = q0[0].key;
+  roles.setReview(k, 'heart'); assert.equal(roles.review(k, 'her'), 'heart');
+  roles.setReview(k, 'skip'); assert.equal(roles.review(k, 'her'), 'skip'); assert.equal(marks.heart(k, 'her'), false);
+  assert.equal(roles.reviewQueue('her').length, q0.length - 1); assert.equal(roles.reviewProgress('her').done, p0.done + 1);
+  roles.setReview(k, null); assert.equal(roles.review(k, 'her'), null);
+  const ca = roles.canApprove('her'); assert.equal(ca.ok, false); assert.equal(ca.missing.review, q0.length);
+  roles.reviewQueue('her').forEach(x => roles.setReview(x.key, 'heart'));
+  const ca2 = roles.canApprove('her'); assert.equal(ca2.missing.review, 0); assert.equal(ca2.ok, ca2.missing.decisions === 0);
+});
+test('quiz answers + score per person; moments by stop and by kind', async () => {
+  await ready;
+  const qs = roles.quizFor('j2-02'); assert.ok(qs.length >= 1 && qs.every(q => q.a.length === 3));
+  marks.setRole('me'); assert.equal(roles.answer(qs[0].id, qs[0].ok), true);
+  marks.setRole('her'); assert.equal(roles.answer(qs[0].id, (qs[0].ok + 1) % 3), false);
+  const sc = roles.quizScore(); assert.deepEqual(sc.me, { ok: 1, n: 1 }); assert.deepEqual(sc.her, { ok: 0, n: 1 });
+  assert.equal(roles.answer('nope', 0), null);
+  assert.equal(roles.momentFor('j7-03').gesture, 'bow');
+  assert.equal(roles.momentFor('j1-09').title, 'Share a plate');
+  assert.ok(trip.quiz.every(q => core.base().itemById[q.itemId]), 'every quiz question points at a real stop');
 });
