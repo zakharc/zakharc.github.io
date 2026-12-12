@@ -6,6 +6,7 @@ import { stampSVG, personGlyph, stationBadge, stationPlace, unresolvedVotes, vot
 
 import { mountOmikuji, setSound } from './delights.js';
 import { openStampBook, closeStampBook } from './stampbook.js';
+import { mountWelcome } from './welcome.js';
 let root = null, context, lastSync = 'off';
 const contrastQuery=matchMedia('(prefers-contrast: more)');
 const contrast=()=>document.documentElement.dataset.contrast || (contrastQuery.matches?'more':'normal');
@@ -15,7 +16,7 @@ function displayChanged(){
   context.bus.emit(EV.THEME_CHANGE,{theme:document.documentElement.dataset.theme,contrast:c});
 }
 /** @param {HTMLElement} el  main#main (contains #stays, #stamps, #info, #who-slot) */
-export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools();mountBookLink(); }
+export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools();mountBookLink();void mountWelcome(ctx); }
 
 export function update(evt) {
   if (!root) return;
@@ -133,11 +134,12 @@ export function renderInfo() {
   $('#info').innerHTML = `<header class="vh"><p class="eyebrow">Know before you go</p><h2>The essentials</h2><p>The small things that make Japan smooth — money, trains, manners, Golden Week.</p></header>
    ${info.length ? `<div class="info-cols"><div class="info-list">${info.slice(0, half).map(item).join('')}</div><div class="info-list">${info.slice(half).map((x, i) => item(x, i + half)).join('')}</div></div>` : `<div class="blank"><b>Coming soon</b><p>Practical notes are being written.</p></div>`}
    <div class="cards2">
-     <div class="panel"><h3>${ic('sun')}Display &amp; sound</h3><p>Stronger contrast outdoors. Station chimes play only when you choose.</p><div class="display-actions"><button class="btn" id="sunlight" type="button" aria-pressed="${contrast()==='more'}">Sunlight</button><button class="btn" id="sound-setting" type="button" aria-pressed="${store('jp27-sound',false)===true}">Station sound</button></div></div>
+     <div class="panel"><h3>${ic('sun')}Display &amp; sound</h3><p>Stronger contrast outdoors. Station chimes play only when you choose.</p><div class="display-actions"><button class="btn" id="sunlight" type="button" aria-pressed="${contrast()==='more'}">Sunlight</button><button class="btn" id="sound-setting" type="button" aria-pressed="${store('jp27-sound',false)===true}">Station sound</button><button type="button" class="btn" id="replay-intro">Replay intro</button></div></div>
      <div class="panel"><h3>${ic('fortune')}Omikuji · today's fortune</h3><p>Shrines sell paper fortunes for ¥100–200. Ours is free: one draw per person per day.</p><div style="margin-top:14px"><button type="button" class="btn shu" data-omikuji="1">Draw a fortune</button></div></div>
      <div class="panel"><h3><span class="pseal ${role || 'none'}" aria-hidden="true">${role ? personGlyph(role) : '?'}</span>${role ? `You are ${esc(nameOf(role))}` : 'Who are you?'}</h3><p id="sync-line">${lastSync === 'live' ? 'Live — hearts and stamps sync with the other phone.' : 'Hearts and stamps sync between both phones.'}</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-who="1">${ic('swap')}Switch person</button><a class="btn" id="hub2" href="../">${ic('back')}All trips</a></div></div>
    </div>`;
   $('#hub2').href = hubUrl();
+  $('#replay-intro').onclick=()=>mountWelcome(context,{replay:true});
   $('#sunlight').onclick=()=>{const c=contrast()==='more'?'normal':'more'; save('jp27-contrast',c);document.documentElement.dataset.contrast=c;displayChanged();};
   $('#sound-setting').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',String(setSound(b.getAttribute('aria-pressed')!=='true')));};
 }

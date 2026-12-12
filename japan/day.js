@@ -16,7 +16,7 @@ export function stampSVG(key, who, it, day) {
   return `<svg class="stamp ${esc(who)}" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">${frame}<use href="#i-${kindOf(it).ic}" x="30" y="22" width="40" height="40" stroke-width="1.7"/></g><text x="50" y="75" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">${personGlyph(her?'her':'me')}</text></svg>`;
 }
 
-let root=null,nav=null,stampGesture=null;
+let root=null,nav=null,dayCtx=null,stampGesture=null;
 const pressKey=el=>{const b=el?.closest?.('[data-stamp],.sb-cell[data-key]');return b?.dataset.stamp||b?.dataset.key;};
 // The shared 450ms ring arms a pointer press. Commit on a clean release so that even a
 // slow pan starting after the ring fills cannot write. Keyboard activation has no pointer.
@@ -24,7 +24,9 @@ export function afterStampHold(key,fn){if(!stampGesture)return fn(false);if(!sta
 
 /** @param {HTMLElement} el  #day   ctx.nav.goDay(id,{source}) changes day */
 export function mount(el, ctx) {
-  root=el;nav=ctx.nav;
+  root=el;nav=ctx.nav;dayCtx=ctx;
+  el.addEventListener('click',e=>{const b=e.target.closest('.tl .open[data-open]');if(!b||e.defaultPrevented)return;e.preventDefault();e.stopPropagation();travelToStop(b.dataset.open);});
+  window.addEventListener('scroll',queueTrail,{passive:true});window.addEventListener('resize',queueTrail,{passive:true});
   const cancel=()=>{if(stampGesture){stampGesture.cancelled=true;stampGesture.confirm=null;}};
   document.addEventListener('pointerdown',e=>{cancel();const key=pressKey(e.target);if(e.isPrimary&&e.button===0)stampGesture=key?{key,id:e.pointerId,x:e.clientX,y:e.clientY}:null;},true);
   document.addEventListener('pointermove',e=>{if(stampGesture?.id===e.pointerId&&Math.hypot(e.clientX-stampGesture.x,e.clientY-stampGesture.y)>8)cancel();},{capture:true,passive:true});
@@ -42,12 +44,14 @@ let cur = null;
 /** day:change detail here also carries {anim:boolean, align:boolean} from app.js */
 export function update(evt) {
   if(!root)return;
+  if(evt.type===EV.VIEW_SHOW){if(evt.detail.tab!=='journey')cancelTravel();queueTrail();return;}
+  if(evt.type===EV.SHEET_OPEN || evt.type===EV.SHEET_CLOSE){queueTrail();return;}
   if(evt.type===EV.STAMP_PRESS){chime('stamp');return;}
-  if(evt.type===EV.TICK_MIN){paintTimeline(evt.detail.ms);return;}
+  if(evt.type===EV.TICK_MIN){paintTimeline(evt.detail.ms);queueTrail();return;}
   if(evt.type===EV.THEME_CHANGE&&cur){paintDayWindow(DAY[cur]);return;}
   if(evt.type!==EV.DAY_CHANGE)return;
   const d=DAY[evt.detail.id];if(!d)return;
-  const first=evt.detail.prev==null;if(!first && evt.detail.prev!==d.id && !['boot','hash'].includes(evt.detail.source))chime('station');cur=d.id;cancelDoors();renderDay(d);
+  const first=evt.detail.prev==null;if(!first && evt.detail.prev!==d.id && !['boot','hash'].includes(evt.detail.source))chime('station');cur=d.id;cancelTravel();cancelDoors();renderDay(d);
   if(!first && evt.detail.align){
     const want=$('.hdr').offsetHeight+($('.wf-scrubber')?.offsetHeight||0)+4, top=root.getBoundingClientRect().top;
     if(top<want-8 || top>innerHeight*.55)window.scrollTo(0,scrollY+top-want);
@@ -138,7 +142,9 @@ function renderDay(d) {
   if(!root.querySelector('.day-grid')){
     const art=$('#day-3d-slot');
     root.innerHTML='<div class="day-grid"><aside class="day-side"><section class="sign"><div class="sign-head"></div><div class="sign-body"></div></section></aside><div class="day-main"></div></div>';
-    if(art)$('.sign-body',root).before(art);
+    if(art){const frame=document.createElement('div'),band=document.createElement('div');frame.className='trail-window';band.className='trail-band';frame.append(band);$('.sign-body',root).before(frame);band.append(art);
+      const cap=document.createElement('div');cap.className='trail-caption';cap.innerHTML='<span></span><button type="button" aria-label="Hide compact trail">Hide trail</button>';band.append(cap);cap.lastElementChild.onclick=()=>{trailHidden=cur;queueTrail();};new MutationObserver(queueTrail).observe(art,{childList:true});}
+
   }
   const sign=$('.sign',root), focused=document.activeElement?.closest('.dh-nav [data-day]');sign.style.setProperty('--c',`var(${c.v})`);sign.setAttribute('aria-label',`Day ${i}`);
   $('.sign-head',root).innerHTML=`      <div class="dh-top"><p class="eyebrow"><b>${stationBadge(d)}${esc(stationPlace(d))}</b><span>${i ? `Day ${i}` : 'Departure'} · ${dEn(d.date)}</span></p>
@@ -156,7 +162,37 @@ function renderDay(d) {
     ${next ? `<button type="button" class="day-next" data-day="${esc(next.id)}"><span><small>Next · ${dEn(next.date)} · ${esc(next.city || '')}</small><b>${esc(next.title || next.city || '')}</b></span>${ic('arrow')}</button>` : ''}
    `;
   if(focused){const direction=focused.getAttribute('aria-label')?.startsWith('Previous')?'Previous':'Next';const btn=$(`.dh-nav [aria-label^="${direction}"]:not(:disabled)`,root)||$('.dh-nav button:not(:disabled)',root);btn?.focus({preventScroll:true});}
-  paintAll(root);wireStampPresses(root);paintTimeline(now());
+  paintAll(root);wireStampPresses(root);paintTimeline(now());trailDay=d;trailHidden=null;trailRows=[...root.querySelectorAll('.tl-i')];trailVersion++;queueTrail();
+}
+/* Keep one renderer mounted. A reserved window prevents a scroll jump when its band pins. */
+let trailDay=null,trailRows=[],trailVersion=0,paintedVersion=-1,trailHero=null,trailCompact=false,trailHidden=null,trailRaf=0,travelJob=null;
+const controller=()=>dayCtx?.getHero?.() || (typeof dayCtx?.hero==='function'?dayCtx.hero():dayCtx?.hero) || window.__tabiji?.hero3d;
+function queueTrail(){if(!trailRaf)trailRaf=requestAnimationFrame(paintTrail);}
+function paintTrail(){
+  trailRaf=0;if(!trailDay||!root)return;const frame=root.querySelector('.trail-window'),main=root.querySelector('.day-main');if(!frame||!main)return;
+  const hero=controller(),ready=!!hero,changed=hero!==trailHero||paintedVersion!==trailVersion;
+  if(ready&&changed){hero.setCouple?.(true);hero.setTrail?.(cur,trailDay.items.filter(it=>!it._removed));trailHero=hero;paintedVersion=trailVersion;}
+  const visible=!document.hidden&&!document.querySelector('#v-journey')?.hidden,top=(document.querySelector('.hdr')?.offsetHeight||0)+(document.querySelector('.wf-scrubber')?.offsetHeight||0),r=main.getBoundingClientRect();
+  const narrow=matchMedia('(max-width:899px)').matches,compact=!!(visible&&trailHidden!==cur&&r.top<top-12&&r.bottom>top+180&&innerHeight>400);
+  frame.classList.toggle('is-compact',compact);if(changed||compact!==trailCompact)hero?.setCompact?.(compact);trailCompact=compact;
+  if(compact){const box=(narrow?root:frame).getBoundingClientRect();frame.style.setProperty('--trail-left',box.left+'px');frame.style.setProperty('--trail-width',box.width+'px');frame.style.setProperty('--trail-top',top+'px');}
+  if(!visible||!trailRows.length||travelJob||document.querySelector('dialog[open]'))return;
+  const target=top+(narrow&&compact?Math.min(140,innerHeight*.18):0)+52,ys=trailRows.map(el=>el.getBoundingClientRect().top);
+  let i=0;while(i+1<ys.length&&ys[i+1]<=target)i++;const part=i+1<ys.length?Math.max(0,Math.min(1,(target-ys[i])/Math.max(1,ys[i+1]-ys[i]))):0;
+  const p=(i+(RM.matches?0:part))/Math.max(1,ys.length-1);if(changed||paintTrail.p!==p){hero?.setTrailProgress?.(p,{scrub:true});paintTrail.p=p;}
+  const cap=frame.querySelector('.trail-caption span'),text=`${stationNo(trailDay)} · Stop ${i+1} of ${ys.length}`;if(cap&&cap.textContent!==text)cap.textContent=text;
+}
+function cancelTravel(){travelJob?.(false);}
+function travelToStop(key){
+  cancelTravel();const hero=controller(),items=trailDay?.items.filter(it=>!it._removed)||[],idx=items.findIndex(it=>it.id===key);
+  if(idx<0||RM.matches||!hero?.travelTo){nav.open(key);return;}
+  const it=items[idx],leg=it.transit||items[idx-1]?.transit,mode=({walk:'walk',taxi:'taxi',ferry:'boat',boat:'boat',train:'train',metro:'train',shinkansen:'train',bus:'train'})[leg?.mode]||'walk';
+  const prompt=document.createElement('div');prompt.className='trail-travel';prompt.innerHTML=`<span role="status">${esc(({walk:'Walking',train:'Riding',taxi:'Driving',boat:'Sailing'})[mode])} to ${esc(it.title)}</span><button class="btn" type="button">Open now</button>`;document.body.append(prompt);
+  let ended=false,timer;const stopKey=e=>{if(e.key==='Escape'){e.preventDefault();finish(true);}};
+  function finish(open){if(ended)return;ended=true;clearTimeout(timer);document.removeEventListener('keydown',stopKey,true);prompt.remove();travelJob=null;
+    if(open){const moment=dayCtx.roles?.momentFor?.(key);hero.gesture?.(moment?.gesture||'point');nav.open(key);}queueTrail();}
+  travelJob=finish;prompt.querySelector('button').onclick=()=>finish(true);document.addEventListener('keydown',stopKey,true);timer=setTimeout(()=>finish(true),1200);
+  try{Promise.resolve(hero.travelTo(idx,{mode})).then(()=>finish(true),()=>finish(true));}catch{finish(true);}
 }
 function paintTimeline(ms){
   const list=root?.querySelector('.tl');if(!cur||!list)return;
