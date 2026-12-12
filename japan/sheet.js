@@ -38,7 +38,7 @@ export function open(id) {
       ${prev ? `<a class="btn" href="${dirUrl(mapsQ(prev, day), q, t.mode)}" target="_blank" rel="noopener">${ic('dir')}From ${esc(prev.title.length > 18 ? prev.title.slice(0, 17) + '…' : prev.title)}</a>` : ''}
       ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">${ic('link')}Website</a>` : ''}
     </div>
-    ${stampable(it) ? `<p class="pline"><span class="ph" hidden></span><span class="mutual" hidden>Both ♥</span></p>` : ''}
+    ${stampable(it) ? `<p class="pline"><span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both</span></p>` : ''}
     ${it.transit ? `<div class="sh-sec"><h3>Getting there</h3><div class="ticket m-${esc(t.mode || 'train')}"><p class="tk-h"><em>${m ? m.en : 'Transit'}</em>${t.line ? `<span class="tk-line">${esc(t.line)}</span>` : ''}</p>${t.from || t.to ? `<div class="tk-r">${esc(t.from || '')} <span class="ar">→</span> ${esc(t.to || '')}</div>` : ''}<div class="tk-m">${t.duration ? `<span>${ic('clock')}${esc(str(t.duration))}</span>` : ''}${t.cost ? `<span>${ic('yen')}${esc(str(t.cost))}</span>` : ''}</div>${t.note ? `<p class="tk-note">${esc(str(t.note))}</p>` : ''}</div></div>` : ''}
     ${has(it.about) ? `<div class="sh-sec"><h3>About</h3><p>${esc(str(it.about))}</p></div>` : ''}
     ${has(it.cool) ? `<div class="sh-sec"><h3>Why it's special</h3><p class="cool">${ic('spark')}<span>${esc(str(it.cool))}</span></p></div>` : ''}
@@ -65,7 +65,7 @@ function optHTML(it, o, day) {
   return `<article class="opt" data-k="${esc(key)}" data-optcard="1"><h4>${esc(o.title)}</h4>${o.ja ? `<p class="ja" lang="ja">${esc(o.ja)}</p>` : ''}${o.about ? `<p>${esc(str(o.about))}</p>` : ''}${has(o.cool) ? `<p class="cool">${ic('spark')}<span>${esc(str(o.cool))}</span></p>` : ''}
    ${o.price || o.hours ? `<p class="meta">${o.price ? `<span>${ic('yen')}${esc(str(o.price))}</span>` : ''}${o.hours ? `<span>${ic('clock')}${esc(str(o.hours))}</span>` : ''}</p>` : ''}
    ${arr(o.tips).length ? `<ul class="tips" style="margin-top:10px">${arr(o.tips).map(x => `<li>${esc(str(x))}</li>`).join('')}</ul>` : ''}
-   <div class="row">${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>Both ♥ · our pick</span><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${o.url ? `<a class="lk" style="margin-left:0" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('link')}Site</a>` : ''}</div></article>`;
+   <div class="row">${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both · our pick</span><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${o.url ? `<a class="lk" style="margin-left:0" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('link')}Site</a>` : ''}</div></article>`;
 }
 /** Close (animated); fromPop = triggered by history back. Emits sheet:close. */
 export function close(fromPop) {

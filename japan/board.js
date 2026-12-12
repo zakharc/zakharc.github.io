@@ -3,7 +3,8 @@ import { EV } from './contracts.js';
 import { $, esc, ic, arr, hm, dDM, dEn, dur, parseISO, JST, CET, now, DAY, DAYS, TRIP, FLAT, DEP, ARR, HOME, nameOf } from './core.js';
 import { role, other, countStamps, presence } from './marks.js';
 
-const HERO_ART = `<svg viewBox="0 0 180 120" aria-hidden="true"><defs><radialGradient id="hsun" cx="40%" cy="36%" r="68%"><stop offset="0" style="stop-color:#ff9c7c"/><stop offset=".72" style="stop-color:var(--shu)"/></radialGradient><radialGradient id="hglow"><stop offset=".55" style="stop-color:var(--shu)" stop-opacity=".13"/><stop offset="1" style="stop-color:var(--shu)" stop-opacity="0"/></radialGradient></defs><circle cx="122" cy="44" r="52" fill="url(#hglow)"/><circle cx="122" cy="44" r="27" fill="url(#hsun)"/><path d="M46 119l46-41c5-4.4 8.6-6.4 13-6.4h7c4.4 0 8 2 13 6.4l53 41" style="fill:var(--surface);stroke:var(--ink3)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M95 82l6 3.6 5.5-3.4 5.5 4 5.5-4 5.5 3.4 5-3" fill="none" style="stroke:var(--ink3)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/></svg>`;
+import { poster } from './art.js';
+function paintPoster() { const slot=$('#hero-art-slot'); if(slot){slot.hidden=false;slot.setAttribute('aria-hidden','true');slot.innerHTML=poster('shinkansen',{theme:document.documentElement.dataset.theme}).replaceAll('jp-shinkansen-','cover-shinkansen-');} }
 
 let root = null;
 /** @param {HTMLElement} el  the board wrap (#board: contains #hero and #todo-slot) */
@@ -13,6 +14,7 @@ export function mount(el, ctx) { root = el; renderHero(); renderTodo(); }
 export function update(evt) {
   if (!root) return;
   if (evt.type === EV.TICK_SEC) tickHero(evt.detail.force);
+  else if (evt.type === EV.THEME_CHANGE) paintPoster();
   else if (evt.type === EV.PRESENCE || evt.type === EV.ROLE_CHANGE) renderPresence();
 }
 
@@ -20,7 +22,7 @@ function renderHero() {
   const nights = Math.round((parseISO(TRIP.end) - parseISO(TRIP.start)) / 864e5);
   const route = [...new Set(DAYS.filter(d => d.city && d.city !== 'Munich').map(d => d.city))];
   const cities = DAYS.reduce((a, d) => { if (d.city && d.city !== 'Munich' && a[a.length - 1] !== d.city) a.push(d.city); return a; }, []);
-  $('#hero', root).innerHTML = `<div class="hero-art" aria-hidden="true">${HERO_ART}</div>
+  $('#hero', root).innerHTML = `
    <div class="hero-l">
      <p class="eyebrow">Golden Week · ${esc(String(TRIP.start || '2027').slice(0, 4))}</p>
      <h1>${esc(TRIP.title || 'Japan')}</h1>
@@ -29,6 +31,7 @@ function renderHero() {
      <p class="presence" id="presence" hidden><b aria-hidden="true"></b><span></span></p>
    </div>
    <div class="hero-r" id="hero-live" aria-live="off"></div>`;
+  $('#hero',root).prepend($('#hero-art-slot',root));paintPoster();
   heroMode = '';
   tickHero(true); renderPresence();
 }

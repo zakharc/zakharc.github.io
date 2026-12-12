@@ -32,7 +32,7 @@ bus.on('*', (detail, type) => { const evt = { type, detail }; mounted.forEach(m 
 /* ================= header: who / sync / theme ================= */
 function paintWho() {
   const r = marks.role; document.documentElement.classList.toggle('me-her', r === 'her');
-  const s = $('#who-seal'); s.className = 'pseal ' + (r || 'none'); s.textContent = r ? initial(r) : '?';
+  const s = $('#who-seal'); s.className = 'pseal ' + (r || 'none'); s.textContent = r ? (r === 'me' ? '●' : '◆') : '?';
   $('#btn-who').setAttribute('aria-label', r ? `You are ${nameOf(r)} — switch person` : 'Who is using this phone?');
   $('#hub').href = marks.hubUrl(); if ($('#hub2')) $('#hub2').href = marks.hubUrl();
 }
@@ -48,9 +48,9 @@ bus.on(EV.MARK_CHANGE, ({ key, remote }) => {
 });
 
 function applyTheme(t) {
-  document.documentElement.dataset.theme = t; $('#meta-theme').content = t === 'dark' ? '#111113' : '#f8f7f4';
+  document.documentElement.dataset.theme = t; $('#meta-theme').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   const b = $('#btn-theme'); b.innerHTML = ic(t === 'dark' ? 'sun' : 'moon'); b.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-  bus.emit(EV.THEME_CHANGE, { theme: t, contrast: matchMedia('(prefers-contrast: more)').matches ? 'more' : 'normal' });
+  bus.emit(EV.THEME_CHANGE, { theme: t, contrast: document.documentElement.dataset.contrast || (matchMedia('(prefers-contrast: more)').matches ? 'more' : 'normal') });
 }
 applyTheme(document.documentElement.dataset.theme);
 $('#btn-theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save('jp27-theme', t); applyTheme(t); };
@@ -150,7 +150,7 @@ function boot(t) {
   paintBadge();
   const go = () => { sync.start(); load3D(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
 }
-function offline() { $('#day').innerHTML = `<div class="blank">${day.ENSO}<b>Offline</b><p>Couldn't load the plan. Connect once and it will be kept on this phone.</p></div>`; }
+function offline() { $('#day').innerHTML = `<div class="blank"><b>Offline</b><p>Couldn't load the plan. Connect once and it will be kept on this phone.</p></div>`; }
 /* trip.json: network first with a 4 s timeout, then the cached copy (jp27-trip) */
 (function load() {
   const cached = () => store('jp27-trip', null);
