@@ -24,9 +24,9 @@ function atlas(items,compact) {
   }
   const trips=items.map((s,i)=>({...s,i})).filter(s=>branch(s.rail));
   return `<section class="wf-atlas" aria-label="Station index"><div class="wf-atlas-head"><button type="button" class="wf-index-toggle" aria-expanded="${!compact}" aria-controls="rail-directory">${items.length} stations <span aria-hidden="true">⌄</span></button><span><b class="wf-holiday">GW</b> Golden Week</span></div>
-    <div class="wf-shortcuts"${compact?'':' hidden'}>${trips.map(s=>`<button type="button" class="wf-branch-link" data-index="${s.i}" data-rail="${esc(s.rail)}" aria-label="${esc(s.label)}"><span class="badge-station">${esc(s.code)}</span>${esc(s.city)}</button>`).join('')}</div>
+    <div class="wf-shortcuts"${compact?'':' hidden'}>${trips.map(s=>`<button type="button" class="wf-branch-link" data-index="${s.i}" data-rail="${esc(s.rail)}"><span class="badge-station">${esc(s.code)}</span> ${esc(s.city)}<span class="sr"> · Day ${s.i} · ${esc(s.date)}</span></button>`).join('')}</div>
     <div class="wf-groups" id="rail-directory"${compact?' hidden':''}>${groups.map(g=>`<div class="wf-group${branch(g.rail)?' wf-branch':''}" data-rail="${esc(g.rail)}" style="--count:${g.days.length}">
-      <p class="wf-city">${esc(g.name.replace(' / ','/'))}</p><div class="wf-stops">${g.days.map(s=>`<button class="wf-stop" type="button" data-index="${s.i}" aria-label="${esc(s.label+(s.holiday?' · '+s.holiday+' · Golden Week':''))}"><span class="wf-node" aria-hidden="true"></span><span class="badge-station">${esc(s.code)}</span>${s.holiday?`<span class="wf-holiday" title="${esc(s.holiday)}">GW</span>`:''}</button>`).join('')}</div></div>`).join('')}</div></section>`;
+      <p class="wf-city">${esc(g.name.replace(' / ','/'))}</p><div class="wf-stops">${g.days.map(s=>`<button class="wf-stop" type="button" data-index="${s.i}"><span class="wf-node" aria-hidden="true"></span><span class="badge-station">${esc(s.code)}</span>${s.holiday?`<span class="wf-holiday" title="${esc(s.holiday)}">GW</span>`:''}<span class="sr"> · Day ${s.i} · ${esc(s.city)} · ${esc(s.date)}${s.holiday?' · '+esc(s.holiday)+' · Golden Week':''}</span></button>`).join('')}</div></div>`).join('')}</div></section>`;
 }
 function track(items) {
   const last = items.length-1;
