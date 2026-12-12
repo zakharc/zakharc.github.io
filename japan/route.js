@@ -116,7 +116,7 @@ export function mount(el,ctx) {
     readoutBadge:slider.querySelector('.badge-station'),place:slider.querySelector('strong'),date:slider.querySelector('.wf-readout-date'),
     dispose(){ if (active !== a) return; a.abort.abort(); el.replaceChildren(); el.classList.remove('wf-route'); active = null; }};
   active = a; wire(a);
-  const replay=document.createElement('button');replay.type='button';replay.className='rail-replay';replay.textContent='Replay arrival';el.querySelector('.wf-atlas').append(replay);a.replay=replay;
+  const replay=document.createElement('button');replay.type='button';replay.className='rail-replay';replay.textContent='Replay arrival';el.querySelector('.wf-atlas').append(replay);a.replay=replay;a.followToday=!location.hash||location.hash==='#journey';
   replay.onclick=()=>{const arrival=arrivalFor(ctx,ctx.T.days[a.current]);if(arrival)playCityInterlude(ctx,arrival.from,arrival.to,{replay:true});};
   const id = board.day?.id || (board.phase === 'after' ? items.at(-1).id : items[0].id);
   select(Math.max(0,items.findIndex(s=>s.id===id)),false);replay.hidden=!arrivalFor(ctx,ctx.T.days[a.current]);return a.dispose;
@@ -124,9 +124,16 @@ export function mount(el,ctx) {
 export function update(evt) {
   if(!active)return;
   const {ctx}=active;
-  if(evt.type===EV.TICK_MIN){const d=ctx.core.getBoard(evt.detail.ms).day;const prev=active.liveDay;active.liveDay=d?.id;if(prev&&d?.id!==prev&&d?.id===active.items[active.current].id){const arrival=arrivalFor(ctx,d);if(arrival?.first===d.id)void playCityInterlude(ctx,arrival.from,arrival.to);}return;}
+  if(evt.type===EV.TICK_MIN){
+    const b=ctx.core.getBoard(evt.detail.ms),d=b.inAir?ctx.T.flat.find(r=>r.it.kind==='flight'&&r.st===b.inAir.dep)?.day||b.day:b.day;
+    const prev=active.liveDay;active.liveDay=d?.id;
+    if(prev&&d&&prev!==d.id&&b.phase==='trip'&&active.followToday&&!document.hidden&&!document.querySelector('dialog[open],.sb-overlay')&&!document.querySelector('#v-journey')?.hidden){
+      if(active.items[active.current].id===prev)ctx.nav.goDay(d.id,{source:'clock',noHash:true,anim:false});
+      const arrival=arrivalFor(ctx,d);if(d.id===active.items[active.current].id&&arrival?.first===d.id)void playCityInterlude(ctx,arrival.from,arrival.to);
+    }return;
+  }
   if(evt.type!==EV.DAY_CHANGE)return;
-  const {id,prev,source}=evt.detail,i=active.items.findIndex(s=>s.id===id);if(i<0)return;select(i,false);
+  const {id,prev,source}=evt.detail,i=active.items.findIndex(s=>s.id===id);if(i<0)return;select(i,false);if(source!=='boot'&&source!=='clock')active.followToday=id===active.liveDay;
   const arrival=arrivalFor(ctx,ctx.T.days[i]);active.replay.hidden=!arrival;
   if(prev&&arrival?.first===id&&['route','nav','swipe','key'].includes(source))void playCityInterlude(ctx,arrival.from,arrival.to);
 }

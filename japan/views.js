@@ -6,7 +6,8 @@ import { stampSVG, personGlyph, stationBadge, stationPlace, unresolvedVotes, vot
 
 import { mountOmikuji, setSound } from './delights.js';
 import { openStampBook, closeStampBook } from './stampbook.js';
-import { mountWelcome } from './welcome.js';
+import { mountWelcome, displayName } from './welcome.js';
+import { openReview, openSummary, resolveRoles, rolesFor, effectivePlan } from './review.js';
 let root = null, context, lastSync = 'off';
 const contrastQuery=matchMedia('(prefers-contrast: more)');
 const contrast=()=>document.documentElement.dataset.contrast || (contrastQuery.matches?'more':'normal');
@@ -16,11 +17,13 @@ function displayChanged(){
   context.bus.emit(EV.THEME_CHANGE,{theme:document.documentElement.dataset.theme,contrast:c});
 }
 /** @param {HTMLElement} el  main#main (contains #stays, #stamps, #info, #who-slot) */
-export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools();mountBookLink();void mountWelcome(ctx); }
+export function mount(el, ctx) { root=el;context=ctx;$('#btn-who')?.setAttribute('title','Traveller menu');$('#btn-who')?.setAttribute('aria-haspopup','dialog');contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools();mountBookLink();mountReviewEntry(ctx);if(!ctx.play?.welcome)void mountWelcome(ctx); }
 
 export function update(evt) {
   if (!root) return;
   const vis = id => !$('#v-' + id).hidden;
+  if(['review:change','approve:change','plan:change','names:change',EV.MARK_CHANGE,EV.ROLE_CHANGE].includes(evt.type))queueReviewEntry();
+  if(evt.type==='plan:change'){queueVotes();if(vis('stamps'))renderStamps();if(searchDialog?.open)renderSearch();}
   switch (evt.type) {
     case EV.VIEW_SHOW: if(evt.detail.tab!=='stamps')closeStampBook();if(evt.detail.tab==='stays')renderStays();if(evt.detail.tab==='stamps'){renderStamps();if(requestedBook){requestedBook=false;showBook();}}if(evt.detail.tab==='info')renderInfo();break;
     case EV.MARK_CHANGE: if(vis('stamps')&&evt.detail.kind==='stamps')renderStamps(); if(['picks','hearts'].includes(evt.detail.kind)) queueVotes();if(searchDialog?.open && filters.has('ours'))renderSearch();break;
@@ -84,9 +87,9 @@ export function renderStays() {
 
 /* ================= stamp book ================= */
 export function renderStamps() {
-  const runs = []; DAYS.forEach(d => { const its = d.items.filter(stampable); const l = runs[runs.length - 1]; if (l && l.city === d.city) l.list.push(...its.map(it => ({ it, d }))); else runs.push({ city: d.city, list: its.map(it => ({ it, d })) }); });
-  const total = Object.keys(ITEM).filter(k => stampable(ITEM[k].it)).length, me = countStamps('me'), her = countStamps('her');
-  const both = Object.keys(ITEM).filter(k => stamp(k, 'me') && stamp(k, 'her')).length, any = Object.keys(ITEM).filter(k => stamp(k, 'me') || stamp(k, 'her')).length;
+  const plan=effectivePlan(context),runs=[];plan.days.forEach(d => { const its = d.items.filter(stampable); const l = runs[runs.length - 1]; if (l && l.city === d.city) l.list.push(...its.map(it => ({ it, d }))); else runs.push({ city: d.city, list: its.map(it => ({ it, d })) }); });
+  const keys=Object.keys(plan.itemById).filter(k=>stampable(plan.itemById[k].it)),total=keys.length,me=keys.filter(k=>stamp(k,'me')).length,her=keys.filter(k=>stamp(k,'her')).length;
+  const both = Object.keys(plan.itemById).filter(k => stamp(k, 'me') && stamp(k, 'her')).length, any = Object.keys(plan.itemById).filter(k => stamp(k, 'me') || stamp(k, 'her')).length;
   $('#stamps').innerHTML = `<header class="vh"><p class="eyebrow">Stamp book</p><h2>Collected stamps</h2><p>Hold <b>Stamp</b>, then release. Enter or Space stamps immediately; scrolling never does. ${personGlyph('me')} ${esc(nameOf('me'))} stamps in pink; ${personGlyph('her')} ${esc(nameOf('her'))} in teal.</p></header>
    <button class="btn btn-go eki-launch" type="button" data-open-book>${ic('book')}Open stamp book</button><div class="sbook-stats"><div class="me"><b>${me}</b><span>● ${esc(nameOf('me'))}</span></div><div class="her"><b>${her}</b><span>◆ ${esc(nameOf('her'))}</span></div><div><b>${both}</b><span>Together</span></div></div>
    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${any}" aria-label="Stops visited"><i style="width:${total ? Math.round(any / total * 100) : 0}%"></i></div>
@@ -116,7 +119,7 @@ function showBook(){
   const prior=document.activeElement;
   const focusOff=context.bus.on(EV.MARK_CHANGE,d=>{const e=document.activeElement;if(d.kind!=='stamps'||!e?.closest('.sb-overlay')||!e.dataset.key)return;
     const k=e.dataset.key;queueMicrotask(()=>{if(!e.isConnected&&document.activeElement===document.body)$(`.sb-overlay [data-key="${CSS.escape(k)}"]`)?.focus({preventScroll:true});});});
-  openStampBook({...context,marks:guardedMarks},{city});const overlay=$('.sb-overlay');if(!overlay){focusOff();return;}
+  openStampBook({...context,T:effectivePlan(context),marks:guardedMarks},{city});const overlay=$('.sb-overlay');if(!overlay){focusOff();return;}
   const behind=[$('.skip'),$('.hdr'),$('#tabs'),$('#main')].filter(e=>e&&!e.inert);behind.forEach(e=>e.inert=true);
   const trap=e=>{if(e.key!=='Tab'||$('dialog[open]'))return;const buttons=$$('button:not(:disabled)',overlay),first=buttons[0],last=buttons.at(-1),focused=document.activeElement;
     if(e.shiftKey&&(focused===first||!overlay.contains(focused))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(focused===last||!overlay.contains(focused))){e.preventDefault();first?.focus();}};
@@ -134,6 +137,7 @@ export function renderInfo() {
   $('#info').innerHTML = `<header class="vh"><p class="eyebrow">Know before you go</p><h2>The essentials</h2><p>The small things that make Japan smooth — money, trains, manners, Golden Week.</p></header>
    ${info.length ? `<div class="info-cols"><div class="info-list">${info.slice(0, half).map(item).join('')}</div><div class="info-list">${info.slice(half).map((x, i) => item(x, i + half)).join('')}</div></div>` : `<div class="blank"><b>Coming soon</b><p>Practical notes are being written.</p></div>`}
    <div class="cards2">
+     <div class="panel"><h3>${ic('heart')}Plan together</h3><p>Review one stop at a time, then share your chosen itinerary.</p><div class="display-actions"><button type="button" class="btn" data-review-entry>Review the plan</button><button type="button" class="btn" data-summary-entry>Journey summary</button></div></div>
      <div class="panel"><h3>${ic('sun')}Display &amp; sound</h3><p>Stronger contrast outdoors. Station chimes play only when you choose.</p><div class="display-actions"><button class="btn" id="sunlight" type="button" aria-pressed="${contrast()==='more'}">Sunlight</button><button class="btn" id="sound-setting" type="button" aria-pressed="${store('jp27-sound',false)===true}">Station sound</button><button type="button" class="btn" id="replay-intro">Replay intro</button></div></div>
      <div class="panel"><h3>${ic('fortune')}Omikuji · today's fortune</h3><p>Shrines sell paper fortunes for ¥100–200. Ours is free: one draw per person per day.</p><div style="margin-top:14px"><button type="button" class="btn shu" data-omikuji="1">Draw a fortune</button></div></div>
      <div class="panel"><h3><span class="pseal ${role || 'none'}" aria-hidden="true">${role ? personGlyph(role) : '?'}</span>${role ? `You are ${esc(nameOf(role))}` : 'Who are you?'}</h3><p id="sync-line">${lastSync === 'live' ? 'Live — hearts and stamps sync with the other phone.' : 'Hearts and stamps sync between both phones.'}</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-who="1">${ic('swap')}Switch person</button><a class="btn" id="hub2" href="../">${ic('back')}All trips</a></div></div>
@@ -153,13 +157,15 @@ export function openOmikuji() {
 const pickRole = w => { setRole(w); toast(`Hi ${esc(nameOf(w))} — your ink is ${w === 'me' ? '● pink' : '◆ teal'}.`, w); };
 export function openWho() {
   const dl = $('#whodlg'), on = lastSync;
-  dl.innerHTML = `<button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button><p class="eyebrow">Welcome</p><h2 id="who-title">Who's holding this phone?</h2><p class="sub">Your hearts and stamps are inked in your colour and synced to the other phone.</p>
+  dl.innerHTML = `<button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button><p class="eyebrow">Journey menu</p><h2 id="who-title">${role?'Traveller menu':"Who’s holding this phone?"}</h2><p class="sub">Your hearts and stamps are inked in your colour and synced to the other phone.</p>
    <div class="picks">${['me', 'her'].map(w => `<button type="button" class="pick" data-role="${w}" aria-pressed="${role === w}"><span class="pseal ${w}" aria-hidden="true">${personGlyph(w)}</span><b>${esc(nameOf(w))}</b><small>${w === 'me' ? 'Pink ink' : 'Teal ink'}</small></button>`).join('')}</div>
+   <nav class="traveller-tools" aria-label="Journey menu"><button type="button" class="btn" data-menu-tool="review">Review the plan</button><button type="button" class="btn" data-menu-tool="summary">Journey summary</button><button type="button" class="btn" data-menu-tool="replay">Replay intro</button>${context?.play?.game && $('#btn-play') && !$('#btn-play').hidden?'<button type="button" class="btn" data-menu-tool="game">Play the game</button>':''}</nav>
    <div class="kv"><div><span>Sync</span><b>${on === 'live' ? 'Live' : on === 'wait' ? 'Connecting…' : on === 'err' ? 'Offline — saved on this phone' : 'Local only'}</b></div>${SCRATCH ? `<div><span>Test doc</span><b>${esc(TRIP_ID)}</b></div>` : ''}</div>
    ${role ? '' : `<button type="button" class="linkbtn" id="who-skip">Just looking</button>`}`;
   openDlg(dl);
   $('.sh-close', dl).onclick = () => closeDlg(dl);
   $$('.pick', dl).forEach(b => b.onclick = () => { closeDlg(dl); pickRole(b.dataset.role); });
+  $$('[data-menu-tool]',dl).forEach(b=>b.onclick=()=>{const action=b.dataset.menuTool;closeDlg(dl);if(action==='review')void openReview(context);else if(action==='summary')void openSummary(context);else if(action==='replay')void mountWelcome(context,{replay:true});else if(action==='game')void context.play.game();});
   const sk = $('#who-skip', dl); if (sk) sk.onclick = () => closeDlg(dl);
 }
 /** true if a role is set; otherwise opens the who-dialog (user-initiated actions only). */
@@ -172,6 +178,10 @@ function renderWhoBanner() {
   let later = false; try { later = sessionStorage.getItem(LATER) === '1'; } catch (e) {}
   if (role || later) { slot.innerHTML = ''; slot.hidden = true; return; }
   slot.hidden = false;
+  if(context&&!['inair','trip'].includes(context.core.getBoard(now()).phase)){
+    slot.innerHTML=`<section class="who-banner" aria-label="Choose your traveller"><p><b>Two travellers, one plan.</b></p><button type="button" class="btn" data-choose-player>Choose player</button><button type="button" class="ib who-later" aria-label="Just looking — hide">${ic('close')}</button></section>`;
+    slot.querySelector('[data-choose-player]').onclick=()=>mountWelcome(context,{replay:true,selectOnly:true});slot.querySelector('.who-later').onclick=()=>{try{sessionStorage.setItem(LATER,'1');}catch{}renderWhoBanner();};return;
+  }
   slot.innerHTML = `<section class="who-banner" aria-label="Who is using this phone">
     <p><b>Who's here?</b></p>
     <div class="who-btns">${['me', 'her'].map(w => `<button type="button" class="who-chip ${w}" data-pick-role="${w}"><span class="pseal ${w}" aria-hidden="true">${personGlyph(w)}</span>${esc(nameOf(w))}</button>`).join('')}</div>
@@ -210,7 +220,7 @@ function mountJourneyTools(){
     if(e.key==='Enter'&&e.target===input&&hits[0]){e.preventDefault();hits[0].click();}
   });
   document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;e.preventDefault();if(!needRole())return;
-    const id=b.closest('[data-owner]')?.dataset.owner, it=ITEM[id]?.it;
+    const id=b.closest('[data-owner]')?.dataset.owner, it=effectivePlan(context).itemById[id]?.it;
     if(!it?.options.some(o=>context.core.optKey(it,o)===b.dataset.pick))return;
     context.marks.pick(id,context.marks.pickOf(id,role)===b.dataset.pick?null:b.dataset.pick);
   });
@@ -224,7 +234,7 @@ function queueVotes(){if(refreshQueued)return;refreshQueued=true;queueMicrotask(
 function renderDecisions(first=false,rows=unresolvedVotes()){
   const list=$('.utility-content',decisionsDialog), active=document.activeElement, key=list.contains(active)?active.closest('[data-pick]')?.dataset.pick:null;
   const expanded=new Set($$('details[open]',list).map(d=>d.dataset.voteDay));const grouped=new Map();
-  for(const row of rows){if(!grouped.has(row.dayId))grouped.set(row.dayId,[]);grouped.get(row.dayId).push(ITEM[row.itemId].it);}
+  for(const row of rows){if(!grouped.has(row.dayId))grouped.set(row.dayId,[]);grouped.get(row.dayId).push(effectivePlan(context).itemById[row.itemId].it);}
   if(first){expanded.clear();const today=context.core.getBoard(now()).day?.id;expanded.add(grouped.has(today)?today:grouped.keys().next().value);}
   list.innerHTML=`<p class="tool-intro"><b>${rows.length} ${rows.length===1?'stop':'stops'} to decide.</b> Both pick the same option to agree. A heart just means you like it.</p>`+
     (rows.length?[...grouped].map(([id,items])=>{const d=context.T.dayById[id];return `<details class="decision-day" data-vote-day="${esc(id)}" ${expanded.has(id)?'open':''}><summary>${stationBadge(d)}<span>${esc(stationPlace(d))}<small>${dEn(d.date)}</small></span><b>${items.length}</b>${ic('chev')}</summary><div class="decision-group">${items.map(it=>`<article><header><time>${esc(it.t)}</time>${voteStatus(it.id)}</header><h3>${esc(it.title)}</h3><ul class="vote-list">${it.options.map(o=>voteRow(it,o,false)).join('')}</ul></article>`).join('')}</div></details>`;}).join(''):'<p class="tool-empty">All agreed ✓</p>');
@@ -241,7 +251,7 @@ function dayMatches(term){
 }
 function renderSearch(){const list=$('#search-results'),term=$('#trip-query').value.trim();results=[];
   if(!term&&!filters.size){const recent=recentTerms();list.innerHTML=`<p class="tool-intro">Search your itinerary, stays and Know-how offline.</p><h3>${recent.length?'Recent searches':'Try a search'}</h3><div class="recent-terms">${(recent.length?recent:['Shibuya','Nara','Suica']).map(s=>`<button type="button" data-term="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;$('#search-count').textContent='';return;}
-  const raw=context.search.search(term,{filters:[...filters],ms:now(),limit:250}),days=dayMatches(term),all=[...days,...raw],grouped=new Map();
+  const raw=context.search.search(term,{filters:[...filters],ms:now(),limit:250}).filter(h=>!['item','option'].includes(h.type)||effectivePlan(context).itemById[h.itemId||h.id]),days=dayMatches(term),all=[...days,...raw],grouped=new Map();
   for(const hit of all){if(!grouped.has(hit.type))grouped.set(hit.type,[]);grouped.get(hit.type).push(hit);}
   $('#search-count').textContent=`${all.length} results`;
   list.innerHTML=all.length?[...grouped].map(([type,hits])=>`<section class="result-group"><h3>${TYPES[type]} <span>${hits.length}</span></h3>${hits.map(h=>{const n=results.push(h)-1,d=context.T.dayById[h.dayId];return `<button type="button" class="result-row" data-hit="${n}" data-result-id="${esc(h.id)}" data-result-type="${type}">${d?stationBadge(d):ic('info')}<span><b>${esc(h.title)}</b><small>${esc(h.sub)}</small></span>${ic('chevr')}</button>`;}).join('')}</section>`).join(''):'<p class="tool-empty">No matches. Try another word or remove a filter.</p>';
@@ -253,4 +263,20 @@ function openResult(hit){if(!hit)return;rememberTerm($('#trip-query').value);clo
   else if(hit.type==='day')onTab('journey',()=>context.nav.goDay(hit.id,{source:'search',force:true}));
   else if(hit.type==='info')onTab('info',()=>{const d=document.getElementById('know-'+hit.id);if(d){d.open=true;focusEntry(d.querySelector('summary'));}});
   else if(hit.type==='stay')onTab('stays',()=>focusEntry(document.getElementById('stay-'+hit.id)));
+}
+
+
+let runEntry=null,reviewQueued=false,shownEntry='';
+function queueReviewEntry(){if(reviewQueued)return;reviewQueued=true;queueMicrotask(()=>{reviewQueued=false;paintReviewEntry();});}
+function mountReviewEntry(ctx){
+  runEntry=document.createElement('section');runEntry.className='review-entry';runEntry.hidden=true;$('#board').append(runEntry);
+  document.addEventListener('click',e=>{if(e.target.closest('[data-review-entry]'))void openReview(ctx);if(e.target.closest('[data-summary-entry]'))void openSummary(ctx);});
+  const deepLink=()=>{if(location.hash==='#summary')void openSummary(ctx);};window.addEventListener('hashchange',deepLink);
+  void resolveRoles(ctx).then(()=>{paintReviewEntry();deepLink();});
+}
+function paintReviewEntry(){if(!runEntry)return;const api=rolesFor(context);if(!api?.reviewProgress){runEntry.hidden=true;return;}runEntry.hidden=false;
+  const who=context.marks.role==='me'?'me':'her',p=api.reviewProgress(who),her=api.reviewProgress('her'),a=api.approval(),ready=context.marks.role==='me'&&her.total>0&&her.done===her.total;
+  const title=ready?'Her picks are in':a&&!a.stale?'The plan is approved':'Review the plan',desc=ready?`◆ ${displayName(context,'her')} reviewed ${her.done} stops.`:`${personGlyph(who)} ${displayName(context,who)} · ${p.done} of ${p.total} reviewed`;
+  const html=`<div class="review-entry-main"><p>${esc(title)}</p><small>${esc(desc)}${a?.stale?' · Plan changed since approval':''}</small><progress aria-label="Review progress" value="${ready?her.done:p.done}" max="${Math.max(1,ready?her.total:p.total)}"></progress></div><button type="button" class="btn" ${ready||a&&!a.stale?'data-summary-entry':'data-review-entry'}>${ready||a&&!a.stale?'Open summary':p.done||store(context.core.LK('review-cursor-'+who),{})?.key?'Resume review':'Start review'}</button>`;
+  if(shownEntry!==html){const focused=runEntry.contains(document.activeElement);shownEntry=html;runEntry.innerHTML=html;if(focused)runEntry.querySelector('button').focus({preventScroll:true});}
 }

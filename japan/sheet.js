@@ -4,11 +4,13 @@ import { $, $$, esc, ic, str, arr, has, num, RM, dEn, kindOf, MODE, stampable, o
 import { role } from './marks.js';
 import { heartBtn, paintAll, paintOptCard, stationBadge, voteStatus, voteTools, wireStampPresses, clearStampPresses } from './day.js';
 import { journeyLeg } from './board.js';
+import { effectivePlan, rolesFor } from './review.js';
+let sheetCtx;const record=id=>(effectivePlan(sheetCtx)?.itemById||ITEM)[id];
 
 let sh=null, sheetKey=null, closing=false;
 /** @param {HTMLDialogElement} el  dialog#sheet */
 export function mount(el, ctx) {
-  sh = el;
+  sh=el;sheetCtx=ctx;
   sh.addEventListener('cancel', e => { e.preventDefault(); close(); });
   let swipe=null,drop=null;
   const reset=()=>{swipe=null;drop=null;sh.style.transform='';};
@@ -29,16 +31,17 @@ export function mount(el, ctx) {
   sh.addEventListener('click',e=>{const b=e.target.closest('[data-sheet-step]');if(b)step(+b.dataset.sheetStep);});
   sh.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();step(e.key==='ArrowRight'?1:-1);});
 }
-export function update(evt) {}
+export function update(evt){if(evt.type==='plan:change'&&sheetKey&&!sheetCtx?.plan){if(record(sheetKey))open(sheetKey,1);else close();}}
 export const openId = () => sheetKey;
 
 /** Open the sheet for an item id; emits sheet:open. */
-function step(dir){const r=ITEM[sheetKey];if(!r || !r.day.items[r.k+dir])return;open(r.day.items[r.k+dir].id,dir);}
+function step(dir){const r=record(sheetKey);if(!r || !r.day.items[r.k+dir])return;open(r.day.items[r.k+dir].id,dir);}
 export function open(id,stepping=0) {
-  const r = ITEM[id]; if (!r || closing) return; const { it, day } = r, k = kindOf(it), t = it.transit || {}, m = MODE[t.mode];
+  const r = record(id); if (!r || closing) return; const { it, day } = r, k = kindOf(it), t = it.transit || {}, m = MODE[t.mode];
   const leg=journeyLeg(it,day), q = mapsQ(it, day), opts = arr(it.options).filter(o => o && o.title);
   const fact = (icn, l, v) => v ? `<div><dt>${ic(icn)}${l}</dt><dd>${esc(str(v))}</dd></div>` : '';
   const facts = [fact('yen', 'Price', it.price), fact('clock', 'Hours', it.hours), fact('door', 'Closed', it.closed), fact('hour', 'Time needed', it.need), fact('ticket', 'Booking', it.booking)].join('');
+  const moment=rolesFor(sheetCtx)?.momentFor?.(id);
   sheetKey = id;
   sh.innerHTML = `<div class="sh-grab" aria-hidden="true"></div><button type="button" class="ib sh-close" aria-label="Close">${ic('close')}</button>
    <div class="sh-scroll k-${esc(it.kind || 'sight')}" data-k="${esc(id)}">
@@ -55,6 +58,8 @@ export function open(id,stepping=0) {
     <div class="smk" aria-hidden="true" style="top:58px;right:18px"></div>
     ${stampable(it) ? `<p class="pline"><span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both</span></p>` : ''}
     ${it.transit ? `<div class="sh-sec"><h3>Getting there</h3><div class="ticket m-${esc(t.mode || 'train')}"><p class="tk-h"><em>${m ? m.en : 'Transit'}</em>${t.line ? `<span class="tk-line">${esc(t.line)}</span>` : ''}</p>${t.from || t.to ? `<div class="tk-r">${esc(t.from || '')} <span class="ar">→</span> ${esc(t.to || '')}</div>` : ''}<div class="tk-m">${t.duration ? `<span>${ic('clock')}${esc(str(t.duration))}</span>` : ''}${t.cost ? `<span>${ic('yen')}${esc(str(t.cost))}</span>` : ''}</div>${t.note ? `<p class="tk-note">${esc(str(t.note))}</p>` : ''}</div></div>` : ''}
+    ${arr(it._notes).length?`<section class="sh-sec"><h3>Agreed notes</h3><ul class="tips">${arr(it._notes).map(n=>`<li>${esc(n.text)}</li>`).join('')}</ul></section>`:''}
+    ${moment?.text?`<section class="sh-sec" data-pl="moment"><h3>${esc(moment.emoji||'')} ${esc(moment.title||'A moment together')}</h3><p>${esc(moment.text)}</p></section>`:''}
     ${has(it.about) ? `<div class="sh-sec"><h3>About</h3><p>${esc(str(it.about))}</p></div>` : ''}
     ${has(it.cool) ? `<div class="sh-sec"><h3>Why it's special</h3><p class="cool">${ic('spark')}<span>${esc(str(it.cool))}</span></p></div>` : ''}
     ${it.warn ? `<div class="sh-sec"><p class="warnline">${ic('warn')}<span>${esc(str(it.warn))}</span></p></div>` : ''}
@@ -70,7 +75,7 @@ export function open(id,stepping=0) {
   bus.emit(EV.SHEET_OPEN, { id });
 }
 export function openJbig(key) {
-  const direct=String(key).startsWith('stay:'), [iid,oid]=String(key).split('~'),r=ITEM[iid];
+  const direct=String(key).startsWith('stay:'), [iid,oid]=String(key).split('~'),r=record(iid);
   if(!direct&&!r)return;
   const it=r?.it, src=(oid&&arr(it?.options).find(o=>(o.id||o.title)===oid))||it;
   let hotel=direct?T.stayById[String(key).slice(5)]:null;
