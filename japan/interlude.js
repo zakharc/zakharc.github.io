@@ -1,5 +1,5 @@
-import { esc, ic, store, save } from './core.js';
-import { dialogFrame, showFrame, closeFrame, cinemaPoster } from './welcome.js';
+import { esc, store, save } from './core.js';
+import { dialogFrame, showFrame, closeFrame, filmBar, filmType, filmPlate, filmEngine, releaseFilm, pauseDayForFilm } from './welcome.js';
 const seenKey='jp27-interlude-seen';let current=null;
 const chapters={
   Tokyo:['tokyo','The cabin lights lift.','A ribbon of river. A thousand little roofs.','Hello, Tokyo.'],
@@ -17,25 +17,41 @@ export function arrivalFor(ctx,d){if(!d)return null;const days=ctx.T.days;let i=
 export function playCityInterlude(ctx,fromCity,toCity,{replay=false}={}){
   const from=canonical(fromCity),to=canonical(toCity),chapter=to==='Tokyo'&&from==='Kyoto'?tokyoAgain:chapters[to];
   const seen=store(seenKey,{}),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!chapter||from===to||(!replay&&(seen?.[to]||rm||document.hidden||document.querySelector('dialog[open],.sb-overlay'))))return Promise.resolve();
+  // The shell can claim an arrival with a timestamp before its lazy import completes.
+  // Only a boolean true acknowledges that this presenter actually opened it.
+  const stamp=seen?.[to],age=Date.now()-stamp;
+  const claimed=!!ctx.play?.interlude&&typeof stamp==='number'&&age>=0&&age<8000;
+  const shown=Boolean(stamp)&&!claimed;
+  if(!chapter||from===to||(!replay&&(shown||rm||document.hidden||document.querySelector('dialog[open],.sb-overlay'))))return Promise.resolve();
   if(current)current();
   document.querySelector('body > .c3d-trans')?.click(); // the full arrival replaces the short, skippable platform transition
   const dlg=dialogFrame('city-arrival','arrival-title'),[scene,a,b,title]=chapter;dlg.classList.add('cin-interlude');
-  dlg.innerHTML=`<div class="cin-page"><header class="cin-bar"><span class="cin-brand">roameo <span>/ Arrivals</span></span><button type="button" class="cin-skip">Skip ${ic('chevr')}</button></header><main class="cin-ticket"><div class="cin-window" aria-hidden="true">${cinemaPoster(scene,'arrival')}<span class="cin-serial">${esc(from)} → ${esc(to)}</span><div class="cin-backdrop"></div></div><div class="cin-copy"><p class="cin-kicker">Arrival · ${esc(to)}</p><p class="cin-line line-one">${esc(a)}</p><p class="cin-line line-two">${esc(b)}</p><h1 class="cin-hello" id="arrival-title">${esc(title)}</h1><p class="cin-date">Tap anywhere to continue</p></div></main></div>`;
-  return new Promise(resolve=>{let done=false,cleanup,standalone;const abort=new AbortController();const finish=()=>{if(done)return;done=true;clearTimeout(timer);abort.abort();try{standalone?.click();cleanup?.destroy?.();}catch{}if(current===finish)current=null;closeFrame(dlg);resolve();};
-    const timer=setTimeout(finish,rm?3000:6600);current=finish;dlg.addEventListener('click',finish);dlg.addEventListener('cancel',e=>{e.preventDefault();finish();});document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();},{signal:abort.signal});
-    showFrame(dlg);save(seenKey,{...(typeof seen==='object'&&seen||{}),[to]:true});
-    // A renderer can draw into this host without delaying the caption or extending the deadline.
-    if(!rm)void (async()=>{
-      const map=JSON.parse(document.querySelector('script[type=importmap]')?.textContent||'{}');
-      const play=ctx.playInterludeBackdrop || ctx.couple3d?.playInterlude || (map.imports?.['./city3d.js']?(await import('./city3d.js')).playInterlude:null);
-      if(done||!play)return;const host=dlg.querySelector('.cin-backdrop');const old=document.querySelector('body > .c3d-interlude');
-      const result=play(from==='Munich'||to==='Munich'?'flight':'shinkansen',{from,to,lines:[a,b,title],el:host,signal:abort.signal});
-      // Older renderer versions produce a standalone panel. Host its artwork inside our one
-      // native dialog; the renderer keeps ownership of its own dismissal and animation timers.
-      const layer=document.querySelector('body > .c3d-interlude');if(layer&&layer!==old){standalone=layer;layer.removeAttribute('aria-modal');layer.setAttribute('role','presentation');layer.setAttribute('aria-hidden','true');layer.inert=true;
-        layer.querySelectorAll('button,.c3d-interlude-lines').forEach(el=>el.hidden=true);const svg=layer.querySelector('.c3d-poster svg');if(svg)svg.outerHTML=svg.outerHTML.replaceAll('jp-','arrival-back-jp-');host.append(layer);}
-      cleanup=await result;if(done)cleanup?.destroy?.();
-    })().catch(()=>{});
+  const kind=from==='Munich'||to==='Munich'?'flight':'shinkansen',transit=kind==='flight'?(to==='Munich'?'flight-home':'flight-out'):'shinkansen';
+  dlg.innerHTML=`<div class="cin-film film-arrival">${filmBar('Arrivals','Skip arrival')}
+    <div class="film-screen" aria-hidden="true"><div class="film-plate film-travelling">${filmPlate(transit,'passing')}</div><div class="film-plate film-destination">${filmPlate(scene,'destination')}</div><div class="film-backdrop"></div></div>
+    <main class="film-lower"><div class="film-copy"><div class="film-rule" aria-hidden="true"></div><p class="film-slug">Arrival <i aria-hidden="true"></i> ${esc(from)} → ${esc(to)}</p>
+    <div class="film-captions"><p>${filmType(a,{start:240,stagger:80})}</p><p>${filmType(b,{start:1950,stagger:55})}</p></div><h1 id="arrival-title">${filmType(title,{letters:true,start:3400,stagger:65})}</h1>
+    <div class="film-foot"><p>Tap anywhere to continue</p><span class="film-clock" aria-hidden="true"><i></i></span></div></div></main></div>`;
+  const resumeMap=pauseDayForFilm(ctx);
+  return new Promise(resolve=>{
+    let done=false,cleanup,standalone;const abort=new AbortController();const finish=()=>{
+      if(done)return;done=true;clearTimeout(timer);abort.abort();standalone?.click();releaseFilm(cleanup);if(current===finish)current=null;closeFrame(dlg);resumeMap();resolve();
+    };
+    const timer=setTimeout(finish,rm?3500:7700);current=finish;
+    dlg.addEventListener('click',finish);dlg.addEventListener('close',finish);dlg.addEventListener('cancel',e=>{e.preventDefault();finish();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();},{signal:abort.signal});
+    showFrame(dlg);dlg.tabIndex=-1;dlg.focus({preventScroll:true});save(seenKey,{...(typeof seen==='object'&&seen||{}),[to]:true});
+    void (async()=>{
+      if(new URLSearchParams(location.search).get('3d')==='0'||navigator.connection?.saveData)return;
+      const engine=await filmEngine(ctx),play=ctx.playInterludeBackdrop||ctx.couple3d?.playInterlude||engine?.playInterlude;
+      if(done||!play)return;
+      const host=dlg.querySelector('.film-backdrop'),old=document.querySelector('body > .c3d-interlude');
+      const result=play(kind,{from,to,lines:[a,b,title],el:host,theme:document.documentElement.dataset.theme,signal:abort.signal});
+      // A v3 renderer emits its own poster dialog. Retire that layer rather than covering the
+      // edge-to-edge print animation with a second card. v3.1 renderers draw inside host.
+      const layer=document.querySelector('body > .c3d-interlude');if(layer&&layer!==old){standalone=layer;layer.click();standalone=null;}
+      if(result?.skip||result?.destroy)cleanup=result;
+      const handle=await result;if(handle?.skip||handle?.destroy)cleanup=handle;if(done)releaseFilm(cleanup);
+    })().catch(()=>{if(!done)dlg.querySelector('.film-backdrop')?.replaceChildren();});
   });
 }
