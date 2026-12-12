@@ -497,6 +497,74 @@ export function stampArt({ city = 'Tokyo', title = '', date = '', who = 'me' } =
 </svg>`;
 }
 
+export function coupleSvg({ selected = null, theme = 'light' } = {}) {
+  const p = palette(theme);
+  const ink = p.ink;
+  const hiMe = selected === 'me';
+  const hiHer = selected === 'her';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Mykola and Киця figurines">
+  <defs>
+    <linearGradient id="jp-cp-holo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff8fb1"/>
+      <stop offset="38%" stop-color="#b9a6ff"/>
+      <stop offset="72%" stop-color="#9ff3e0"/>
+      <stop offset="100%" stop-color="#ffd28f"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="220" fill="${p.paper}"/>
+  <ellipse cx="180" cy="184" rx="134" ry="22" fill="url(#jp-cp-holo)" opacity="0.45" stroke="${ink}" stroke-width="2"/>
+  <ellipse cx="180" cy="180" rx="122" ry="16" fill="${p.paper}" stroke="${ink}" stroke-width="1.6"/>
+  <!-- Mykola (left) -->
+  <g transform="translate(${hiMe ? '118,22) scale(1.08' : '116,32) scale(0.96'})" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    ${hiMe ? '<circle cx="0" cy="64" r="56" fill="#d6336c" opacity="0.14" stroke="none"/>' : ''}
+    <!-- trousers & shoes -->
+    <rect x="-15" y="102" width="11" height="36" rx="5" fill="#2f3650"/>
+    <rect x="4" y="102" width="11" height="36" rx="5" fill="#2f3650"/>
+    <ellipse cx="-10" cy="140" rx="9" ry="5" fill="#262a3a"/>
+    <ellipse cx="10" cy="140" rx="9" ry="5" fill="#262a3a"/>
+    <!-- slate-blue top & cream scarf -->
+    <rect x="-22" y="58" width="44" height="48" rx="14" fill="#4a5370"/>
+    <path d="M-22 66 Q-34 86 -26 102" fill="none" stroke="#4a5370" stroke-width="10"/>
+    <path d="M22 66 Q34 ${hiMe ? '46 40 36' : '86 28 100'}" fill="none" stroke="#4a5370" stroke-width="10"/>
+    <ellipse cx="0" cy="59" rx="16" ry="6" fill="#e9dcc8"/>
+    <!-- head & brown quiff -->
+    <circle cx="0" cy="30" r="24" fill="#f4dcc8"/>
+    <path d="M-24 24 C-22 2 22 0 24 22 C16 14 2 12 -10 16 C-18 18 -22 22 -24 24 Z" fill="#8a6744"/>
+    <path d="M-6 8 Q8 -2 20 10 Q10 14 -6 12 Z" fill="#8a6744"/>
+    <circle cx="-8" cy="31" r="2.6" fill="#3b4f39" stroke="none"/>
+    <circle cx="8" cy="31" r="2.6" fill="#3b4f39" stroke="none"/>
+    <ellipse cx="-14" cy="37" rx="4" ry="2.2" fill="#eea4a4" stroke="none" opacity="0.7"/>
+    <ellipse cx="14" cy="37" rx="4" ry="2.2" fill="#eea4a4" stroke="none" opacity="0.7"/>
+    <path d="M-5 40 Q0 45 5 40" fill="none" stroke="#9a6358" stroke-width="2"/>
+  </g>
+  <!-- Киця (right) -->
+  <g transform="translate(${hiHer ? '242,22) scale(1.08' : '244,32) scale(0.96'})" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    ${hiHer ? '<circle cx="0" cy="64" r="56" fill="#0f9488" opacity="0.14" stroke="none"/>' : ''}
+    <!-- flowing dark back hair -->
+    <path d="M-26 30 Q-30 78 -22 104 H22 Q30 78 26 30 Z" fill="#2b1f1d"/>
+    <!-- legs & rosewood shoes -->
+    <rect x="-12" y="108" width="9" height="30" rx="4" fill="#f4dcc8"/>
+    <rect x="3" y="108" width="9" height="30" rx="4" fill="#f4dcc8"/>
+    <ellipse cx="-8" cy="140" rx="8" ry="4.6" fill="#7a4b55"/>
+    <ellipse cx="8" cy="140" rx="8" ry="4.6" fill="#7a4b55"/>
+    <!-- rose dress, white collar & gold belt -->
+    <path d="M-18 60 H18 L28 112 H-28 Z" fill="#d8a7a7"/>
+    <rect x="-19" y="80" width="38" height="6" rx="3" fill="#d59a17"/>
+    <ellipse cx="0" cy="60" rx="13" ry="5" fill="#fafbff"/>
+    <path d="M-18 68 Q-30 ${hiHer ? '48 -36 38' : '86 -24 100'}" fill="none" stroke="#d8a7a7" stroke-width="9"/>
+    <path d="M18 68 Q30 86 24 100" fill="none" stroke="#d8a7a7" stroke-width="9"/>
+    <!-- head & side-parted dark fringe -->
+    <circle cx="0" cy="31" r="23" fill="#f4dcc8"/>
+    <path d="M-24 28 C-24 4 24 4 24 28 C14 14 -6 14 -24 28 Z" fill="#2b1f1d"/>
+    <circle cx="-8" cy="32" r="2.7" fill="#4e3524" stroke="none"/>
+    <circle cx="8" cy="32" r="2.7" fill="#4e3524" stroke="none"/>
+    <ellipse cx="-14" cy="38" rx="4.4" ry="2.4" fill="#eea4a4" stroke="none" opacity="0.8"/>
+    <ellipse cx="14" cy="38" rx="4.4" ry="2.4" fill="#eea4a4" stroke="none" opacity="0.8"/>
+    <path d="M-5 41 Q0 46 5 41" fill="none" stroke="#c9646f" stroke-width="2"/>
+  </g>
+</svg>`;
+}
+
 // Shared device tilt state (explicit opt-in ONLY via enableTilt() from a user tap)
 let tiltActive = false;
 let tiltState = { x: 0, y: 0 }; // normalized -1..1
