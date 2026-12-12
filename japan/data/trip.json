@@ -111,7 +111,7 @@
    "name": "Hotel SUI Kyoto Kiyomizu",
    "ja": "ホテル SUI 京都清水",
    "booked": true,
-   "address": "423 Sujakuchō (朱雀町), Higashiyama-ku, Kyoto 605-0901 — by the Kamo River, 1 min from Keihan Kiyomizu-Gojō Stn exit 2 (formerly Hotel Abest Grande Kyoto Kiyomizu); Kiyomizu-dera is ≈20–25 min uphill on foot",
+   "address": "423 Sujakuchō, Higashiyama-ku, Kyoto 605-0901 — by the Kamo River, 1 min from Keihan Kiyomizu-Gojō Stn exit 2 (formerly Hotel Abest Grande Kyoto Kiyomizu); Kiyomizu-dera is ≈20–25 min uphill on foot",
    "lat": 34.9952,
    "lng": 135.76901,
    "checkin": "2027-05-07",
@@ -2038,7 +2038,7 @@
      ],
      "transit": {
       "mode": "train",
-      "line": "JR Kobe Line Special Rapid (新快速)",
+      "line": "JR Kobe Line Special Rapid (Shin-kaisoku)",
       "from": "Osaka",
       "to": "Himeji",
       "duration": "≈62 min",
@@ -2595,7 +2595,7 @@
      "hours": "≈17:00–late",
      "need": "2–2.5 h",
      "tips": [
-      "Look for shops with 'tachinomi' (立ち飲み, standing drinks) — cheap and friendly."
+      "Look for shops with 'tachinomi' (standing drinks) — cheap and friendly."
      ],
      "url": "https://osaka-info.jp/en/",
      "options": [

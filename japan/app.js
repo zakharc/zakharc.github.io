@@ -231,4 +231,4 @@ function offline() { $('#day').innerHTML = `<div class="blank">${day.ENSO}<b>Off
     .catch(() => { clearTimeout(timer); const c = cached(); if (c) boot(c); else if (!booted) offline(); });
 })();
 
-window.__tabiji = { get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };
+window.__tabiji = { get day() { return curDay; }, get tab() { return curTab; }, get hero3d() { return hero3d; }, get state() { return marks.S; }, get role() { return marks.role; }, get status() { return sync.status(); }, goDay, openItem: id => sheet.open(id), core, marks, bus, search, sync };
