@@ -167,19 +167,21 @@ function renderDay(d) {
     ${next ? `<button type="button" class="day-next" data-day="${esc(next.id)}"><span><small>Next · ${dEn(next.date)} · ${esc(next.city || '')}</small><b>${esc(next.title || next.city || '')}</b></span>${ic('arrow')}</button>` : ''}
    `;
   if(focused){const direction=focused.getAttribute('aria-label')?.startsWith('Previous')?'Previous':'Next';const btn=$(`.dh-nav [aria-label^="${direction}"]:not(:disabled)`,root)||$('.dh-nav button:not(:disabled)',root);btn?.focus({preventScroll:true});}
-  paintAll(root);paintHerNotes();wireStampPresses(root);paintTimeline(now());trailDay=d;trailHidden=null;trailRows=[...root.querySelectorAll('.tl-i')];trailVersion++;queueTrail();
+  paintAll(root);paintHerNotes();wireStampPresses(root);paintTimeline(now());trailDay=d;trailHidden=null;trailRows=dayPins(d).map(it=>document.getElementById('it-'+it.id)).filter(Boolean);trailVersion++;queueTrail();
 }
 function paintHerNotes(){const api=rolesFor(dayCtx);for(const n of root.querySelectorAll('[data-her-review]')){const v=role==='me'&&api?.review?.(n.dataset.herReview,'her');n.hidden=!v;n.dataset.state=v||'';if(v)n.textContent=`◆ ${nameOf('her')} · ${v==='heart'?'♥ Heart':'Skipped'}`;}}
 /* Keep one renderer mounted. A reserved window prevents a scroll jump when its band pins. */
 let trailDay=null,trailRows=[],trailVersion=0,paintedVersion=-1,trailHero=null,trailCompact=false,trailHidden=null,trailRaf=0,travelJob=null;
 const controller=()=>dayCtx?.getHero?.() || (typeof dayCtx?.hero==='function'?dayCtx.hero():dayCtx?.hero) || window.__tabiji?.hero3d;
+// The shell's trail excludes rides and flights: interpolate between physical destination pins.
+const dayPins=d=>(d?.items||[]).filter(it=>!it._removed&&!['transit','flight'].includes(it.kind));
 function queueTrail(){if(!trailRaf)trailRaf=requestAnimationFrame(paintTrail);}
 function paintTrail(){
   trailRaf=0;if(!trailDay||!root)return;const frame=root.querySelector('.trail-window'),main=root.querySelector('.day-main');if(!frame||!main)return;
-  const hero=controller(),ready=!!hero,changed=hero!==trailHero||paintedVersion!==trailVersion;
-  if(ready&&changed){hero.setCouple?.(true);hero.setTrail?.(cur,trailDay.items.filter(it=>!it._removed));trailHero=hero;paintedVersion=trailVersion;}
+  const hero=controller(),raw=hero&&'raw' in hero?hero.raw:hero,changed=raw!==trailHero||paintedVersion!==trailVersion;
+  if(raw&&changed){if(!hero.stopIndex){hero.setCouple?.(true);hero.setTrail?.(cur,dayPins(trailDay));}trailHero=raw;paintedVersion=trailVersion;}
   const visible=!document.hidden&&!document.querySelector('#v-journey')?.hidden,top=(document.querySelector('.hdr')?.offsetHeight||0)+(document.querySelector('.wf-scrubber')?.offsetHeight||0),r=main.getBoundingClientRect();
-  const narrow=matchMedia('(max-width:899px)').matches,inWindow=!!(visible&&r.top<top-12&&r.bottom>top+180&&innerHeight>400),compact=inWindow&&trailHidden!==cur;
+  const narrow=matchMedia('(max-width:899px)').matches,inWindow=!!(visible&&trailRows.length&&r.top<top-12&&r.bottom>top+180&&innerHeight>400),compact=inWindow&&trailHidden!==cur;
   const mini=inWindow&&!compact;frame.classList.toggle('is-minimized',mini);const toggle=frame.querySelector('.trail-caption button');if(toggle){const text=mini?'Show trail':'Hide trail';if(toggle.textContent!==text)toggle.textContent=text;toggle.setAttribute('aria-label',text+' on this day');}
   frame.classList.toggle('is-compact',compact);if(changed||compact!==trailCompact)hero?.setCompact?.(compact);trailCompact=compact;
   if(inWindow){const box=(narrow?root:frame).getBoundingClientRect();frame.style.setProperty('--trail-left',box.left+'px');frame.style.setProperty('--trail-width',box.width+'px');frame.style.setProperty('--trail-top',top+'px');}
@@ -191,9 +193,9 @@ function paintTrail(){
 }
 function cancelTravel(){travelJob?.(false);}
 function travelToStop(key){
-  cancelTravel();const hero=controller(),items=trailDay?.items.filter(it=>!it._removed)||[],idx=items.findIndex(it=>it.id===key);
-  if(idx<0||RM.matches||!hero?.travelTo){nav.open(key);return;}
-  const it=items[idx],leg=it.transit||items[idx-1]?.transit,mode=({walk:'walk',taxi:'taxi',ferry:'boat',boat:'boat',train:'train',metro:'train',shinkansen:'train',bus:'train'})[leg?.mode]||'walk';
+  cancelTravel();const hero=controller(),items=trailDay?.items||[],row=items.findIndex(it=>it.id===key),idx=hero?.stopIndex?hero.stopIndex(key):dayPins(trailDay).findIndex(it=>it.id===key);
+  if(row<0||idx<0||RM.matches||!hero?.travelTo||hero.available===false){nav.open(key);return;}
+  const it=items[row],leg=it.transit||items[row-1]?.transit,mode=({walk:'walk',taxi:'taxi',ferry:'boat',boat:'boat',train:'train',metro:'train',shinkansen:'train',bus:'train'})[leg?.mode]||'walk';
   const prompt=document.createElement('div');prompt.className='trail-travel';prompt.innerHTML=`<span role="status">${esc(({walk:'Walking',train:'Riding',taxi:'Driving',boat:'Sailing'})[mode])} to ${esc(it.title)}</span><button class="btn" type="button">Open now</button>`;document.body.append(prompt);
   let ended=false,timer;const stopKey=e=>{if(e.key==='Escape'){e.preventDefault();finish(true);}};
   function finish(open){if(ended)return;ended=true;clearTimeout(timer);document.removeEventListener('keydown',stopKey,true);prompt.remove();travelJob=null;
