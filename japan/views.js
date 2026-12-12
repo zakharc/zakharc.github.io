@@ -2,7 +2,7 @@
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, num, enc, RM, store, save, hash, rng, vib, hm, ymd, dp, dEn, dDM, dW, dur, MON, JST, CET, parseISO, now, kindOf, cityOf, stampable, mapsUrl, airportTz, flightTimes, nameOf, initial, toast, openDlg, closeDlg, LK, TRIP_ID, SCRATCH, TRIP, DAYS, ITEM } from './core.js';
 import { role, setRole, stamp, countStamps, hubUrl } from './marks.js';
-import { stampSVG, personGlyph } from './day.js';
+import { stampSVG, personGlyph, stationBadge, stationPlace, unresolvedVotes, voteRow, voteStatus, paintVotes } from './day.js';
 
 import { mountOmikuji, setSound } from './delights.js';
 let root = null, context, lastSync = 'off';
@@ -14,15 +14,16 @@ function displayChanged(){
   context.bus.emit(EV.THEME_CHANGE,{theme:document.documentElement.dataset.theme,contrast:c});
 }
 /** @param {HTMLElement} el  main#main (contains #stays, #stamps, #info, #who-slot) */
-export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner(); }
+export function mount(el, ctx) { root=el;context=ctx;contrastQuery.addEventListener('change',displayChanged);renderWhoBanner();mountJourneyTools(); }
 
 export function update(evt) {
   if (!root) return;
   const vis = id => !$('#v-' + id).hidden;
   switch (evt.type) {
     case EV.VIEW_SHOW: if (evt.detail.tab === 'stays') renderStays(); if (evt.detail.tab === 'stamps') renderStamps(); if (evt.detail.tab === 'info') renderInfo(); break;
-    case EV.MARK_CHANGE: if (vis('stamps')) renderStamps(); break;
-    case EV.ROLE_CHANGE: if (vis('info')) renderInfo(); if (vis('stamps')) renderStamps(); renderWhoBanner(); break;
+    case EV.MARK_CHANGE: if(vis('stamps'))renderStamps(); if(['picks','hearts'].includes(evt.detail.kind)) queueVotes();if(searchDialog?.open && filters.has('ours'))renderSearch();break;
+    case EV.TICK_MIN: if(searchDialog?.open && (filters.has('open-now')||filters.has('today')))renderSearch();break;
+    case EV.ROLE_CHANGE: queueVotes();if (vis('info')) renderInfo(); if (vis('stamps')) renderStamps(); renderWhoBanner(); break;
     case EV.SYNC_STATUS: { lastSync = evt.detail.state; const l = $('#sync-line'); if (l) l.textContent = lastSync === 'live' ? 'Live — hearts and stamps sync with the other phone.' : 'Saved on this phone; will sync when online.'; break; }
   }
 }
@@ -60,7 +61,7 @@ function stayHTML(s) {
     <p class="eyebrow"><i class="cdot" aria-hidden="true"></i>${esc(s.city)} · ${esc(s.nights || '')} nights</p><h3>${esc(s.name)}</h3>${s.ja ? `<p class="ja" lang="ja">${esc(s.ja)}</p>` : ''}
     ${dates(s.checkinFrom ? ` · from ${esc(s.checkinFrom)}` : '', s.checkoutBy ? ` · by ${esc(s.checkoutBy)}` : '')}
     ${s.room ? `<p class="srow">${ic('bed')}${esc(s.room)}</p>` : ''}${cancel}${s.pay ? `<p class="srow">${ic('yen')}${esc(s.pay)}</p>` : ''}${s.address ? `<p class="srow">${ic('pin')}${esc(s.address)}</p>` : ''}
-    <div class="sacts"><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a>${s.phone ? `<a class="lk" href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ''))}">${ic('phone')}${esc(s.phone)}</a>` : ''}</div>
+    <div class="sacts"><a class="lk" href="${mapsUrl(q)}" target="_blank" rel="noopener">${ic('pin')}Map</a><button type="button" class="lk" data-jbig="stay:${esc(s.id)}">${ic('taxi')}Show driver</button>${s.phone ? `<a class="lk" href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ''))}">${ic('phone')}${esc(s.phone)}</a>` : ''}</div>
    </article>`;
 }
 export function renderStays() {
@@ -85,7 +86,7 @@ export function renderStamps() {
 export function renderInfo() {
   const info = arr(TRIP.info).filter(x => x && x.title), half = Math.ceil(info.length / 2);
   const body = b => arr(b).map(p => String(p).split(/\n{2,}/).map(x => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')).join('');
-  const item = (x, i) => `<details class="info"${i === 0 ? ' open' : ''}><summary><span class="ic" aria-hidden="true">${esc(x.icon || '•')}</span><b>${esc(x.title)}</b>${ic('chev')}</summary><div class="bd">${body(x.body)}${arr(x.tips).length ? `<ul class="tips">${arr(x.tips).map(t => `<li>${esc(str(t))}</li>`).join('')}</ul>` : ''}</div></details>`;
+  const item = (x, i) => `<details class="info" id="know-${esc(x.id)}"${i === 0 ? ' open' : ''}><summary><span class="ic" aria-hidden="true">${esc(x.icon || '•')}</span><b>${esc(x.title)}</b>${ic('chev')}</summary><div class="bd">${body(x.body)}${arr(x.tips).length ? `<ul class="tips">${arr(x.tips).map(t => `<li>${esc(str(t))}</li>`).join('')}</ul>` : ''}</div></details>`;
   $('#info').innerHTML = `<header class="vh"><p class="eyebrow">Know before you go</p><h2>The essentials</h2><p>The small things that make Japan smooth — money, trains, manners, Golden Week.</p></header>
    ${info.length ? `<div class="info-cols"><div class="info-list">${info.slice(0, half).map(item).join('')}</div><div class="info-list">${info.slice(half).map((x, i) => item(x, i + half)).join('')}</div></div>` : `<div class="blank"><b>Coming soon</b><p>Practical notes are being written.</p></div>`}
    <div class="cards2">
@@ -132,4 +133,79 @@ function renderWhoBanner() {
     <button type="button" class="ib who-later" aria-label="Just looking — hide">${ic('close')}</button></section>`;
   $$('[data-pick-role]', slot).forEach(b => b.onclick = () => pickRole(b.dataset.pickRole));
   $('.who-later', slot).onclick = () => { try { sessionStorage.setItem(LATER, '1'); } catch (e) {} renderWhoBanner(); };
+}
+
+/* Search and decisions use native modal dialogs; the shell remains owned by the router. */
+let searchDialog, decisionsDialog, decideButton, refreshQueued=false, results=[], filters=new Set();
+const RECENT='jp27-recent', TYPES={day:'Days',item:'Stops',option:'Options',stay:'Stays',info:'Know-how'};
+const FILTER_LABELS={'open-now':'Open now',ours:'♥ Ours',food:'Food',today:'Today'};
+function utilityDialog(id,title,layout){
+  const d=document.createElement('dialog');d.id=id;d.className=layout;d.setAttribute('aria-labelledby',id+'-title');document.body.append(d);
+  d.innerHTML=`<div class="utility-inner"><header class="utility-top"><div><p class="eyebrow">Japan · Journey tools</p><h2 id="${id}-title">${title}</h2></div><button class="ib" type="button" data-dismiss aria-label="Close ${title.toLowerCase()}">${ic('close')}</button></header><div class="utility-content"></div></div>`;
+  d.addEventListener('click',e=>{if(e.target===d || e.target.closest('[data-dismiss]'))closeDlg(d);});
+  d.addEventListener('close',()=>{if(!$('dialog[open]'))document.documentElement.classList.remove('lock');});return d;
+}
+function mountJourneyTools(){
+  const header=$('.hdr-act'), launch=$('#btn-search') || document.createElement('button');launch.type='button';launch.id='btn-search';launch.className='ib';launch.innerHTML=ic('search');launch.setAttribute('aria-label','Search the trip');launch.setAttribute('aria-haspopup','dialog');if(!launch.isConnected)header.prepend(launch);
+  searchDialog=utilityDialog('trip-search','Search the trip','tool-search');decisionsDialog=utilityDialog('trip-decisions','To decide','tool-drawer');
+  decideButton=document.createElement('button');decideButton.type='button';decideButton.className='decision-entry';decideButton.setAttribute('aria-haspopup','dialog');$('#board').append(decideButton);
+  decideButton.onclick=()=>{renderDecisions(true);openDlg(decisionsDialog);};launch.onclick=openSearch;
+  const sc=$('.utility-content',searchDialog);
+  sc.innerHTML=`<label class="search-box">${ic('search')}<input type="search" id="trip-query" aria-label="Search by place, day or station" placeholder="Place, day or station" autocomplete="off" enterkeyhint="search" autofocus></label>
+    <div class="search-filters" aria-label="Search filters">${Object.entries(FILTER_LABELS).map(([k,t])=>`<button type="button" data-filter="${k}" aria-pressed="false">${t}</button>`).join('')}</div><p class="sr" role="status" id="search-count"></p><div class="tool-results" id="search-results"></div>`;
+  $('#trip-query').addEventListener('input',()=>renderSearch());
+  searchDialog.addEventListener('click',e=>{const f=e.target.closest('[data-filter]'),hit=e.target.closest('[data-hit]'),recent=e.target.closest('[data-term]');
+    if(f){const k=f.dataset.filter;if(filters.has(k))filters.delete(k);else filters.add(k);f.setAttribute('aria-pressed',String(filters.has(k)));renderSearch();}
+    if(hit)openResult(results[Number(hit.dataset.hit)]);
+    if(recent){$('#trip-query').value=recent.dataset.term;renderSearch();$('#trip-query').focus();}
+  });
+  searchDialog.addEventListener('keydown',e=>{if(e.isComposing)return;const hits=$$('[data-hit]',searchDialog),index=hits.indexOf(document.activeElement),input=$('#trip-query');
+    if(e.key==='ArrowDown'&&(e.target===input||index>=0)&&hits.length){e.preventDefault();hits[Math.min(index+1,hits.length-1)].focus();}
+    if(e.key==='ArrowUp'&&index>=0){e.preventDefault();(hits[index-1]||input).focus();}
+    if(e.key==='Enter'&&e.target===input&&hits[0]){e.preventDefault();hits[0].click();}
+  });
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;e.preventDefault();if(!needRole())return;
+    const id=b.closest('[data-owner]')?.dataset.owner, it=ITEM[id]?.it;
+    if(!it?.options.some(o=>context.core.optKey(it,o)===b.dataset.pick))return;
+    context.marks.pick(id,context.marks.pickOf(id,role)===b.dataset.pick?null:b.dataset.pick);
+  });
+  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!$('dialog[open]')&&!$('.sb-overlay')){e.preventDefault();openSearch();}});
+  queueVotes();
+}
+function queueVotes(){if(refreshQueued)return;refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;const rows=unresolvedVotes();
+  if(decideButton)decideButton.innerHTML=`${ic('route')}<span>To decide (${rows.length})</span>${ic('chevr')}`;
+  if(decisionsDialog?.open)renderDecisions(false,rows);paintVotes(null);
+});}
+function renderDecisions(first=false,rows=unresolvedVotes()){
+  const list=$('.utility-content',decisionsDialog), active=document.activeElement, key=list.contains(active)?active.closest('[data-pick]')?.dataset.pick:null;
+  const expanded=new Set($$('details[open]',list).map(d=>d.dataset.voteDay));const grouped=new Map();
+  for(const row of rows){if(!grouped.has(row.dayId))grouped.set(row.dayId,[]);grouped.get(row.dayId).push(ITEM[row.itemId].it);}
+  if(first){expanded.clear();const today=context.core.getBoard(now()).day?.id;expanded.add(grouped.has(today)?today:grouped.keys().next().value);}
+  list.innerHTML=`<p class="tool-intro"><b>${rows.length} ${rows.length===1?'stop':'stops'} to decide.</b> Both pick the same option to agree. A heart just means you like it.</p>`+
+    (rows.length?[...grouped].map(([id,items])=>{const d=context.T.dayById[id];return `<details class="decision-day" data-vote-day="${esc(id)}" ${expanded.has(id)?'open':''}><summary>${stationBadge(d)}<span>${esc(stationPlace(d))}<small>${dEn(d.date)}</small></span><b>${items.length}</b>${ic('chev')}</summary><div class="decision-group">${items.map(it=>`<article><header><time>${esc(it.t)}</time>${voteStatus(it.id)}</header><h3>${esc(it.title)}</h3><ul class="vote-list">${it.options.map(o=>voteRow(it,o,false)).join('')}</ul></article>`).join('')}</div></details>`;}).join(''):'<p class="tool-empty">All agreed ✓</p>');
+  if(key){(list.querySelector(`[data-pick="${CSS.escape(key)}"]`) || list.querySelector('summary') || decisionsDialog.querySelector('[data-dismiss]'))?.focus({preventScroll:true});}
+}
+function recentTerms(){const terms=store(RECENT,[]);return Array.isArray(terms)?terms.filter(s=>typeof s==='string'&&s.trim()).slice(0,6):[];}
+function rememberTerm(term){term=term.trim().slice(0,80);if(term)save(RECENT,[term,...recentTerms().filter(s=>s.toLowerCase()!==term.toLowerCase())].slice(0,6));}
+function openSearch(){if(!searchDialog||searchDialog.open)return;filters.clear();$$('[data-filter]',searchDialog).forEach(b=>b.setAttribute('aria-pressed','false'));$('#trip-query').value='';renderSearch();openDlg(searchDialog);$('#trip-query').focus({preventScroll:true});}
+function dayMatches(term){
+  if(['ours','food','open-now'].some(f=>filters.has(f)))return [];
+  const {core,T,search}=context,today=ymd(now(),JST),tokens=search.norm(term).split(' ').filter(Boolean);
+  const exactDay=/^(?:day\s*|j)(\d{1,2})$/i.exec(term);
+  return T.days.filter(d=>(!exactDay||d._i===+exactDay[1])&&(!filters.has('today')||d.date===today)&&tokens.every(tok=>search.norm(`${d.id} ${core.stationNo(d)} Day ${d._i} ${d.date} ${dEn(d.date)} ${stationPlace(d)} ${d.title}`).split(' ').some(word=>word.startsWith(tok)))).map(d=>({type:'day',id:d.id,dayId:d.id,title:d.title,sub:`Day ${d._i} · ${dEn(d.date)} · ${stationPlace(d)}`}));
+}
+function renderSearch(){const list=$('#search-results'),term=$('#trip-query').value.trim();results=[];
+  if(!term&&!filters.size){const recent=recentTerms();list.innerHTML=`<p class="tool-intro">Search your itinerary, stays and Know-how offline.</p><h3>${recent.length?'Recent searches':'Try a search'}</h3><div class="recent-terms">${(recent.length?recent:['Shibuya','Nara','Suica']).map(s=>`<button type="button" data-term="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;$('#search-count').textContent='';return;}
+  const raw=context.search.search(term,{filters:[...filters],ms:now(),limit:250}),days=dayMatches(term),all=[...days,...raw],grouped=new Map();
+  for(const hit of all){if(!grouped.has(hit.type))grouped.set(hit.type,[]);grouped.get(hit.type).push(hit);}
+  $('#search-count').textContent=`${all.length} results`;
+  list.innerHTML=all.length?[...grouped].map(([type,hits])=>`<section class="result-group"><h3>${TYPES[type]} <span>${hits.length}</span></h3>${hits.map(h=>{const n=results.push(h)-1,d=context.T.dayById[h.dayId];return `<button type="button" class="result-row" data-hit="${n}" data-result-id="${esc(h.id)}" data-result-type="${type}">${d?stationBadge(d):ic('info')}<span><b>${esc(h.title)}</b><small>${esc(h.sub)}</small></span>${ic('chevr')}</button>`;}).join('')}</section>`).join(''):'<p class="tool-empty">No matches. Try another word or remove a filter.</p>';
+}
+function onTab(tab,fn){if(!$('#v-'+tab).hidden){fn();return;}const off=context.bus.on(EV.VIEW_SHOW,d=>{if(d.tab!==tab)return;off();requestAnimationFrame(fn);});context.nav.show(tab);}
+function focusEntry(el){if(!el)return;el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'instant'});}
+function openResult(hit){if(!hit)return;rememberTerm($('#trip-query').value);closeDlg(searchDialog);
+  if(hit.type==='item'||hit.type==='option'){context.nav.open(hit.itemId||hit.id);if(hit.type==='option')focusEntry($('#sheet [data-optcard][data-k="'+CSS.escape(hit.id)+'"]'));}
+  else if(hit.type==='day')onTab('journey',()=>context.nav.goDay(hit.id,{source:'search',force:true}));
+  else if(hit.type==='info')onTab('info',()=>{const d=document.getElementById('know-'+hit.id);if(d){d.open=true;focusEntry(d.querySelector('summary'));}});
+  else if(hit.type==='stay')onTab('stays',()=>focusEntry(document.getElementById('stay-'+hit.id)));
 }

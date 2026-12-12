@@ -1,7 +1,7 @@
 // day.js — the day page (sign + itinerary cards), mark painting (hearts/stamps) and stamp/heart effects (Lane B after CP1)
 import { EV } from './contracts.js';
 import { $, $$, esc, ic, str, arr, RM, vib, dEn, stationNo, getBoard, fmtTime, now, tzOf, T, sceneOf, kindOf, MODE, cityOf, cleanHol, stampable, optKey, nameOf, DAY, DAYS, ITEM, STAY } from './core.js';
-import { role, other, heart, stamp } from './marks.js';
+import { role, other, heart, stamp, decision, openDecisions } from './marks.js';
 import { heartBurst, chime } from './delights.js';
 import { poster } from './art.js';
 
@@ -58,6 +58,27 @@ function paintDayWindow(d){
   if(!art.querySelector('.c3d-slot'))art.innerHTML=poster(sceneOf(d),{theme:document.documentElement.dataset.theme});
 }
 
+/** Mutual hearts are useful suggestions, not votes. Preserve the legacy marks API's explicit picks. */
+export function voteDecision(id){const d=decision(id);return d.me||d.her?d:{...d,status:'open',optKey:null};}
+export function unresolvedVotes(){
+  const rows=openDecisions(), ids=new Set(rows.map(r=>r.itemId));
+  for(const d of T.days)for(const it of d.items){if(it.options?.length&&!ids.has(it.id)&&voteDecision(it.id).status!=='agreed')rows.push({itemId:it.id,dayId:d.id});}
+  return rows.sort((a,b)=>ITEM[a.itemId].day._i-ITEM[b.itemId].day._i || ITEM[a.itemId].k-ITEM[b.itemId].k);
+}
+const statusText={open:'To decide',deciding:'Deciding',agreed:'Agreed ✓'};
+export function voteStatus(id){const status=voteDecision(id).status;return `<span class="vote-status" data-vote-status="${esc(id)}" data-state="${status}">${statusText[status]}</span>`;}
+function voters(d,key){return ['me','her'].filter(w=>d[w]===key).map(w=>`<span class="voter ${w}">${personGlyph(w)} ${esc(nameOf(w))}</span>`).join('');}
+export function voteTools(it,o){const key=optKey(it,o),d=voteDecision(it.id),mine=!!role && d[role]===key;
+  return `<div class="vote-tools" data-owner="${esc(it.id)}"><span class="voters">${voters(d,key)}</span><button type="button" class="pick-option" data-pick="${esc(key)}" data-name="${esc(o.title)}" aria-label="${mine?'Picked ✓ — remove':'Pick'} ${esc(o.title)}" aria-pressed="${mine}">${mine?'Picked ✓':'Pick'}</button></div>`;
+}
+export function voteRow(it,o,likes=true){const key=optKey(it,o);return `<li class="vote-row" data-k="${esc(key)}"><span class="option-title">${esc(o.title)}</span>${likes?heartBtn(key):''}${voteTools(it,o)}</li>`;}
+export function paintVotes(id,scope=document){
+  const sel=id?`="${CSS.escape(id)}"`:'', cache=new Map();const get=k=>{if(!cache.has(k))cache.set(k,voteDecision(k));return cache.get(k);};
+  for(const b of $$(`[data-vote-status${sel}]`,scope)){const s=get(b.dataset.voteStatus).status;b.dataset.state=s;b.textContent=statusText[s];}
+  for(const row of $$(`.vote-tools[data-owner${sel}]`,scope)){const d=get(row.dataset.owner),b=row.querySelector('[data-pick]'),key=b.dataset.pick,mine=!!role&&d[role]===key;
+    row.querySelector('.voters').innerHTML=voters(d,key);b.setAttribute('aria-pressed',String(mine));b.textContent=mine?'Picked ✓':'Pick';b.setAttribute('aria-label',(mine?'Picked ✓ — remove ':'Pick ')+b.dataset.name);}
+}
+
 const timeOf = it => it.t ? `<time>${esc(it.t)}${it.end ? '–' + esc(it.end) : ''}</time>` : '';
 const SEP = '<span class="sep" aria-hidden="true"></span>';
 function cardHTML(it, day, i) {
@@ -77,7 +98,7 @@ function cardHTML(it, day, i) {
       ${it.about ? `<p class="about">${esc(str(it.about))}</p>` : ''}
       ${meta.length ? `<p class="meta">${meta.join('')}</p>` : ''}
       ${it.warn ? `<p class="warnline">${ic('warn')}<span>${esc(str(it.warn))}</span></p>` : ''}
-      ${opts.length ? `<div class="opts"><p>${opts.length === 1 ? 'Or try this instead' : opts.length + ' options · pick one'}</p><ul>${opts.map(o => `<li data-ok="${esc(optKey(it, o))}">${esc(o.title)}</li>`).join('')}</ul></div>` : ''}
+      ${opts.length ? `<div class="vote-card"><div class="vote-heading"><b>Choose an option</b>${voteStatus(it.id)}</div><ul class="vote-list">${opts.map(o=>voteRow(it,o)).join('')}</ul></div>` : ''}
       ${stampable(it) ? `<div class="card-foot">${heartBtn(key)}<span class="ph" hidden></span><span class="mutual" hidden>● ◆ Both</span>${stampBtn(key)}</div><div class="smk" aria-hidden="true"></div>` : ''}
     </article></li>`;
 }
@@ -149,22 +170,16 @@ export function paintEl(el, key) {
   el.classList.toggle('done', !!(stamp(key, 'me') || stamp(key, 'her')));
   if (el.dataset.optcard) paintOptCard(el);
 }
-export function paintOpt(li) {
-  const key = li.dataset.ok, m = role ? heart(key, role) : false, t = role ? heart(key, other(role)) : (heart(key, 'me') || heart(key, 'her')), both = heart(key, 'me') && heart(key, 'her');
-  li.className = both ? 'both' : m ? 'mine' : t ? 'theirs' : '';
-  const hs = ['me','her'].filter(w=>heart(key,w)).map(w=>`<span class="option-heart ${w}" aria-label="Heart from ${esc(nameOf(w))}">${personGlyph(w)}</span>`).join(' ');
-  const base = li.dataset.t || (li.dataset.t = li.textContent); li.innerHTML = esc(base) + (hs ? ' ' + hs : '');
-}
 export function paintOptCard(el) { const key = el.dataset.k; el.classList.toggle('mine', !!role && heart(key, role)); el.classList.toggle('both', heart(key, 'me') && heart(key, 'her')); }
 /** Repaint every element bound to one mark key. */
 export function paint(key) {
   const sel = CSS.escape(key);
   $$(`[data-k="${sel}"]`).forEach(el => paintEl(el, key));
-  $$(`[data-ok="${sel}"]`).forEach(paintOpt);
+  if(ITEM[key]?.it.options?.length)paintVotes(key);
 }
 export function paintAll(r) {
   $$('[data-k]', r).forEach(el => paintEl(el, el.dataset.k));
-  $$('[data-ok]', r).forEach(paintOpt);
+  paintVotes(null,r);
 }
 
 /* ================= fx ================= */
