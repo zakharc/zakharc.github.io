@@ -113,9 +113,10 @@ let sharedRenderer = null;
 let sharedRendererOwner = null;
 let sharedContextLost = false;
 const contextLostHandlers = new Set();
+const contextRestoredHandlers = new Set();
 
 function getSharedRenderer(THREE) {
-  if (sharedRenderer && !sharedContextLost) return sharedRenderer;
+  if (sharedRenderer) return sharedRenderer;
   const coarse = isCoarsePointer();
   const renderer = new THREE.WebGLRenderer({
     antialias: !coarse,
@@ -137,6 +138,7 @@ function getSharedRenderer(THREE) {
   }, false);
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     sharedContextLost = false;
+    for (const fn of contextRestoredHandlers) fn();
   }, false);
   sharedRenderer = renderer;
   sharedContextLost = false;
@@ -483,7 +485,7 @@ function hasOrientationSensor() {
   if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return false;
   if (getQueryFlag('tilt') === '1') return true;
   if (typeof window.DeviceOrientationEvent.requestPermission === 'function') return true;
-  return Boolean(window.matchMedia?.('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0);
+  return Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 }
 
 // ── Hero Mount ──────────────────────────────────────────────────────────────
@@ -619,10 +621,12 @@ export function mountHero(el, options = {}) {
     mode: 'poster',
     fps: 0,
     frameMs: 0,
+    renders: 0,
     calls: 0,
     triangles: 0,
     geometries: 0,
     textures: 0,
+    running: false,
     scene: currentSceneId,
     dayId: currentDay,
   };
@@ -634,12 +638,14 @@ export function mountHero(el, options = {}) {
     if (loaded && !paused && !sheetOpen && visible && !document.hidden && !destroyed && !sharedContextLost) {
       if (!rafId) {
         lastFrameAt = now;
+        stats.running = true;
         rafId = requestAnimationFrame(loop);
       }
     }
   }
 
   function stopLoop() {
+    stats.running = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -875,6 +881,7 @@ export function mountHero(el, options = {}) {
     }
 
     renderer.render(threeScene, camera);
+    stats.renders += 1;
 
     if (!renderedFirstFrame) {
       renderedFirstFrame = true;
@@ -906,13 +913,17 @@ export function mountHero(el, options = {}) {
 
   function loop(now) {
     rafId = 0;
-    if (destroyed || paused || sheetOpen || !visible || document.hidden || sharedContextLost) return;
+    if (destroyed || paused || sheetOpen || !visible || document.hidden || sharedContextLost) {
+      stats.running = false;
+      return;
+    }
 
     const reduced = isReducedMotion();
     const idleMs = now - lastActivityAt;
 
     // Auto-stop after 10s idle (or after first frame under reduced motion)
     if (!dragging && (idleMs > 10000 || (reduced && renderedFirstFrame && now > highFpsUntil))) {
+      stats.running = false;
       return;
     }
 
@@ -1067,14 +1078,24 @@ export function mountHero(el, options = {}) {
     wake(1200);
   });
 
-  // WebGL context lost handler → graceful poster restore
+  // WebGL context lost & restored handlers → graceful instant poster fallback & clean restore
   const onContextLost = () => {
     stopLoop();
+    renderedFirstFrame = false;
     slot.classList.remove('c3d-ready');
     stats.mode = 'poster';
     if (debugEl) debugEl.textContent = `${currentSceneId} · context lost (poster)`;
   };
+  const onContextRestored = () => {
+    if (destroyed || !loaded) return;
+    lastW = 0;
+    lastH = 0;
+    lastFrameAt = performance.now();
+    renderOneFrame(lastFrameAt, 0.016);
+    wake(1600);
+  };
   contextLostHandlers.add(onContextLost);
+  contextRestoredHandlers.add(onContextRestored);
 
   // Visibility, Intersection, Resize, Sheet bus listeners
   const onVisibility = () => {
@@ -1231,6 +1252,7 @@ export function mountHero(el, options = {}) {
       if (tiltBtn) tiltBtn.removeEventListener('click', onTiltClick);
       offTilt();
       contextLostHandlers.delete(onContextLost);
+      contextRestoredHandlers.delete(onContextRestored);
       if (bus && typeof bus.off === 'function') {
         bus.off('sheet:open', onSheetOpen);
         bus.off('sheet:close', onSheetClose);
@@ -1238,11 +1260,15 @@ export function mountHero(el, options = {}) {
       }
       detachHolo();
       disposeActiveScene();
-      if (renderer && sharedRendererOwner === slot) {
-        if (renderer.domElement.parentNode === canvasWrap) {
-          canvasWrap.removeChild(renderer.domElement);
+      if (renderer) {
+        stats.geometries = renderer.info.memory.geometries;
+        stats.textures = renderer.info.memory.textures;
+        if (sharedRendererOwner === slot) {
+          if (renderer.domElement.parentNode === canvasWrap) {
+            canvasWrap.removeChild(renderer.domElement);
+          }
+          sharedRendererOwner = null;
         }
-        sharedRendererOwner = null;
       }
       el.innerHTML = '';
     },
