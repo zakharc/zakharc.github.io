@@ -192,9 +192,16 @@ export function build(THREE, kit) {
     j5: { pos: [-4.4, 5.4, 10.6], target: [0.1, 1.5, -0.75], mood: { sky: 0xf3f7fd, lightDir: [0.65, 0.85, 0.5] } },
   };
 
+  const trailAnchors = {
+    default: [[-1.9, 0.06, 2.7], [-0.6, 0.06, 2.55], [0.65, 0.06, 2.55], [1.85, 0.06, 2.5]],
+    j4: [[-1.85, 0.06, 2.75], [-0.55, 0.06, 2.55], [0.5, 0.06, 2.55], [1.65, 0.06, 2.45]],
+    j5: [[1.85, 0.06, -0.35], [0.45, 0.06, -0.8], [-1.25, 0.06, -0.65], [-2.05, 0.06, 1.35]],
+  };
+
   return {
     group,
     focus,
+    trailAnchors,
     update(t) {
       for (let i = 0; i < canalPos.count; i++) {
         const x = canalPos.getX(i);

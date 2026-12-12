@@ -143,7 +143,7 @@ function buildHimejiKobe(THREE, kit) {
       wallGeos.push(coneGeo(f.w * 0.34, 0.32, 4, hx, f.h + 0.08, hz + f.w * 0.45, 0, Math.PI / 4));
       wallGeos.push(coneGeo(f.w * 0.26, 0.26, 4, hx + f.w * 0.44, f.h + 0.05, hz, 0, Math.PI / 4));
     }
-    const { mesh: wMesh } = makeMerged(wallGeos, matteMat, { threshold: 20, stopId: 'j6-02' });
+    const { mesh: wMesh } = makeMerged(wallGeos, matteMat, { edges: idx < 2, threshold: 20, stopId: 'j6-02' });
 
     // Sweeping two-stage flared heron-wing roof + upturned corner eaves
     const rGeos = [
@@ -157,7 +157,7 @@ function buildHimejiKobe(THREE, kit) {
         coneGeo(0.09, 0.28, 6, hx + 0.25, f.h + 0.44, hz, 0, 0, -0.18),
       );
     }
-    const { mesh: rMesh } = makeMerged(rGeos, roofMat, { threshold: 20, stopId: 'j6-02' });
+    const { mesh: rMesh } = makeMerged(rGeos, roofMat, { edges: idx < 3, threshold: 20, stopId: 'j6-02' });
     fg.add(wMesh, rMesh);
     fg.position.y = f.y;
     group.add(fg);
@@ -246,9 +246,15 @@ function buildHimejiKobe(THREE, kit) {
     'j6-kobe': { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
   };
 
+  const trailAnchors = {
+    default: [[-2.7, 0.06, 2.25], [-1.3, 0.06, 1.6], [0.35, 0.06, 1.3], [1.65, 0.06, 1.75]],
+    j6: [[-2.7, 0.06, 2.25], [-1.3, 0.06, 1.6], [0.35, 0.06, 1.3], [1.65, 0.06, 1.75]],
+  };
+
   return {
     group,
     focus,
+    trailAnchors,
     update(t) {
       for (const f of floors) {
         const u = Math.max(0, Math.min(1, (t - f.delay) / 0.85));
@@ -388,9 +394,15 @@ function buildNara(THREE, kit) {
     j7: { pos: [-1.4, 3.3, 8.6], target: [0.0, 1.05, 0.25], mood: { sky: 0xf4faf3, darkSky: 0x121d24, lightDir: [0.6, 0.85, 0.55] } },
   };
 
+  const trailAnchors = {
+    default: [[-2.05, 0.14, 2.35], [-0.7, 0.14, 1.9], [0.4, 0.14, 1.05], [1.45, 0.14, 0.15]],
+    j7: [[-2.05, 0.14, 2.35], [-0.7, 0.14, 1.9], [0.4, 0.14, 1.05], [1.45, 0.14, 0.15]],
+  };
+
   return {
     group,
     focus,
+    trailAnchors,
     onTap(stopId, hitPoint) {
       let target = deers[0];
       if (hitPoint) {
@@ -621,9 +633,15 @@ function buildFlight(THREE, kit, reverse = false) {
   };
   const focus = { default: camFocus, [dayKey]: camFocus };
 
+  const trailAnchors = {
+    default: [0.05, 0.35, 0.65, 0.95].map((u) => { const p = curve.getPointAt(u); return [p.x, p.y, p.z]; }),
+    [dayKey]: [0.05, 0.35, 0.65, 0.95].map((u) => { const p = curve.getPointAt(u); return [p.x, p.y, p.z]; }),
+  };
+
   return {
     group,
     focus,
+    trailAnchors,
     setTheme(theme) {
       globeUniforms.uTheme.value = theme === 'dark' ? 1 : 0;
     },
@@ -690,9 +708,15 @@ function buildShinkansen(THREE, kit) {
     shinkansen: { pos: [0.0, 2.85, 9.6], target: [0.0, 1.35, -0.1], mood: { sky: 0xf2f7fe, lightDir: [0.6, 0.8, 0.6] } },
   };
 
+  const trailAnchors = {
+    default: [[-3.2, 0.62, 1.45], [-1.0, 0.62, 1.45], [1.0, 0.62, 1.45], [3.2, 0.62, 1.45]],
+    shinkansen: [[-3.2, 0.62, 1.45], [-1.0, 0.62, 1.45], [1.0, 0.62, 1.45], [3.2, 0.62, 1.45]],
+  };
+
   return {
     group,
     focus,
+    trailAnchors,
     update(t) {
       trainGroup.position.x = ((t * 2.2) % 9.6) - 4.8;
       for (let i = 0; i < 18; i++) {

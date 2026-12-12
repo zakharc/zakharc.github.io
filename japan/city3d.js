@@ -99,7 +99,7 @@ export function supports3D() {
 
 // ── Lazy Three.js + shared WebGLRenderer singleton ──────────────────────────
 let threePromise = null;
-function loadThree() {
+export function loadThreeLibs() {
   if (!threePromise) {
     threePromise = Promise.all([
       import('./vendor/three.module.min.js'),
@@ -108,12 +108,23 @@ function loadThree() {
   }
   return threePromise;
 }
+const loadThree = loadThreeLibs;
 
 let sharedRenderer = null;
 let sharedRendererOwner = null;
 let sharedContextLost = false;
 const contextLostHandlers = new Set();
 const contextRestoredHandlers = new Set();
+
+export function getSharedRendererForSelect(THREE, container) {
+  const r = getSharedRenderer(THREE);
+  if (!r || sharedContextLost) return null;
+  sharedRendererOwner = container;
+  if (container && r.domElement.parentNode !== container) {
+    container.appendChild(r.domElement);
+  }
+  return r;
+}
 
 function getSharedRenderer(THREE) {
   if (sharedRenderer) return sharedRenderer;
@@ -510,6 +521,13 @@ export function mountHero(el, options = {}) {
   if (!el) {
     return {
       setDay() {},
+      setProgress() {},
+      setCouple() {},
+      setTrail() {},
+      setTrailProgress() {},
+      travelTo: () => Promise.resolve(),
+      gesture() {},
+      setCompact() {},
       pulseStamp() {},
       setTheme() {},
       pause() {},
@@ -571,6 +589,18 @@ export function mountHero(el, options = {}) {
   let activeScene = null;
   let activeSceneId = null;
   let raycaster = null;
+
+  // v3.1 Couple, Ink Trail & Compact Band state
+  let coupleMod = null;
+  let coupleEnabled = Boolean(options.couple);
+  let coupleInst = null;
+  let trailGroup = null;
+  let trailCurve = null;
+  let trailStops = [];
+  let trailPoints = [];
+  let trailProgress = 0;
+  let compactMode = false;
+  let pendingGesture = null;
 
   // Camera, mood & orbit spring state
   const camPos = [0, 5.2, 10.2];
@@ -728,7 +758,129 @@ export function mountHero(el, options = {}) {
     wake(2200);
   }
 
+  function disposeTrail() {
+    if (!trailGroup) return;
+    if (threeScene) threeScene.remove(trailGroup);
+    if (kit) kit.disposeObject(trailGroup);
+    trailGroup = null;
+    trailCurve = null;
+    trailPoints = [];
+  }
+
+  function disposeCouple() {
+    if (!coupleInst) return;
+    if (threeScene) threeScene.remove(coupleInst.group);
+    try { coupleInst.dispose(); } catch { /* ignore */ }
+    coupleInst = null;
+  }
+
+  function sampleTrailAnchors(dayId, count) {
+    const n = Math.max(2, count);
+    const map = activeScene?.trailAnchors || {};
+    const raw = map[dayId] || map.default || null;
+    if (raw && raw.length >= 2) {
+      const vecs = raw.map((p) => new THREE.Vector3(p[0], p[1] || 0.06, p[2]));
+      const baseCurve = new THREE.CatmullRomCurve3(vecs);
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        pts.push(baseCurve.getPointAt(n === 1 ? 0.5 : i / (n - 1)));
+      }
+      return pts;
+    }
+    // Scenic fallback arc across foreground of the diorama
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const a = 2.35 - u * 1.95;
+      pts.push(new THREE.Vector3(Math.cos(a) * 2.55, 0.06, Math.sin(a) * 2.15 + 0.35));
+    }
+    return pts;
+  }
+
+  function rebuildTrail() {
+    disposeTrail();
+    if (!THREE || !threeScene || !kit || !activeScene) return;
+    if (!trailStops.length) return;
+
+    const pts = sampleTrailAnchors(currentDay, Math.max(2, trailStops.length));
+    trailPoints = pts;
+    trailCurve = new THREE.CatmullRomCurve3(pts);
+
+    trailGroup = new THREE.Group();
+    // 1. Prussian ink trail spline (1 draw call)
+    const tubeGeo = new THREE.TubeGeometry(trailCurve, Math.min(48, Math.max(20, pts.length * 8)), 0.048, 6, false);
+    const tubeMat = kit.HoloMaterial({
+      base: PALETTE.ink,
+      accent: PALETTE.sakura,
+      iridescence: 0.48,
+      glow: 0.16,
+      inkRim: 0.1,
+    });
+    const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+    trailGroup.add(tubeMesh);
+
+    // 2. Numbered station-marker stop pins (1 InstancedMesh draw call!)
+    const pinCount = trailStops.length;
+    const pinGeo = kit.mergeGeos([
+      kit.cylGeo(0.145, 0.145, 0.045, 12, 0, 0.025, 0),
+      kit.cylGeo(0.032, 0.024, 0.16, 6, 0, 0.11, 0),
+      kit.cylGeo(0.11, 0.11, 0.035, 12, 0, 0.21, 0, Math.PI / 2),
+    ]);
+    const pinMat = kit.HoloMaterial({
+      base: 0xffffff,
+      accent: PALETTE.tokyo,
+      iridescence: 0.36,
+      glow: 0.12,
+      inkRim: 0.72,
+    });
+    const pinInst = new THREE.InstancedMesh(pinGeo, pinMat, pinCount);
+    pinInst.userData.trailStops = trailStops;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < pinCount; i++) {
+      const p = trailPoints[Math.min(i, trailPoints.length - 1)];
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      pinInst.setMatrixAt(i, dummy.matrix);
+    }
+    pinInst.instanceMatrix.needsUpdate = true;
+    trailGroup.add(pinInst);
+    threeScene.add(trailGroup);
+
+    if (coupleInst && coupleEnabled) {
+      coupleInst.setPoseAlong(trailCurve, trailProgress, { distDelta: 0 });
+    }
+  }
+
+  async function ensureCouple() {
+    if (!coupleEnabled || !THREE || !threeScene || !kit || destroyed) return;
+    if (!coupleMod) {
+      coupleMod = await import('./couple3d.js');
+    }
+    if (destroyed || !coupleEnabled || coupleInst) return;
+    const isGlobe = activeSceneId === 'flight-out' || activeSceneId === 'flight-home';
+    coupleInst = coupleMod.createCouple(THREE, kit, {
+      theme: currentTheme,
+      scale: isGlobe ? 0.36 : 0.58,
+    });
+    threeScene.add(coupleInst.group);
+    if (trailCurve) {
+      coupleInst.setPoseAlong(trailCurve, trailProgress, { distDelta: 0 });
+    } else {
+      const f = getFocusPoint(activeScene, currentDay, currentFocus);
+      coupleInst.group.position.set(f.target[0] * 0.45, isGlobe ? 2.15 : 0.05, Math.min(2.6, f.target[2] + 1.2));
+    }
+    if (pendingGesture) {
+      coupleInst.setGesture(pendingGesture);
+      pendingGesture = null;
+    }
+    wake(1200);
+  }
+
   function disposeActiveScene() {
+    disposeTrail();
+    disposeCouple();
     if (!activeScene) return;
     if (threeScene && activeScene.group) {
       threeScene.remove(activeScene.group);
@@ -799,6 +951,8 @@ export function mountHero(el, options = {}) {
     if (typeof activeScene.setDay === 'function') {
       activeScene.setDay(currentDay);
     }
+    if (trailStops.length) rebuildTrail();
+    if (coupleEnabled) await ensureCouple();
 
     stats.scene = sceneId;
     stats.dayId = currentDay;
@@ -826,14 +980,20 @@ export function mountHero(el, options = {}) {
       kit.setTilt(orbitYaw / MAX_YAW + deviceTiltX * 0.6, orbitPitch / MAX_PITCH + deviceTiltY * 0.6);
     }
 
-    // Smooth ~1.2s spring fly-over between day compositions
+    // Smooth ~1.2s spring fly-over between day compositions (or tight couple-follow framing in compact 140px band!)
     const override = activeScene && typeof activeScene.getCameraOverride === 'function'
       ? activeScene.getCameraOverride(currentDay)
       : null;
-    const effGoalPos = override?.pos || goalPos;
-    const effGoalTarget = override?.target || goalTarget;
+    let effGoalPos = override?.pos || goalPos;
+    let effGoalTarget = override?.target || goalTarget;
 
-    const omega = 3.9;
+    if (compactMode && coupleInst && coupleInst.group.visible) {
+      const cp = coupleInst.group.position;
+      effGoalPos = [cp.x + 0.45, cp.y + 1.25, cp.z + 2.75];
+      effGoalTarget = [cp.x, cp.y + 0.56, cp.z];
+    }
+
+    const omega = compactMode ? 6.5 : 3.9;
     for (let i = 0; i < 3; i++) {
       [camPos[i], camPosV[i]] = springStep(camPos[i], camPosV[i], effGoalPos[i], omega, dt);
       [camTarget[i], camTargetV[i]] = springStep(camTarget[i], camTargetV[i], effGoalTarget[i], omega, dt);
@@ -868,9 +1028,12 @@ export function mountHero(el, options = {}) {
     camera.position.set(camTarget[0] + rx, Math.max(0.7, camTarget[1] + ry), camTarget[2] + rz);
     camera.lookAt(camTarget[0], camTarget[1], camTarget[2]);
 
-    // Update scene ambient motion
+    // Update scene ambient motion & 3D couple walk/gestures
     if (typeof activeScene.update === 'function') {
       activeScene.update(simTime, dt);
+    }
+    if (coupleInst && coupleEnabled) {
+      coupleInst.update(simTime, dt);
     }
 
     // Update pulse ring animation
@@ -1028,6 +1191,15 @@ export function mountHero(el, options = {}) {
     let hitPoint = null;
     if (typeof activeScene.pick === 'function') {
       hitId = activeScene.pick(raycaster);
+    }
+    if (!hitId && trailGroup) {
+      const pinHits = raycaster.intersectObjects(trailGroup.children, true);
+      for (const h of pinHits) {
+        if (h.object.userData?.trailStops && h.instanceId != null) {
+          const st = h.object.userData.trailStops[h.instanceId];
+          if (st && st.id) { hitId = st.id; hitPoint = h.point; break; }
+        }
+      }
     }
     if (!hitId) {
       const hits = raycaster.intersectObjects(activeScene.group.children, true);
@@ -1220,6 +1392,100 @@ export function mountHero(el, options = {}) {
       }
     },
 
+    setCouple(on) {
+      if (destroyed) return;
+      coupleEnabled = Boolean(on);
+      if (coupleEnabled) {
+        if (coupleInst) {
+          coupleInst.group.visible = true;
+          if (loaded) { renderOneFrame(performance.now(), 0.016); wake(1200); }
+        } else if (loaded) {
+          ensureCouple();
+        }
+      } else if (coupleInst) {
+        coupleInst.group.visible = false;
+        if (loaded) renderOneFrame(performance.now(), 0.016);
+      }
+    },
+
+    setTrail(dayId, stops = []) {
+      if (destroyed) return;
+      if (dayId) currentDay = dayId;
+      trailStops = Array.isArray(stops) ? stops.filter(Boolean) : [];
+      if (loaded) {
+        rebuildTrail();
+        renderOneFrame(performance.now(), 0.016);
+        wake(800);
+      }
+    },
+
+    setTrailProgress(p, { scrub = false } = {}) {
+      if (destroyed) return;
+      const nextP = Math.max(0, Math.min(1, Number(p) || 0));
+      const delta = nextP - trailProgress;
+      trailProgress = nextP;
+      if (coupleInst && coupleEnabled && trailCurve) {
+        const len = trailCurve.getLength();
+        coupleInst.setPoseAlong(trailCurve, trailProgress, { distDelta: delta * len });
+        if (loaded) {
+          if (isReducedMotion()) {
+            renderOneFrame(performance.now(), 0);
+          } else {
+            wake(scrub ? 650 : 1200);
+          }
+        }
+      }
+    },
+
+    async travelTo(stopIndex, { mode = 'walk', duration = 1100 } = {}) {
+      if (destroyed || !trailStops.length) return;
+      const idx = Math.max(0, Math.min(trailStops.length - 1, Number(stopIndex) || 0));
+      const targetP = trailStops.length <= 1 ? 0.5 : idx / (trailStops.length - 1);
+      const stop = trailStops[idx];
+      if (!coupleEnabled) {
+        coupleEnabled = true;
+        if (loaded) await ensureCouple();
+      }
+      if (!coupleInst || !trailCurve || !loaded) {
+        trailProgress = targetP;
+        return;
+      }
+      // Build sub-curve points from current trailProgress -> targetP
+      const steps = 10;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const u = trailProgress + (targetP - trailProgress) * (i / steps);
+        pts.push(trailCurve.getPointAt(Math.max(0.001, Math.min(0.999, u))));
+      }
+      wake(duration + 1800);
+      await coupleInst.walkTo(pts, { mode, duration });
+      trailProgress = targetP;
+      if (!destroyed && coupleInst && coupleMod?.gestureForStop) {
+        if (camera) coupleInst.lookAt(camera.position);
+        coupleInst.setGesture(coupleMod.gestureForStop(stop));
+        wake(1800);
+      }
+    },
+
+    gesture(name) {
+      if (destroyed) return;
+      if (coupleInst) {
+        if (camera && name !== 'idle') coupleInst.lookAt(camera.position);
+        coupleInst.setGesture(name);
+        wake(2000);
+      } else {
+        pendingGesture = name;
+      }
+    },
+
+    setCompact(on) {
+      if (destroyed) return;
+      compactMode = Boolean(on);
+      slot.classList.toggle('c3d-compact', compactMode);
+      resize();
+      wake(1200);
+    },
+
     pulseStamp() {
       if (destroyed) return;
       slot.classList.remove('c3d-pulsing');
@@ -1228,7 +1494,10 @@ export function mountHero(el, options = {}) {
       setTimeout(() => slot.classList.remove('c3d-pulsing'), 780);
       pulseUntil = performance.now() + 760;
       orbitPitchV += 0.45;
-      wake(1600);
+      if (coupleInst && coupleEnabled) {
+        coupleInst.setGesture('cheer');
+      }
+      wake(2200);
     },
 
     setTheme(theme) {
@@ -1236,6 +1505,7 @@ export function mountHero(el, options = {}) {
       currentTheme = theme === 'dark' ? 'dark' : 'light';
       updatePoster();
       applySceneBackground();
+      if (coupleInst) coupleInst.setTheme(currentTheme);
       if (loaded) {
         renderOneFrame(performance.now(), 0);
         wake(600);
@@ -1385,5 +1655,54 @@ export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {})
     window.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
     const timer = setTimeout(done, 1450);
+  });
+}
+
+// ── Optional Cinematic Interlude Backdrop (<= 8s, tap-skippable, instant on reduced motion)
+export function playInterlude(kind = 'shinkansen', { from = '', to = '', lines = [] } = {}) {
+  if (typeof document === 'undefined' || isReducedMotion() || getQueryFlag('3d') === '0' || isSaveData() || !supports3D()) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const overlay = document.createElement('div');
+    overlay.className = 'c3d-interlude';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `${from || ''} to ${to || ''} interlude`);
+
+    const esc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    const sceneId = kind === 'flight'
+      ? (String(to).toLowerCase().includes('munich') ? 'flight-home' : 'flight-out')
+      : cityToScene(to || 'shinkansen');
+    const copy = (lines && lines.length) ? lines : [`${from || 'Tokyo'} → ${to || 'Osaka'}`, `Hello, ${to || 'Japan'}.`];
+
+    overlay.innerHTML = `
+      <div class="c3d-interlude-card">
+        <div class="c3d-poster">${poster(sceneId, { theme })}</div>
+        <div class="holo-sheen"></div>
+        <div class="c3d-interlude-lines">
+          ${copy.map((ln, i) => `<p class="c3d-interlude-line" style="animation-delay:${i * 550}ms">${esc(ln)}</p>`).join('')}
+        </div>
+        <button type="button" class="c3d-interlude-skip">Continue →</button>
+      </div>
+    `;
+
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      overlay.remove();
+      resolve();
+    };
+    const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') done(); };
+
+    overlay.addEventListener('click', done, { once: true });
+    window.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    const dur = Math.min(7600, Math.max(2600, copy.length * 1400));
+    const timer = setTimeout(done, dur);
   });
 }

@@ -153,6 +153,218 @@
   }
 }
 
+.c3d-slot.c3d-compact {
+  aspect-ratio: auto;
+  height: 140px;
+  max-height: 140px;
+  border-radius: 14px;
+  transition: height 240ms ease, max-height 240ms ease;
+}
+
+/* ── Character Select Turntable (.c3d-select*) ─────────────────────────── */
+
+.c3d-select {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-lg, 18px);
+  background: var(--paper, #ffffff);
+  border: 1.5px solid var(--rule, rgba(29, 42, 77, 0.2));
+  color: var(--ink-primary, #18243a);
+  font-family: var(--font-ui, Inter, system-ui, -apple-system, sans-serif);
+}
+
+[data-theme="dark"] .c3d-select {
+  background: var(--paper, #192330);
+  border-color: var(--rule, #39495b);
+  color: var(--ink-primary, #f3f6f9);
+}
+
+.c3d-select-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 240px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--platform, #f7f7f5);
+  border: 1px solid var(--rule, rgba(29, 42, 77, 0.16));
+  touch-action: pan-y;
+}
+
+[data-theme="dark"] .c3d-select-stage {
+  background: #11182c;
+}
+
+.c3d-select-fallback,
+.c3d-select-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 320ms ease;
+}
+
+.c3d-select-fallback svg,
+.c3d-select-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.c3d-select-canvas { opacity: 0; }
+.c3d-select.c3d-select-ready .c3d-select-canvas { opacity: 1; }
+.c3d-select.c3d-select-ready .c3d-select-fallback { opacity: 0; pointer-events: none; }
+
+.c3d-select-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(29, 42, 77, 0.24);
+  background: rgba(247, 247, 245, 0.86);
+  color: #1d2a4d;
+  font: 700 22px/1 system-ui, sans-serif;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.c3d-select-prev { left: 8px; }
+.c3d-select-next { right: 8px; }
+
+[data-theme="dark"] .c3d-select-arrow {
+  background: rgba(17, 24, 44, 0.82);
+  color: #eef4ff;
+  border-color: rgba(220, 230, 255, 0.28);
+}
+
+.c3d-select-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.c3d-select-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.c3d-select-role {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid var(--rule, #d3dae0);
+  background: var(--platform, #f7f7f5);
+  color: inherit;
+  font: 700 15px/1 var(--font-ui, Inter, system-ui, sans-serif);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.c3d-role-me .c3d-role-dot { color: var(--me, #d6336c); }
+.c3d-role-her .c3d-role-dot { color: var(--her, #0f9488); }
+
+.c3d-role-me[aria-checked="true"] {
+  border-color: var(--me, #d6336c);
+  background: color-mix(in srgb, var(--me, #d6336c) 12%, var(--paper, #fff));
+}
+
+.c3d-role-her[aria-checked="true"] {
+  border-color: var(--her, #0f9488);
+  background: color-mix(in srgb, var(--her, #0f9488) 12%, var(--paper, #fff));
+}
+
+.c3d-select-confirm {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--prussian, #1d2a4d);
+  color: #ffffff;
+  font: 700 16px/1 var(--font-ui, Inter, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.c3d-select-confirm[data-role="me"] { background: var(--me, #d6336c); color: #ffffff; }
+.c3d-select-confirm[data-role="her"] { background: var(--her, #0f9488); color: #0b191f; }
+
+/* ── Cinematic Interlude Backdrop (.c3d-interlude*) ────────────────────── */
+
+@keyframes holo-line-in {
+  0%   { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.c3d-interlude {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(14, 20, 38, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+
+.c3d-interlude-card {
+  position: relative;
+  width: min(94vw, 480px);
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 18px;
+}
+
+.c3d-interlude-lines {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(17, 24, 44, 0.78);
+  color: #f7f7f5;
+}
+
+.c3d-interlude-line {
+  margin: 0;
+  font: 650 15px/1.35 var(--font-ui, Inter, system-ui, sans-serif);
+  opacity: 0;
+  animation: holo-line-in 480ms ease forwards;
+}
+
+.c3d-interlude-skip {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 5;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(17, 24, 44, 0.72);
+  color: #ffffff;
+  font: 650 13px/1 var(--font-ui, Inter, system-ui, sans-serif);
+  cursor: pointer;
+}
+
 [data-theme="dark"] .c3d-slot {
   background: #11182c;
   border-color: rgba(220, 230, 255, 0.2);

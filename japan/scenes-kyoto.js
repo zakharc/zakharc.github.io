@@ -299,9 +299,18 @@ export function build(THREE, kit) {
     j11: { pos: j11Base.pos, target: j11Base.target, mood: { sky: 0xfff5e8, darkSky: 0x20172b, lightDir: [0.7, 0.62, 0.5] } },
   };
 
+  const trailAnchors = {
+    default: [[-2.4, 0.06, 2.5], [-1.0, 0.06, 2.2], [0.4, 0.06, 2.1], [1.7, 0.06, 1.7]],
+    j8: [[-0.4, 0.08, 1.55], [-1.35, 0.08, 1.75], [-2.1, 0.06, 2.55], [-2.9, 0.06, 2.2]],
+    j9: [[1.35, 0.06, 0.15], [0.45, 0.06, -0.25], [-0.45, 0.06, 0.15], [-1.35, 0.06, 0.25]],
+    j10: [[-1.15, 0.28, 0.62], [-2.3, 0.06, 0.2], [-2.85, 0.06, -0.85], [-2.1, 0.06, -0.95]],
+    j11: [0.04, 0.24, 0.48, 0.72].map((u) => { const p = toriiPoint(u); return [p.x, p.y + 0.05, p.z]; }),
+  };
+
   return {
     group,
     focus,
+    trailAnchors,
     onDrag(dx) {
       toriiWalk = Math.max(0, Math.min(0.64, toriiWalk - dx * 0.85));
     },
