@@ -1,8 +1,8 @@
 /* sw.js — offline support for the Japan app (Lane A). Scope = this folder only (japan/), so the hub and korea.html
    are never served from here. tools/build.py fills BUILD and ASSETS (hashed URLs); unbuilt (dev) copies fall back
    to caching what the page fetches. */
-const BUILD = 'dev';
-const ASSETS = [];
+const BUILD = '20261212-160221';
+const ASSETS = ['../fonts/inter-latin-wght-normal.woff2','../scene-motion.js?v=649a0a0ef137','./app.js?v=81eafb9920c3','./art.js?v=1876661a1fee','./board.js?v=96375a34ae21','./city3d.js?v=2f57121df798','./contracts.js?v=c6771e4f1673','./core.js?v=72adad05b251','./data/trip.json','./day.js?v=416419a33f35','./delights.js?v=10e2ba93042b','./holo.css?v=8ec848620be0','./icons/apple-touch-icon.png','./icons/favicon-32.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./manifest.webmanifest','./marks.js?v=f2d41bacd832','./route.js?v=05a9c3a78ed4','./scenes-journey.js?v=a5922a4caf26','./scenes-kyoto.js?v=9fca51bfa1c9','./scenes-osaka.js?v=9f4f1bf75e38','./scenes-tokyo.js?v=c97b0e66e67b','./search.js?v=a26d4b0c9342','./sheet.js?v=f04e15aa58ab','./stampbook.js?v=bc1f6f7aaf26','./sync.js?v=9f71412241f5','./tokens.css?v=a877e4b79a9e','./ui.css?v=31f1f51489a0','./vendor/BufferGeometryUtils.js?v=b724892ed90f','./vendor/LICENSE-three.txt','./vendor/three.module.min.js?v=3e690ac7d180','./views.js?v=b15d0c7932d2'];
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'data/trip.json'].concat(ASSETS.length ? [] :
   ['app.js', 'contracts.js', 'core.js', 'marks.js', 'sync.js', 'search.js', 'board.js', 'route.js', 'day.js', 'sheet.js', 'views.js',
    'tokens.css', 'ui.css', 'icons/favicon-32.png', 'icons/icon-192.png']);

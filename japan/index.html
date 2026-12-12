@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="build" content="20261211-123850">
+<meta name="build" content="20261212-160221">
 <title>tabiji · Japan 2027 — roameo</title>
 <meta name="description" content="Our Japan journey for two, 29 Apr – 13 May 2027: Tokyo · Osaka · Kyoto · Tokyo. Route, stays, stamps and a little omikuji.">
 <meta name="theme-color" content="#f7f7f5" id="meta-theme">
@@ -30,11 +30,24 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="../fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>(function(){var t;try{t=JSON.parse(localStorage.getItem('jp27-theme'))}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;try{var c=JSON.parse(localStorage.getItem('jp27-contrast'));if(c==='normal'||c==='more')document.documentElement.dataset.contrast=c}catch(e){}})();</script>
-<link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="holo.css">
-<script type="importmap">{"imports":{"./city3d.js":"./city3d.js","./scenes-tokyo.js":"./scenes-tokyo.js","./scenes-osaka.js":"./scenes-osaka.js","./scenes-kyoto.js":"./scenes-kyoto.js","./scenes-journey.js":"./scenes-journey.js"}}</script>
-<link rel="modulepreload" href="app.js">
+<link rel="stylesheet" href="tokens.css?v=a877e4b79a9e">
+<link rel="stylesheet" href="ui.css?v=31f1f51489a0">
+<link rel="stylesheet" href="holo.css?v=8ec848620be0">
+<script type="importmap">{"imports":{"../scene-motion.js":"../scene-motion.js?v=649a0a0ef137","./app.js":"./app.js?v=81eafb9920c3","./art.js":"./art.js?v=1876661a1fee","./board.js":"./board.js?v=96375a34ae21","./city3d.js":"./city3d.js?v=2f57121df798","./contracts.js":"./contracts.js?v=c6771e4f1673","./core.js":"./core.js?v=72adad05b251","./day.js":"./day.js?v=416419a33f35","./delights.js":"./delights.js?v=10e2ba93042b","./marks.js":"./marks.js?v=f2d41bacd832","./route.js":"./route.js?v=05a9c3a78ed4","./scenes-journey.js":"./scenes-journey.js?v=a5922a4caf26","./scenes-kyoto.js":"./scenes-kyoto.js?v=9fca51bfa1c9","./scenes-osaka.js":"./scenes-osaka.js?v=9f4f1bf75e38","./scenes-tokyo.js":"./scenes-tokyo.js?v=c97b0e66e67b","./search.js":"./search.js?v=a26d4b0c9342","./sheet.js":"./sheet.js?v=f04e15aa58ab","./stampbook.js":"./stampbook.js?v=bc1f6f7aaf26","./sync.js":"./sync.js?v=9f71412241f5","./vendor/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js?v=b724892ed90f","./vendor/three.module.min.js":"./vendor/three.module.min.js?v=3e690ac7d180","./views.js":"./views.js?v=b15d0c7932d2"}}</script>
+<link rel="modulepreload" href="./app.js?v=81eafb9920c3">
+<link rel="modulepreload" href="./contracts.js?v=c6771e4f1673">
+<link rel="modulepreload" href="./core.js?v=72adad05b251">
+<link rel="modulepreload" href="./marks.js?v=f2d41bacd832">
+<link rel="modulepreload" href="./sync.js?v=9f71412241f5">
+<link rel="modulepreload" href="./search.js?v=a26d4b0c9342">
+<link rel="modulepreload" href="./board.js?v=96375a34ae21">
+<link rel="modulepreload" href="./route.js?v=05a9c3a78ed4">
+<link rel="modulepreload" href="./day.js?v=416419a33f35">
+<link rel="modulepreload" href="./sheet.js?v=f04e15aa58ab">
+<link rel="modulepreload" href="./views.js?v=b15d0c7932d2">
+<link rel="modulepreload" href="./art.js?v=1876661a1fee">
+<link rel="modulepreload" href="./delights.js?v=10e2ba93042b">
+<link rel="modulepreload" href="./stampbook.js?v=bc1f6f7aaf26">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -143,6 +156,6 @@ if(n<1){try{sessionStorage.setItem(K,String(n+1))}catch(e){}if(d)d.innerHTML='<d
 if(d)d.innerHTML='<div class="blank"><b>Couldn\u2019t load the app</b><p>Check the connection and try again.</p><p><button type="button" class="btn" id="boot-retry">Retry</button></p></div>';
 var b=document.getElementById('boot-retry');if(b)b.onclick=function(){try{sessionStorage.removeItem(K)}catch(e){}location.reload()}}
 window.__jpBootFail=fail;setTimeout(function(){if(!window.__tabiji)fail()},15000)})();</script>
-<script type="module" src="app.js" onerror="__jpBootFail()"></script>
+<script type="module" src="app.js?v=81eafb9920c3" onerror="__jpBootFail()"></script>
 </body>
 </html>
