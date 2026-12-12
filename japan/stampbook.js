@@ -4,13 +4,13 @@
 import { stampArt } from './art.js';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const CITY_COLORS = {
-  Tokyo: '#0072bc',
-  Osaka: '#c8321e',
-  'Himeji & Kobe': '#c8321e',
-  Nara: '#7a3fa0',
-  Kyoto: '#7a3fa0',
-  Munich: '#5b6270',
+const CITY_META = {
+  Tokyo: { code: 'TK', color: 'var(--line-tokyo, #0072bc)' },
+  Osaka: { code: 'OS', color: 'var(--osaka-solid, #c8321e)' },
+  'Himeji & Kobe': { code: 'HM', color: 'var(--osaka-solid, #c8321e)' },
+  Nara: { code: 'NR', color: 'var(--osaka-solid, #c8321e)' },
+  Kyoto: { code: 'KY', color: 'var(--line-kyoto, #7a3fa0)' },
+  Munich: { code: 'MU', color: 'var(--line-munich, #5b6270)' },
 };
 
 function esc(s) {
@@ -282,9 +282,10 @@ export function openStampBook(ctx, { city } = {}) {
   }
 
   function renderTabs() {
-    tabsEl.innerHTML = pages.map((p, i) =>
-      `<button type="button" class="sb-tab" role="tab" aria-selected="${i === pageIdx ? 'true' : 'false'}" data-idx="${i}">${esc(p.city)}</button>`
-    ).join('');
+    tabsEl.innerHTML = pages.map((p, i) => {
+      const m = CITY_META[p.city] || { code: 'JP', color: '#0072bc' };
+      return `<button type="button" class="sb-tab" role="tab" aria-selected="${i === pageIdx ? 'true' : 'false'}" data-idx="${i}" style="--sb-rail:${m.color}"><span class="sb-badge">${m.code}</span>${esc(p.city)}</button>`;
+    }).join('');
   }
 
   function renderPage(turnDir = 0) {
@@ -292,7 +293,8 @@ export function openStampBook(ctx, { city } = {}) {
     cellDetachers = [];
 
     const page = pages[pageIdx];
-    const accent = CITY_COLORS[page.city] || '#0072bc';
+    const meta = CITY_META[page.city] || { code: 'JP', color: '#0072bc' };
+    pageEl.style.setProperty('--sb-rail', meta.color);
     let stampedCount = 0;
     for (const it of page.items) {
       if (hasStamp(it.key, 'me') || hasStamp(it.key, 'her')) stampedCount++;
@@ -305,8 +307,8 @@ export function openStampBook(ctx, { city } = {}) {
     }
 
     pageEl.innerHTML = `
-      <div class="sb-page-head" style="border-bottom-color:${accent}">
-        <span class="sb-page-city">${esc(page.city)}</span>
+      <div class="sb-page-head">
+        <span class="sb-page-title"><span class="sb-badge">${meta.code}</span><span class="sb-page-city">${esc(page.city)}</span></span>
         <span class="sb-page-meta">${stampedCount} / ${page.items.length} stamped</span>
       </div>
       <div class="sb-grid">

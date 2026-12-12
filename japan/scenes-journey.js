@@ -3,10 +3,12 @@
 
 const GLOBE_VERT = /* glsl */ `
 varying vec3 vNormalW;
+varying vec3 vLocalDir;
 varying vec3 vViewDir;
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vNormalW = normalize(mat3(modelMatrix) * normal);
+  vLocalDir = normalize(position);
   vViewDir = normalize(cameraPosition - wp.xyz);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
@@ -15,97 +17,172 @@ void main() {
 const GLOBE_FRAG = /* glsl */ `
 uniform vec3 uSunDir;
 uniform float uTheme;
-uniform float uTime;
 varying vec3 vNormalW;
+varying vec3 vLocalDir;
 varying vec3 vViewDir;
 void main() {
   vec3 N = normalize(vNormalW);
   vec3 V = normalize(vViewDir);
   float ndl = dot(N, normalize(uSunDir));
-  float dayMask = smoothstep(-0.18, 0.22, ndl);
-  float twilight = exp(-pow(ndl * 4.5, 2.0));
-  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.4);
+  float dayMask = smoothstep(-0.14, 0.18, ndl);
+  float twilight = exp(-pow(ndl * 5.2, 2.0));
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.3);
 
-  vec3 dayCol = mix(vec3(0.74, 0.83, 0.98), vec3(0.62, 0.95, 0.88), fresnel * 0.5);
-  vec3 nightCol = vec3(0.11, 0.16, 0.30);
-  vec3 col = mix(nightCol, dayCol, dayMask * mix(1.0, 0.72, uTheme));
-  col += vec3(1.0, 0.56, 0.69) * twilight * 0.48;
-  col += vec3(0.72, 0.65, 1.0) * fresnel * (0.32 + uTheme * 0.24);
+  // Subtle latitude/longitude graticule lines for unmistakable map-globe reading
+  float lat = asin(clamp(vLocalDir.y, -1.0, 1.0));
+  float lon = atan(vLocalDir.x, vLocalDir.z);
+  float gLat = smoothstep(0.955, 0.992, abs(cos(lat * 6.0)));
+  float gLon = smoothstep(0.965, 0.994, abs(cos(lon * 6.0)));
+  float grid = max(gLat, gLon) * 0.16;
+
+  vec3 dayOcean = mix(vec3(0.76, 0.85, 0.97), vec3(0.62, 0.94, 0.88), fresnel * 0.45);
+  vec3 nightOcean = vec3(0.11, 0.16, 0.30);
+  vec3 col = mix(nightOcean, dayOcean, dayMask * mix(1.0, 0.58, uTheme));
+  // Subtle graticule & crisp terminator twilight band
+  col = mix(col, vec3(0.114, 0.165, 0.302), grid * mix(0.65, 0.25, uTheme));
+  col += vec3(1.0, 0.56, 0.69) * twilight * 0.52;
+  col += vec3(0.72, 0.65, 1.0) * fresnel * (0.34 + uTheme * 0.26);
+  // Subtle Prussian-ink horizon rim
+  float rim = smoothstep(0.74, 0.94, 1.0 - clamp(dot(N, V), 0.0, 1.0));
+  col = mix(col, mix(vec3(0.114, 0.165, 0.302), vec3(0.78, 0.85, 1.0), uTheme), rim * 0.52);
   col = clamp(col, 0.0, 1.0);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
-// ── 1. Himeji Castle (assembling floor-by-floor) + Koinobori + Kobe Port Tower (j6)
+// Compact [lat, lng] landmass polygons (Europe, Eurasia, India, SE Asia, Africa, UK/Scand, Japan)
+const LAND_POLYS = [
+  // Western + Central Europe & Scandinavia
+  [[36,-9],[43,-9],[49,-4],[54,8],[59,5],[70,22],[68,42],[56,42],[46,32],[42,18],[44,8],[37,15],[36,-5]],
+  // UK & Ireland
+  [[50,-6],[58,-5],[58,2],[51,2]],
+  // Russia, Siberia & Central Asia
+  [[42,36],[68,40],[72,95],[70,150],[62,166],[52,141],[44,132],[38,124],[42,96],[36,75],[38,52]],
+  // China, Korea & Mongolia
+  [[44,132],[38,129],[34,127],[31,122],[22,114],[20,104],[28,96],[36,76],[45,86],[49,118]],
+  // India & Middle East
+  [[38,28],[38,54],[34,74],[24,88],[8,78],[14,72],[25,60],[14,44],[26,34],[32,34]],
+  // SE Asia
+  [[22,96],[22,108],[10,106],[2,103],[10,98]],
+  // North & East Africa
+  [[35,-8],[37,10],[31,32],[12,50],[-10,40],[-18,22],[6,2],[16,-16]],
+  // Japan Archipelago (Honshu, Hokkaido, Kyushu)
+  [[31,130],[35,132],[37,137],[41,140],[45,142],[44,146],[39,142],[35,140],[33,135],[31,131]],
+];
+
+function ptInPoly(lat, lng, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const yi = poly[i][0], xi = poly[i][1];
+    const yj = poly[j][0], xj = poly[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function isLand(lat, lng) {
+  for (let i = 0; i < LAND_POLYS.length; i++) {
+    if (ptInPoly(lat, lng, LAND_POLYS[i])) return true;
+  }
+  return false;
+}
+
+// ── 1. Himeji Castle (assembling floor-by-floor) + Black/Red/Blue Koinobori + Kobe Port Tower (j6)
 function buildHimejiKobe(THREE, kit) {
   const {
-    PALETTE, HoloMaterial, InkMaterial, GlowMaterial,
-    makeMerged, makeBaseDisc, boxGeo, cylGeo, coneGeo, inkEdges,
+    PALETTE, HoloMaterial, InkMaterial,
+    makeMerged, makeBaseDisc, boxGeo, cylGeo, coneGeo, mergeGeos, inkEdges,
   } = kit;
 
   const group = new THREE.Group();
   group.add(makeBaseDisc(4.9, PALETTE.osaka).group);
 
-  const matteMat = HoloMaterial({ base: 0xffffff, accent: 0xf1f4fc, iridescence: 0.14, inkRim: 0.62 });
-  const roofMat = HoloMaterial({ base: 0xd4dcf4, accent: PALETTE.lilac, iridescence: 0.78, glow: 0.14, inkRim: 0.65 });
+  const matteMat = HoloMaterial({ base: 0xffffff, accent: 0xf0f4fc, iridescence: 0.14, inkRim: 0.68 });
+  const roofMat = HoloMaterial({ base: 0xcfd9f3, accent: PALETTE.lilac, iridescence: 0.82, glow: 0.16, inkRim: 0.72 });
   const inkMat = InkMaterial({ color: PALETTE.ink, darkColor: 0x223059 });
   const kobeMat = HoloMaterial({ base: 0xf05248, accent: PALETTE.sakura, iridescence: 0.84, glow: 0.28, inkRim: 0.56 });
   const waterMat = HoloMaterial({
     base: 0x6798dc, accent: PALETTE.mint, iridescence: 0.82, opacity: 0.86, glow: 0.18, inkRim: 0.2, transparent: true,
   });
+  // Traditional Children's Day Koinobori palette: Black (Magoi), Red (Higoi), Blue (Kogoi) with holo sheen
   const carpMats = [
-    HoloMaterial({ base: PALETTE.sakura, accent: PALETTE.peach, iridescence: 0.75, glow: 0.2, inkRim: 0.45 }),
-    HoloMaterial({ base: PALETTE.lilac, accent: PALETTE.mint, iridescence: 0.75, glow: 0.2, inkRim: 0.45 }),
-    HoloMaterial({ base: PALETTE.mint, accent: PALETTE.peach, iridescence: 0.75, glow: 0.2, inkRim: 0.45 }),
+    HoloMaterial({ base: 0x1c2848, accent: PALETTE.lilac, iridescence: 0.68, glow: 0.16, inkRim: 0.55 }),
+    HoloMaterial({ base: 0xe63f52, accent: PALETTE.sakura, iridescence: 0.74, glow: 0.22, inkRim: 0.52 }),
+    HoloMaterial({ base: 0x1b78cc, accent: PALETTE.mint, iridescence: 0.74, glow: 0.2, inkRim: 0.52 }),
   ];
 
-  // White Heron Castle stone ishigaki foundation (-1.05, 0, -0.55)
-  const hx = -1.05, hz = -0.55;
+  // Larger, detailed White Heron Castle stone ishigaki foundation + minor keep (-0.95, 0, -0.5)
+  const hx = -0.95, hz = -0.5;
   const { mesh: stoneBase } = makeMerged([
-    cylGeo(1.22, 1.65, 0.86, 4, hx, 0.43, hz, 0, Math.PI / 4),
-    boxGeo(1.1, 0.45, 0.9, hx - 1.02, 0.225, hz + 0.52),
-  ], inkMat, { threshold: 24, stopId: 'j6-02' });
+    cylGeo(1.42, 1.92, 0.94, 4, hx, 0.47, hz, 0, Math.PI / 4),
+    cylGeo(0.76, 1.02, 0.62, 4, hx - 1.24, 0.31, hz + 0.48, 0, Math.PI / 4),
+    boxGeo(0.75, 0.42, 0.44, hx - 0.72, 0.76, hz + 0.26, 0, -0.35),
+  ], inkMat, { edges: false, stopId: 'j6-02' });
   group.add(stoneBase);
 
-  // 4 assembling White Heron floors (drop smoothly into place floor-by-floor on first view!)
+  // 4 assembling White Heron main-keep tiers (stacked curved eaves + gables + bold ink outlines)
   const floorDefs = [
-    { y: 0.86, w: 1.56, h: 0.44, r: 1.44, delay: 0.0 },
-    { y: 1.38, w: 1.24, h: 0.4, r: 1.18, delay: 0.35 },
-    { y: 1.86, w: 0.94, h: 0.36, r: 0.94, delay: 0.7 },
-    { y: 2.3, w: 0.66, h: 0.34, r: 0.74, delay: 1.05 },
+    { y: 0.94, w: 1.88, h: 0.48, r: 1.76, delay: 0.0 },
+    { y: 1.54, w: 1.48, h: 0.44, r: 1.44, delay: 0.32 },
+    { y: 2.08, w: 1.12, h: 0.4, r: 1.14, delay: 0.64 },
+    { y: 2.58, w: 0.8, h: 0.38, r: 0.9, delay: 0.96 },
   ];
   const floors = floorDefs.map((f, idx) => {
     const fg = new THREE.Group();
     const wallGeos = [boxGeo(f.w, f.h, f.w * 0.92, hx, f.h * 0.5, hz)];
-    // Gabled chidori-hafu wings on floors 1 & 2
-    if (idx < 2) wallGeos.push(coneGeo(f.w * 0.32, 0.28, 4, hx, f.h + 0.08, hz + f.w * 0.46, 0, Math.PI / 4));
-    const { mesh: wMesh } = makeMerged(wallGeos, matteMat, { threshold: 22, stopId: 'j6-02' });
-    const rGeos = [cylGeo(f.r * 0.52, f.r, 0.24, 4, hx, f.h + 0.1, hz, 0, Math.PI / 4)];
-    if (idx === 3) {
-      rGeos.push(coneGeo(0.08, 0.26, 6, hx - 0.18, f.h + 0.34, hz), coneGeo(0.08, 0.26, 6, hx + 0.18, f.h + 0.34, hz));
+    // Triangular chidori-hafu & curved kara-hafu gables protruding cleanly on front & side
+    if (idx < 3) {
+      wallGeos.push(coneGeo(f.w * 0.34, 0.32, 4, hx, f.h + 0.08, hz + f.w * 0.45, 0, Math.PI / 4));
+      wallGeos.push(coneGeo(f.w * 0.26, 0.26, 4, hx + f.w * 0.44, f.h + 0.05, hz, 0, Math.PI / 4));
     }
-    const { mesh: rMesh } = makeMerged(rGeos, roofMat, { threshold: 22, stopId: 'j6-02' });
+    const { mesh: wMesh } = makeMerged(wallGeos, matteMat, { threshold: 20, stopId: 'j6-02' });
+
+    // Sweeping two-stage flared heron-wing roof + upturned corner eaves
+    const rGeos = [
+      cylGeo(f.r * 0.72, f.r * 1.06, 0.12, 4, hx, f.h + 0.04, hz, 0, Math.PI / 4),
+      cylGeo(f.r * 0.48, f.r * 0.78, 0.22, 4, hx, f.h + 0.19, hz, 0, Math.PI / 4),
+    ];
+    if (idx === 3) {
+      rGeos.push(
+        boxGeo(0.56, 0.09, 0.12, hx, f.h + 0.34, hz),
+        coneGeo(0.09, 0.28, 6, hx - 0.25, f.h + 0.44, hz, 0, 0, 0.18),
+        coneGeo(0.09, 0.28, 6, hx + 0.25, f.h + 0.44, hz, 0, 0, -0.18),
+      );
+    }
+    const { mesh: rMesh } = makeMerged(rGeos, roofMat, { threshold: 20, stopId: 'j6-02' });
     fg.add(wMesh, rMesh);
     fg.position.y = f.y;
     group.add(fg);
     return { g: fg, targetY: f.y, delay: f.delay };
   });
 
-  // Children's Day Koinobori carp streamers rippling on bamboo pole (-3.15, 0, 0.75)
-  const px = -3.15, pz = 0.75;
-  const poleMesh = new THREE.Mesh(cylGeo(0.032, 0.045, 3.1, 8, px, 1.55, pz), inkMat);
+  // Unmistakable Children's Day Koinobori: tall pole + spinning golden pinwheel + 3 sculpted carp (black/red/blue)
+  const px = -3.35, pz = 1.05;
+  const { mesh: poleMesh } = makeMerged([
+    cylGeo(0.036, 0.052, 3.45, 8, px, 1.72, pz),
+    // Golden yaguruma finial orb & spoked wheel at top
+    cylGeo(0.16, 0.16, 0.04, 10, px, 3.48, pz, Math.PI / 2),
+  ], inkMat, { edges: false });
   group.add(poleMesh);
 
   const carps = [];
   const carpSpecs = [
-    { y: 2.75, len: 1.15, r: 0.13 },
-    { y: 2.34, len: 0.94, r: 0.11 },
-    { y: 1.98, len: 0.76, r: 0.092 },
+    { y: 3.05, len: 1.48, r: 0.165 }, // Black Magoi (father carp)
+    { y: 2.54, len: 1.22, r: 0.14 },  // Red Higoi (mother carp)
+    { y: 2.08, len: 0.98, r: 0.118 }, // Blue Kogoi (child carp)
   ];
   carpSpecs.forEach((sp, ci) => {
-    const geo = new THREE.CylinderGeometry(sp.r * 0.38, sp.r, sp.len, 8, 8);
-    geo.rotateZ(-Math.PI / 2);
-    geo.translate(sp.len * 0.5 + 0.08, 0, 0);
+    // Sculpted carp: tapered hollow body + dorsal fin + forked tail fin
+    const body = new THREE.CylinderGeometry(sp.r * 0.32, sp.r, sp.len * 0.82, 8, 10);
+    body.rotateZ(-Math.PI / 2);
+    body.scale(1, 1.15, 0.72);
+    body.translate(sp.len * 0.41 + 0.1, 0, 0);
+    const tailTop = boxGeo(sp.len * 0.24, sp.r * 0.95, sp.r * 0.22, sp.len * 0.9 + 0.06, sp.r * 0.36, 0, 0, 0, 0.42);
+    const tailBot = boxGeo(sp.len * 0.24, sp.r * 0.95, sp.r * 0.22, sp.len * 0.9 + 0.06, -sp.r * 0.36, 0, 0, 0, -0.42);
+    const dorsal = boxGeo(sp.len * 0.32, sp.r * 0.52, sp.r * 0.18, sp.len * 0.44 + 0.1, sp.r * 1.1, 0, 0, 0, -0.18);
+    const geo = mergeGeos([body, tailTop, tailBot, dorsal]);
     const pos = geo.attributes.position;
     const baseZ = new Float32Array(pos.count);
     const baseY = new Float32Array(pos.count);
@@ -115,32 +192,28 @@ function buildHimejiKobe(THREE, kit) {
     }
     const mesh = new THREE.Mesh(geo, carpMats[ci]);
     mesh.position.set(px, sp.y, pz);
+    mesh.rotation.y = -0.22; // angled gracefully toward the viewer
     mesh.userData.stopId = 'j6-02';
     group.add(mesh);
-    carps.push({ pos, baseZ, baseY, phase: ci * 1.1 });
+    carps.push({ pos, baseZ, baseY, phase: ci * 1.15 });
   });
 
-  // Kobe Harbor Meriken water + Kobe Port Tower hyperboloid lattice (2.35, 0, 0.65)
-  const kx = 2.35, kz = 0.65;
-  const bayGeo = new THREE.CylinderGeometry(2.05, 2.05, 0.05, 24, 1, false, -0.7, 2.35);
-  bayGeo.translate(2.0, 0.025, 0.85);
+  // Kobe Harbor Meriken water + Kobe Port Tower hyperboloid lattice (2.4, 0, 0.65)
+  const kx = 2.4, kz = 0.65;
+  const bayGeo = new THREE.CylinderGeometry(2.0, 2.0, 0.05, 24, 1, false, -0.7, 2.35);
+  bayGeo.translate(2.05, 0.025, 0.85);
   group.add(new THREE.Mesh(bayGeo, waterMat));
 
   const ktGeos = [];
-  const STRUTS = 14;
-  for (let i = 0; i < STRUTS; i++) {
-    const a = (i / STRUTS) * Math.PI * 2;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
     const dir = i % 2 === 0 ? 1 : -1;
-    // Skewed straight bars generate the iconic hyperboloid hourglass waist
     const x0 = kx + Math.cos(a) * 0.44, z0 = kz + Math.sin(a) * 0.44;
     const x1 = kx + Math.cos(a + dir * 1.15) * 0.34, z1 = kz + Math.sin(a + dir * 1.15) * 0.34;
-    const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
     const dx = x1 - x0, dy = 2.35, dz = z1 - z0;
-    const len = Math.hypot(dx, dy, dz);
-    const g = new THREE.CylinderGeometry(0.022, 0.024, len, 5);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
-    g.applyQuaternion(q);
-    g.translate(mx, 1.18, mz);
+    const g = new THREE.CylinderGeometry(0.022, 0.024, Math.hypot(dx, dy, dz), 5);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize()));
+    g.translate((x0 + x1) * 0.5, 1.18, (z0 + z1) * 0.5);
     ktGeos.push(g);
   }
   ktGeos.push(
@@ -151,16 +224,18 @@ function buildHimejiKobe(THREE, kit) {
   const { mesh: kobeMesh } = makeMerged(ktGeos, kobeMat, { threshold: 25, stopId: 'j6-08' });
   group.add(kobeMesh);
 
-  // Maritime museum white wave roof beside Kobe Port Tower
+  // Static white architectural batch: Himeji minor keep (ko-tenshu) + Kobe maritime museum
   const { mesh: museumMesh } = makeMerged([
+    boxGeo(0.86, 0.44, 0.78, hx - 1.24, 0.84, hz + 0.48),
+    cylGeo(0.38, 0.86, 0.24, 4, hx - 1.24, 1.14, hz + 0.48, 0, Math.PI / 4),
     boxGeo(0.95, 0.32, 0.65, kx - 0.95, 0.16, kz + 0.95, 0, 0.3),
     coneGeo(0.56, 0.52, 4, kx - 0.95, 0.52, kz + 0.95, 0, 0.7),
-  ], matteMat, { threshold: 24, stopId: 'j6-08' });
+  ], matteMat, { threshold: 22, stopId: 'j6-08' });
   group.add(museumMesh);
 
   const focus = {
-    default: { pos: [-2.8, 3.8, 10.6], target: [-0.65, 1.5, -0.3], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
-    j6: { pos: [-3.2, 3.5, 9.8], target: [-0.95, 1.55, -0.35], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
+    default: { pos: [-3.2, 3.5, 10.2], target: [-1.1, 1.8, -0.15], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
+    j6: { pos: [-3.4, 3.4, 9.6], target: [-1.35, 1.85, -0.1], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
     kobe: { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
     'j6-kobe': { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
   };
@@ -169,7 +244,6 @@ function buildHimejiKobe(THREE, kit) {
     group,
     focus,
     update(t) {
-      // Floor-by-floor White Heron Castle assembly during initial 2.4s
       for (const f of floors) {
         const u = Math.max(0, Math.min(1, (t - f.delay) / 0.85));
         const ease = 1 - Math.pow(1 - u, 3);
@@ -177,13 +251,12 @@ function buildHimejiKobe(THREE, kit) {
         const sc = 0.88 + ease * 0.12;
         f.g.scale.set(sc, sc, sc);
       }
-      // Rippling koinobori carp streamers
       for (const c of carps) {
         for (let i = 0; i < c.pos.count; i++) {
           const x = c.pos.getX(i);
-          const amp = Math.max(0, (x - 0.08) * 0.14);
-          c.pos.setZ(i, c.baseZ[i] + Math.sin(x * 4.8 - t * 4.4 + c.phase) * amp);
-          c.pos.setY(i, c.baseY[i] + Math.cos(x * 3.4 - t * 3.2 + c.phase) * amp * 0.35);
+          const amp = Math.max(0, (x - 0.1) * 0.17);
+          c.pos.setZ(i, c.baseZ[i] + Math.sin(x * 4.6 - t * 4.8 + c.phase) * amp);
+          c.pos.setY(i, c.baseY[i] + Math.cos(x * 3.2 - t * 3.4 + c.phase) * amp * 0.38);
         }
         c.pos.needsUpdate = true;
       }
@@ -197,8 +270,8 @@ function buildHimejiKobe(THREE, kit) {
 // ── 2. Nara (j7): Bowing Deer on Tap + Heart Particles + Tōdai-ji + Floating Lanterns
 function buildNara(THREE, kit) {
   const {
-    PALETTE, HoloMaterial, InkMaterial, GlowMaterial,
-    makeMerged, makeBaseDisc, boxGeo, cylGeo, coneGeo, mergeGeos, inkEdges,
+    PALETTE, HoloMaterial, GlowMaterial,
+    makeMerged, makeBaseDisc, boxGeo, cylGeo, coneGeo, mergeGeos,
   } = kit;
 
   const group = new THREE.Group();
@@ -212,38 +285,28 @@ function buildNara(THREE, kit) {
   const lanternMat = GlowMaterial({ color: 0xffc08c, opacity: 0.98 });
   const heartMat = GlowMaterial({ color: PALETTE.me, opacity: 0.96 });
 
-  // Soft Nara Park meadow mound
-  const meadow = new THREE.Mesh(cylGeo(4.1, 4.35, 0.12, 32, 0, 0.06, 0.15), parkMat);
-  group.add(meadow);
+  group.add(new THREE.Mesh(cylGeo(4.1, 4.35, 0.12, 32, 0, 0.06, 0.15), parkMat));
 
-  // Tōdai-ji Great Buddha Hall silhouette (0, 0, -1.95)
   const tx = 0, tz = -1.95;
-  const { mesh: hallWalls } = makeMerged([
+  group.add(makeMerged([
     boxGeo(3.35, 0.92, 1.38, tx, 0.52, tz),
     boxGeo(2.5, 0.56, 1.06, tx, 1.48, tz),
-    // Front pillars
     ...[-1.35, -0.82, -0.28, 0.28, 0.82, 1.35].map((x) => cylGeo(0.055, 0.062, 0.92, 6, x, 0.52, tz + 0.72)),
-  ], matteMat, { threshold: 22, stopId: 'j7-04' });
-  group.add(hallWalls);
+  ], matteMat, { threshold: 22, stopId: 'j7-04' }).mesh);
 
-  const { mesh: hallRoof } = makeMerged([
+  group.add(makeMerged([
     boxGeo(3.85, 0.18, 1.72, tx, 1.05, tz),
     cylGeo(1.15, 2.32, 0.46, 4, tx, 1.24, tz, 0, Math.PI / 4),
     boxGeo(3.05, 0.16, 1.32, tx, 1.82, tz),
     cylGeo(0.75, 1.85, 0.54, 4, tx, 2.12, tz, 0, Math.PI / 4),
-    // Central karahafu curved gable arch
     boxGeo(0.95, 0.24, 0.32, tx, 1.52, tz + 0.68),
-  ], roofMat, { threshold: 22, stopId: 'j7-04' });
-  group.add(hallRoof);
+  ], roofMat, { threshold: 22, stopId: 'j7-04' }).mesh);
 
-  // Iconic golden shibi roof horns
-  const { mesh: shibi } = makeMerged([
+  group.add(makeMerged([
     coneGeo(0.11, 0.34, 6, tx - 0.92, 2.48, tz, 0, 0, 0.25),
     coneGeo(0.11, 0.34, 6, tx + 0.92, 2.48, tz, 0, 0, -0.25),
-  ], goldMat, { threshold: 24, stopId: 'j7-04' });
-  group.add(shibi);
+  ], goldMat, { threshold: 24, stopId: 'j7-04' }).mesh);
 
-  // 10 Floating Kasuga stone lanterns
   const lanGeo = mergeGeos([
     boxGeo(0.22, 0.26, 0.22, 0, 0, 0),
     coneGeo(0.22, 0.14, 4, 0, 0.2, 0, 0, Math.PI / 4),
@@ -257,7 +320,6 @@ function buildNara(THREE, kit) {
   ];
   group.add(lanInst);
 
-  // 5 Low-Poly Nara Deer (articulated neck/head that BOWS on tap!)
   const bodyProto = mergeGeos([
     boxGeo(0.28, 0.24, 0.58, 0, 0.44, 0),
     cylGeo(0.032, 0.024, 0.36, 6, -0.1, 0.18, 0.2),
@@ -275,13 +337,7 @@ function buildNara(THREE, kit) {
     cylGeo(0.012, 0.016, 0.18, 5, 0.05, 0.49, 0.06, -0.2, 0, -0.28),
   ]);
 
-  const deerSpecs = [
-    [-0.95, 1.35, 0.42],
-    [0.55, 1.55, -0.52],
-    [-1.75, 0.45, 1.05],
-    [1.65, 0.72, -1.15],
-    [0.05, 0.45, 0.08],
-  ];
+  const deerSpecs = [[-0.95, 1.35, 0.42], [0.55, 1.55, -0.52], [-1.75, 0.45, 1.05], [1.65, 0.72, -1.15], [0.05, 0.45, 0.08]];
   const deerBodyInst = new THREE.InstancedMesh(bodyProto, deerMat, deerSpecs.length);
   deerBodyInst.userData.stopId = 'j7-02';
   const deerHeadInst = new THREE.InstancedMesh(headProto, deerMat, deerSpecs.length);
@@ -299,7 +355,6 @@ function buildNara(THREE, kit) {
   });
   deerBodyInst.instanceMatrix.needsUpdate = true;
 
-  // 16 Instanced floating heart particles spawned when a deer bows on tap!
   const HEART_COUNT = 16;
   const heartGeo = mergeGeos([
     coneGeo(0.075, 0.13, 4, 0, -0.02, 0, Math.PI, Math.PI / 4),
@@ -315,12 +370,8 @@ function buildNara(THREE, kit) {
     for (let i = 0; i < HEART_COUNT; i++) {
       const a = (i / HEART_COUNT) * Math.PI * 2;
       hearts[i] = {
-        x: cx + Math.cos(a) * 0.18,
-        y: 0.95 + (i % 3) * 0.12,
-        z: cz + Math.sin(a) * 0.18,
-        vx: Math.cos(a) * (0.28 + (i % 4) * 0.08),
-        vy: 0.75 + (i % 3) * 0.22,
-        vz: Math.sin(a) * (0.28 + (i % 4) * 0.08),
+        x: cx + Math.cos(a) * 0.18, y: 0.95 + (i % 3) * 0.12, z: cz + Math.sin(a) * 0.18,
+        vx: Math.cos(a) * (0.28 + (i % 4) * 0.08), vy: 0.75 + (i % 3) * 0.22, vz: Math.sin(a) * (0.28 + (i % 4) * 0.08),
         age: 0,
       };
     }
@@ -358,17 +409,12 @@ function buildNara(THREE, kit) {
       }
       lanInst.instanceMatrix.needsUpdate = true;
 
-      // Deer bowing (each head pivots smoothly around neck base!)
       for (let i = 0; i < deers.length; i++) {
         const d = deers[i];
         const age = t - d.bowStart;
-        let bow = 0;
-        if (age >= 0 && age < 1.65) {
-          bow = Math.sin((age / 1.65) * Math.PI) * 0.96;
-        } else {
-          const cyc = (t + i * 2.1) % 7.5;
-          bow = cyc < 1.2 ? Math.sin((cyc / 1.2) * Math.PI) * 0.34 : Math.sin(t * 1.6 + i) * 0.05;
-        }
+        const bow = (age >= 0 && age < 1.65)
+          ? Math.sin((age / 1.65) * Math.PI) * 0.96
+          : (((t + i * 2.1) % 7.5) < 1.2 ? Math.sin((((t + i * 2.1) % 7.5) / 1.2) * Math.PI) * 0.34 : Math.sin(t * 1.6 + i) * 0.05);
         dummy.position.set(d.x + Math.sin(d.yaw) * 0.24, 0.6, d.z + Math.cos(d.yaw) * 0.24);
         dummy.rotation.set(bow, d.yaw, 0, 'YXZ');
         dummy.scale.setScalar(1);
@@ -377,18 +423,14 @@ function buildNara(THREE, kit) {
       }
       deerHeadInst.instanceMatrix.needsUpdate = true;
 
-      // Floating sakura heart particles
       for (let i = 0; i < HEART_COUNT; i++) {
         const h = hearts[i];
         if (h.age < 1.6) {
           h.age += dt;
-          h.x += h.vx * dt;
-          h.y += h.vy * dt;
-          h.z += h.vz * dt;
-          const sc = Math.sin((h.age / 1.6) * Math.PI) * 1.15;
+          h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt;
           dummy.position.set(h.x, h.y, h.z);
           dummy.rotation.set(0, t * 2.6 + i, 0);
-          dummy.scale.setScalar(Math.max(0.001, sc));
+          dummy.scale.setScalar(Math.max(0.001, Math.sin((h.age / 1.6) * Math.PI) * 1.15));
         } else {
           dummy.position.set(0, -20, 0);
           dummy.scale.setScalar(0.001);
@@ -406,145 +448,176 @@ function buildNara(THREE, kit) {
   };
 }
 
-// ── 3. Flights (j0 MUC->HND, j14 HND->MUC): Dot Globe + Terminator + Great-Circle Arc + Plane
+// ── 3. Flights (j0 MUC->HND, j14 HND->MUC): Dot-Matrix Eurasia & Japan Globe + Progress Holo Trail
 function buildFlight(THREE, kit, reverse = false) {
   const { PALETTE, HoloMaterial, GlowMaterial, makeMerged, boxGeo, cylGeo, sphereGeo } = kit;
   const group = new THREE.Group();
-  const R = 2.55;
+  const R = 2.65;
+  const CY = -0.15;
+  const center = new THREE.Vector3(0, CY, 0);
 
   const globeUniforms = {
-    uSunDir: { value: new THREE.Vector3(0.75, 0.42, 0.52).normalize() },
+    uSunDir: { value: new THREE.Vector3(0.68, 0.45, 0.58).normalize() },
     uTheme: { value: 0 },
-    uTime: { value: 0 },
   };
   const globeMat = new THREE.ShaderMaterial({
     vertexShader: GLOBE_VERT,
     fragmentShader: GLOBE_FRAG,
     uniforms: globeUniforms,
   });
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 24), globeMat);
-  globe.position.y = 0.25;
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 36, 26), globeMat);
+  globe.position.y = CY;
   group.add(globe);
 
-  // 220 Instanced dot-matrix points wrapping the globe (1 draw call!)
-  const DOT_COUNT = 220;
-  const dotInst = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.042, 6, 5),
-    HoloMaterial({ base: PALETTE.ink, accent: PALETTE.mint, iridescence: 0.45, glow: 0.16, inkRim: 0.1 }),
-    DOT_COUNT,
-  );
+  // Helper: lat/lng (deg) -> 3D point on globe centered on Eurasia (76°E facing +Z camera)
+  function ll(lat, lng, alt = 0) {
+    const phi = (90 - lat) * Math.PI / 180;
+    const th = (lng - 76) * Math.PI / 180;
+    const r = R + alt;
+    return new THREE.Vector3(r * Math.sin(phi) * Math.sin(th), CY + r * Math.cos(phi), r * Math.sin(phi) * Math.cos(th));
+  }
+
+  // Procedural dot-matrix landmasses: sample spherical grid & keep ONLY land points + crisp Japan archipelago dots
+  const landPts = [];
+  for (let lat = -20; lat <= 74; lat += 4.5) {
+    const stepLng = Math.max(4.5, 4.5 / Math.max(0.25, Math.cos(lat * Math.PI / 180)));
+    for (let lng = -16; lng <= 168; lng += stepLng) {
+      if (isLand(lat, lng)) landPts.push([lat, lng, 1.0]);
+    }
+  }
+  // Extra dense highlight dots along the Japanese islands so Honshu/Hokkaido/Kyushu read crisply
+  const jpDots = [
+    [31.5,130.5],[33.2,130.8],[34.0,132.5],[34.7,135.5],[35.0,136.9],[35.6,139.7],
+    [36.5,137.2],[37.9,139.0],[38.3,140.9],[40.6,140.7],[43.1,141.3],[43.8,143.9],
+  ];
+  for (const [la, ln] of jpDots) landPts.push([la, ln, 1.25]);
+
+  const dotGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.022, 6);
+  dotGeo.rotateX(Math.PI / 2);
+  const dotMat = HoloMaterial({ base: PALETTE.ink, accent: PALETTE.mint, iridescence: 0.52, glow: 0.16, inkRim: 0.1 });
+  const dotInst = new THREE.InstancedMesh(dotGeo, dotMat, landPts.length);
   const dummy = new THREE.Object3D();
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < DOT_COUNT; i++) {
-    const y = 1 - (i / (DOT_COUNT - 1)) * 2;
-    const rad = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = golden * i;
-    dummy.position.set(Math.cos(theta) * rad * (R + 0.03), 0.25 + y * (R + 0.03), Math.sin(theta) * rad * (R + 0.03));
-    dummy.scale.setScalar(1);
+  for (let i = 0; i < landPts.length; i++) {
+    const [la, ln, sc] = landPts[i];
+    const p = ll(la, ln, 0.024);
+    dummy.position.copy(p);
+    dummy.lookAt(p.clone().add(p.clone().sub(center)));
+    dummy.scale.setScalar(sc);
     dummy.updateMatrix();
     dotInst.setMatrixAt(i, dummy.matrix);
   }
   dotInst.instanceMatrix.needsUpdate = true;
   group.add(dotInst);
 
-  // Helper: lat/lng (deg) -> 3D point on globe oriented so Europe->Japan faces the camera
-  function ll(lat, lng, alt = 0) {
-    const phi = (90 - lat) * Math.PI / 180;
-    const th = (lng - 75) * Math.PI / 180; // center Eurasia facing +Z camera
-    const r = R + alt;
-    return new THREE.Vector3(r * Math.sin(phi) * Math.sin(th), 0.25 + r * Math.cos(phi), r * Math.sin(phi) * Math.cos(th));
-  }
-
-  const pMuc = ll(48.14, 11.58, 0.05);
-  const pHnd = ll(35.55, 139.78, 0.05);
+  // Great-circle arc MUC <-> HND lifted gracefully above globe surface
+  const pMuc = ll(48.14, 11.58, 0.04);
+  const pHnd = ll(35.55, 139.78, 0.04);
   const pFrom = reverse ? pHnd : pMuc;
   const pTo = reverse ? pMuc : pHnd;
 
-  // Great-circle arc via normalized spherical interpolation + altitude bulge
   const arcPts = [];
-  const center = new THREE.Vector3(0, 0.25, 0);
   const v0 = pFrom.clone().sub(center).normalize();
   const v1 = pTo.clone().sub(center).normalize();
-  for (let i = 0; i <= 40; i++) {
-    const u = i / 40;
+  for (let i = 0; i <= 48; i++) {
+    const u = i / 48;
     const dir = v0.clone().lerp(v1, u).normalize();
-    const lift = Math.sin(u * Math.PI) * 0.62;
-    arcPts.push(center.clone().addScaledVector(dir, R + 0.05 + lift));
+    const lift = Math.sin(u * Math.PI) * 0.56;
+    arcPts.push(center.clone().addScaledVector(dir, R + 0.04 + lift));
   }
   const curve = new THREE.CatmullRomCurve3(arcPts);
-  const arcGeo = new THREE.TubeGeometry(curve, 44, 0.032, 6, false);
-  const arcMat = GlowMaterial({ color: reverse ? PALETTE.peach : PALETTE.sakura, opacity: 0.96 });
-  group.add(new THREE.Mesh(arcGeo, arcMat));
 
-  // City pins: MUC (#d6336c) & HND (#0f9488)
-  const mucPin = new THREE.Mesh(sphereGeo(0.11, 10, 8, pMuc.x, pMuc.y, pMuc.z), GlowMaterial({ color: PALETTE.me }));
-  mucPin.userData.stopId = reverse ? 'j14-04' : 'j0-02';
-  const hndPin = new THREE.Mesh(sphereGeo(0.11, 10, 8, pHnd.x, pHnd.y, pHnd.z), GlowMaterial({ color: PALETTE.her }));
-  hndPin.userData.stopId = reverse ? 'j14-04' : 'j0-02';
-  group.add(mucPin, hndPin);
+  // Base full route arc (translucent Prussian/lilac track)
+  const baseArcGeo = new THREE.TubeGeometry(curve, 48, 0.02, 6, false);
+  const baseArcMat = HoloMaterial({
+    base: PALETTE.ink, accent: PALETTE.lilac, iridescence: 0.35, opacity: 0.36, transparent: true, inkRim: 0.1,
+  });
+  group.add(new THREE.Mesh(baseArcGeo, baseArcMat));
 
-  // Sleek 3D Boeing 787 / A350 airplane
+  // Glowing holographic progress trail from 0 -> p via zero-alloc drawRange!
+  const TRAIL_SEGS = 48;
+  const trailGeo = new THREE.TubeGeometry(curve, TRAIL_SEGS, 0.042, 6, false);
+  const trailTotalIdx = trailGeo.index ? trailGeo.index.count : trailGeo.attributes.position.count;
+  const trailMat = GlowMaterial({ color: reverse ? PALETTE.peach : PALETTE.sakura, opacity: 0.98 });
+  const trailMesh = new THREE.Mesh(trailGeo, trailMat);
+  group.add(trailMesh);
+
+  // MUC (#d6336c) & HND (#0f9488) airport beacon pins + halo rings
+  function addPin(pt, color, stopId) {
+    const n = pt.clone().sub(center).normalize();
+    const head = pt.clone().addScaledVector(n, 0.14);
+    const pin = new THREE.Mesh(sphereGeo(0.095, 10, 8, head.x, head.y, head.z), GlowMaterial({ color }));
+    pin.userData.stopId = stopId;
+    const ringGeo = new THREE.RingGeometry(0.11, 0.155, 18);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    ring.position.copy(pt).addScaledVector(n, 0.02);
+    ring.lookAt(head);
+    group.add(pin, ring);
+  }
+  const flStop = reverse ? 'j14-04' : 'j0-02';
+  addPin(pMuc, PALETTE.me, flStop);
+  addPin(pHnd, PALETTE.her, flStop);
+
+  // Ink-outlined 3D Boeing 787 / A350 airplane aligned to great-circle tangent & globe up-normal
   const planeGroup = new THREE.Group();
-  const planeMat = HoloMaterial({ base: 0xffffff, accent: PALETTE.lilac, iridescence: 0.72, glow: 0.24, inkRim: 0.55 });
+  const planeMat = HoloMaterial({ base: 0xffffff, accent: PALETTE.lilac, iridescence: 0.78, glow: 0.25, inkRim: 0.65 });
   const { mesh: planeMesh } = makeMerged([
-    cylGeo(0.032, 0.052, 0.48, 8, 0, 0, 0, Math.PI / 2),
-    boxGeo(0.56, 0.022, 0.13, 0, 0, 0.03, 0, 0),
-    boxGeo(0.22, 0.02, 0.075, 0, 0, -0.18),
-    boxGeo(0.022, 0.14, 0.1, 0, 0.075, -0.19),
-  ], planeMat, { threshold: 25, stopId: reverse ? 'j14-04' : 'j0-02' });
+    cylGeo(0.032, 0.05, 0.46, 8, 0, 0, 0, Math.PI / 2),
+    boxGeo(0.54, 0.022, 0.12, 0, 0, 0.03),
+    boxGeo(0.21, 0.02, 0.07, 0, 0, -0.17),
+    boxGeo(0.022, 0.14, 0.095, 0, 0.072, -0.18),
+  ], planeMat, { threshold: 22, stopId: flStop });
   planeGroup.add(planeMesh);
   group.add(planeGroup);
 
-  // For flight-home (j14): 8 trailing circular eki-stamp tokens flying home!
+  // Trailing circular eki-stamp tokens on flight-home (j14)
   let stampsInst = null;
   if (reverse) {
-    const stGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.024, 14);
+    const stGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.022, 14);
     stGeo.rotateX(Math.PI / 2);
-    stampsInst = new THREE.InstancedMesh(stGeo, GlowMaterial({ color: PALETTE.sakura, opacity: 0.9 }), 8);
+    stampsInst = new THREE.InstancedMesh(stGeo, GlowMaterial({ color: PALETTE.sakura, opacity: 0.92 }), 7);
     group.add(stampsInst);
   }
 
   let explicitProgress = null;
+  let simT = 0;
 
   function placePlane(p, t) {
     const u = Math.max(0.01, Math.min(0.99, p));
+    // Update glowing trail drawRange cleanly in multiples of radial faces (6*6=36 indices per tubular segment)
+    const segs = Math.max(1, Math.round(u * TRAIL_SEGS));
+    trailGeo.setDrawRange(0, Math.min(trailTotalIdx, Math.floor((segs / TRAIL_SEGS) * trailTotalIdx / 3) * 3));
+
     const pos = curve.getPointAt(u);
     const next = curve.getPointAt(Math.min(1, u + 0.02));
     planeGroup.position.copy(pos);
+    planeGroup.up.copy(pos).sub(center).normalize();
     planeGroup.lookAt(next);
 
     if (stampsInst) {
-      for (let i = 0; i < 8; i++) {
-        const su = Math.max(0.01, u - 0.06 - i * 0.055);
+      for (let i = 0; i < 7; i++) {
+        const su = Math.max(0.01, u - 0.06 - i * 0.058);
         const sp = curve.getPointAt(su);
-        dummy.position.set(sp.x + Math.sin(t * 2 + i) * 0.14, sp.y + Math.cos(t * 1.8 + i) * 0.14, sp.z);
+        dummy.position.set(sp.x + Math.sin(t * 2 + i) * 0.12, sp.y + Math.cos(t * 1.8 + i) * 0.12, sp.z);
         dummy.rotation.set(t + i, t * 0.8 + i, 0);
-        dummy.scale.setScalar(0.85 - i * 0.06);
+        dummy.scale.setScalar(0.84 - i * 0.06);
         dummy.updateMatrix();
         stampsInst.setMatrixAt(i, dummy.matrix);
       }
       stampsInst.instanceMatrix.needsUpdate = true;
     }
   }
-  placePlane(0.42, 0);
+  placePlane(0.55, 0);
 
   const dayKey = reverse ? 'j14' : 'j0';
-  const focus = {
-    default: {
-      pos: [0.0, 2.75, 9.6],
-      target: [0.0, 0.75, 0.0],
-      mood: reverse
-        ? { night: true, sky: 0x171d3a, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
-        : { sky: 0xf0f4fd, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
-    },
-    [dayKey]: {
-      pos: [0.0, 2.75, 9.6],
-      target: [0.0, 0.75, 0.0],
-      mood: reverse
-        ? { night: true, sky: 0x171d3a, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
-        : { sky: 0xf0f4fd, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
-    },
+  // Camera frames Eurasia + Japan + lifted MUC↔HND arc cleanly on a 16:10 phone slot
+  const camFocus = {
+    pos: [0.0, 2.95, 7.25],
+    target: [0.0, 1.38, 0.35],
+    mood: reverse
+      ? { night: true, sky: 0x161c38, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
+      : { sky: 0xedf2fc, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
   };
+  const focus = { default: camFocus, [dayKey]: camFocus };
 
   return {
     group,
@@ -554,11 +627,11 @@ function buildFlight(THREE, kit, reverse = false) {
     },
     setProgress(p) {
       explicitProgress = Math.max(0, Math.min(1, p));
-      placePlane(explicitProgress, globeUniforms.uTime.value);
+      placePlane(explicitProgress, simT);
     },
     update(t) {
-      globeUniforms.uTime.value = t;
-      globeUniforms.uSunDir.value.set(Math.cos(t * 0.15 + 0.6), 0.42, Math.sin(t * 0.15 + 0.6)).normalize();
+      simT = t;
+      globeUniforms.uSunDir.value.set(Math.cos(t * 0.12 + 0.72), 0.38, Math.sin(t * 0.12 + 0.72)).normalize();
       const p = explicitProgress != null ? explicitProgress : (0.14 + ((t * 0.08) % 0.76));
       placePlane(p, t);
     },
@@ -581,17 +654,14 @@ function buildShinkansen(THREE, kit) {
   const inkMat = InkMaterial({ color: PALETTE.ink, darkColor: 0x223059 });
   const petalMat = GlowMaterial({ color: PALETTE.sakura, opacity: 0.92 });
 
-  // Iconic Mount Fuji (seat E backdrop)
   group.add(makeMerged([cylGeo(0.92, 2.55, 1.85, 24, 0, 0.925, -1.65)], fujiBodyMat, { threshold: 34 }).mesh);
   group.add(makeMerged([cylGeo(0.32, 0.92, 0.8, 24, 0, 2.25, -1.65)], fujiSnowMat, { threshold: 34 }).mesh);
 
-  // Viaduct & Shinkansen blue speed strip
   group.add(makeMerged([
     boxGeo(8.2, 0.24, 0.72, 0, 0.46, 1.45),
     ...[-3.2, -1.6, 0, 1.6, 3.2].map((x) => boxGeo(0.24, 0.44, 0.44, x, 0.22, 1.45)),
   ], inkMat, { threshold: 25 }).mesh);
 
-  // N700 Bullet Train group gliding across the viaduct
   const trainGroup = new THREE.Group();
   trainGroup.add(makeMerged([
     boxGeo(3.6, 0.42, 0.44, -0.3, 0.82, 1.45),
