@@ -1,71 +1,125 @@
-// board.js — journey hero: countdown / in the air / now & next / welcome home, plus to-do and presence (Lane B after CP1)
+// Journey cover, departure countdown and the live NEXT dock. All time comes from core.
 import { EV } from './contracts.js';
-import { $, esc, ic, arr, hm, dDM, dEn, dur, parseISO, JST, CET, now, DAY, DAYS, TRIP, FLAT, DEP, ARR, HOME, nameOf } from './core.js';
-import { role, other, countStamps, presence } from './marks.js';
+import { poster } from './art.js';
+import { $, esc, arr, ic, dDM, dEn, kindOf, mapsQ, fmtTime, tzOf, JST, ymd, now, flightTimes, sceneOf } from './core.js';
+import { role, other, presence, countStamps } from './marks.js';
+import { stationBadge, stationPlace, personGlyph } from './day.js';
 
-const HERO_ART = `<svg viewBox="0 0 180 120" aria-hidden="true"><defs><radialGradient id="hsun" cx="40%" cy="36%" r="68%"><stop offset="0" style="stop-color:#ff9c7c"/><stop offset=".72" style="stop-color:var(--shu)"/></radialGradient><radialGradient id="hglow"><stop offset=".55" style="stop-color:var(--shu)" stop-opacity=".13"/><stop offset="1" style="stop-color:var(--shu)" stop-opacity="0"/></radialGradient></defs><circle cx="122" cy="44" r="52" fill="url(#hglow)"/><circle cx="122" cy="44" r="27" fill="url(#hsun)"/><path d="M46 119l46-41c5-4.4 8.6-6.4 13-6.4h7c4.4 0 8 2 13 6.4l53 41" style="fill:var(--surface);stroke:var(--ink3)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M95 82l6 3.6 5.5-3.4 5.5 4 5.5-4 5.5 3.4 5-3" fill="none" style="stroke:var(--ink3)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/></svg>`;
+let state=null;
+const label=(s,icon='route')=>`<p class="eyebrow instrument-label">${ic(icon)}${esc(s)}</p>`;
+const timer = units => `<div class="wf-countdown" role="timer" aria-live="off"><span class="wf-meta" data-timer-label></span><div class="wf-flaps" aria-hidden="true">${units.map(unit => `<div><div class="wf-digits" data-unit="${unit}"></div><small>${unit}</small></div>`).join('')}</div></div>`;
 
-let root = null;
-/** @param {HTMLElement} el  the board wrap (#board: contains #hero and #todo-slot) */
-export function mount(el, ctx) { root = el; renderHero(); renderTodo(); }
-
-/** @param {{type:string, detail:Object}} evt */
-export function update(evt) {
-  if (!root) return;
-  if (evt.type === EV.TICK_SEC) tickHero(evt.detail.force);
-  else if (evt.type === EV.PRESENCE || evt.type === EV.ROLE_CHANGE) renderPresence();
-}
-
-function renderHero() {
-  const nights = Math.round((parseISO(TRIP.end) - parseISO(TRIP.start)) / 864e5);
-  const route = [...new Set(DAYS.filter(d => d.city && d.city !== 'Munich').map(d => d.city))];
-  const cities = DAYS.reduce((a, d) => { if (d.city && d.city !== 'Munich' && a[a.length - 1] !== d.city) a.push(d.city); return a; }, []);
-  $('#hero', root).innerHTML = `<div class="hero-art" aria-hidden="true">${HERO_ART}</div>
-   <div class="hero-l">
-     <p class="eyebrow">Golden Week · ${esc(String(TRIP.start || '2027').slice(0, 4))}</p>
-     <h1>${esc(TRIP.title || 'Japan')}</h1>
-     <p class="cities">${cities.map(c => `<span>${esc(c)}</span>`).join(ic('arrow'))}</p>
-     <p class="dates">${dDM(TRIP.start)} – ${dDM(TRIP.end)} · ${nights} nights · ${route.length} cities</p>
-     <p class="presence" id="presence" hidden><b aria-hidden="true"></b><span></span></p>
-   </div>
-   <div class="hero-r" id="hero-live" aria-live="off"></div>`;
-  heroMode = '';
-  tickHero(true); renderPresence();
-}
-let heroMode = '';
-function tickHero(force) {
-  if (!TRIP) return;
-  const t = now(), dep = DEP(), arrv = ARR(), home = HOME(), el = $('#hero-live'); if (!el) return;
-  const mode = t < dep ? 'count' : t < arrv ? 'air' : t < home ? 'trip' : 'home';
-  const f = arr(TRIP.flights)[0] || {};
-  if (mode !== heroMode || force) { heroMode = mode;
-    if (mode === 'count') el.innerHTML = `<div class="count"><p class="lbl"><b>Until take-off</b><span>· ${esc(f.no || '')} from ${esc((f.from && f.from.city) || 'Munich')} at ${hm(dep, CET)}</span></p>
-      <div class="cd" role="timer" aria-label="Countdown to departure">${[['d', 'days'], ['h', 'hours'], ['m', 'minutes'], ['s', 'seconds']].map(([k, e]) => `<div><b id="cd-${k}">–</b><span>${e}</span></div>`).join('')}</div>
-      <p class="clocks"><span>Munich<b id="ck-muc"></b></span><span>Tokyo<b id="ck-tyo"></b></span></p></div>`;
-    else if (mode === 'air') el.innerHTML = `<div class="count"><p class="lbl"><b>In the air</b><span>· ${esc(f.no || '')} to ${esc((f.to && f.to.city) || 'Tokyo')}</span></p><div class="cd two"><div><b id="cd-h">–</b><span>hours</span></div><div><b id="cd-m">–</b><span>minutes</span></div></div><p class="clocks"><span>Lands ${hm(arrv, JST)} Japan time</span><span>Tokyo<b id="ck-tyo"></b></span></p></div>`;
-    else if (mode === 'trip') el.innerHTML = `<div class="count"><p class="lbl"><b>Now &amp; next</b><span>· Japan time</span><span id="ck-tyo" style="color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums"></span></p><div class="nn" id="nn"></div></div>`;
-    else el.innerHTML = `<div class="count"><p class="lbl"><b>Welcome home</b></p><p class="summary">${countStamps('me') + countStamps('her')} stamps in the book — see you on the next trip.</p><a class="btn shu" style="margin-top:12px" href="#stamps">${ic('stamp')}Open the stamp book</a></div>`;
+function paintTime(el, left, label) {
+  const mins = Math.max(0,Math.ceil(left / 60000));
+  const days = Math.floor(mins/1440), hrs = Math.floor(mins/60);
+  const values = {days:String(days).padStart(2,'0'),hours:String(el.querySelector('[data-unit=days]') ? hrs%24 : hrs).padStart(2,'0'),minutes:String(mins%60).padStart(2,'0')};
+  const rows = [...el.querySelectorAll('[data-unit]')];
+  for (const row of rows) {
+    const value = values[row.dataset.unit], hasCells = row.children.length > 0;
+    if (row.children.length !== value.length) row.replaceChildren(...Array.from(value, () => {
+      const cell = document.createElement('span'); cell.className = 'flap'; cell.append(document.createElement('span')); return cell;
+    }));
+    [...row.children].forEach((cell,i) => {
+      if (cell.firstChild.textContent === value[i]) return;
+      if (hasCells) { cell.classList.remove('is-turning'); void cell.offsetWidth; cell.classList.add('is-turning'); }
+      cell.firstChild.textContent = value[i];
+    });
   }
-  const set = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
-  set('ck-muc', hm(t, CET)); set('ck-tyo', hm(t, JST));
-  if (mode === 'count' || mode === 'air') { const left = Math.max(0, (mode === 'count' ? dep : arrv) - t);
-    set('cd-d', String(Math.floor(left / 864e5))); set('cd-h', String(Math.floor(left / 36e5) % 24).padStart(2, '0'));
-    set('cd-m', String(Math.floor(left / 6e4) % 60).padStart(2, '0')); set('cd-s', String(Math.floor(left / 1e3) % 60).padStart(2, '0')); }
-  if (mode === 'trip' && (force || Math.floor(t / 1e3) % 20 === 0)) renderNowNext(t);
+  el.querySelector('[data-timer-label]').textContent = label;
+  el.querySelector('[role=timer]').setAttribute('aria-label',`${label}: ${rows.map(r => { const n = +values[r.dataset.unit]; return n+' '+(n===1?r.dataset.unit.slice(0,-1):r.dataset.unit); }).join(', ')}`);
 }
-function renderNowNext(t) {
-  const el = $('#nn'); if (!el) return;
-  const cur = FLAT.filter(x => x.st <= t && x.en > t).pop(), nxt = FLAT.find(x => x.st > t);
-  const row = (x, lbl, cls, extra) => x ? `<button type="button" data-open="${esc(x.it.id)}"><span class="nk ${cls}">${lbl}</span><span><b>${esc(x.it.title)}</b><span>${esc(x.it.t || '')}${x.it.end ? '–' + esc(x.it.end) : ''}${x.it.area ? ' · ' + esc(x.it.area) : ''}</span></span>${extra || ic('chevr')}</button>` : '';
-  el.innerHTML = (row(cur, 'Now', 'now') + row(nxt, 'Next', '', nxt ? `<span class="in">in ${dur(nxt.st - t)}</span>` : '')) || `<p class="summary">Free time — wander, the best way to see Japan.</p>`;
+
+function km(a,b) {
+  if(![a?.lat,a?.lng,b?.lat,b?.lng].every(Number.isFinite))return Infinity;
+  return Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*111*Math.cos((a.lat+b.lat)*Math.PI/360));
 }
-function renderTodo() {
-  const todo = arr(TRIP.stays).filter(s => s.booked === false);
-  $('#todo-slot', root).innerHTML = todo.map(s => `<a class="todo" href="#stays" data-stay="${esc(s.id)}"><span class="tdot" aria-hidden="true"></span><span><b>Book the ${esc(s.city)} hotel</b><span>${dDM(s.checkin)} – ${dDM(s.checkout)} · ${esc(s.nights || '')} nights · Golden Week fills up fast</span></span>${ic('chevr')}</a>`).join('');
+/** Use recorded transfers first; estimate only short walks, never an unverified transit time. */
+export function journeyLeg(it,day) {
+  const i=day.items.findIndex(p=>p.id===it.id), prev=day.items[i-1], dist=km(prev,it);
+  const t=it.transit || (prev?.kind==='transit' && dist<=1.5 ? prev.transit : null);
+  const mode=t?.mode || (dist<=1.5?'walk':'transit');
+  const from=t?.from || (prev?mapsQ(prev,day):''), to=it.transit?.to || mapsQ(it,day);
+  const duration=t?.duration || (mode==='walk'&&Number.isFinite(dist)?`≈${Math.max(1,Math.round(dist*1.25/.075))} min`:'');
+  return {from,to,mode,text:[duration,({walk:'walk',shinkansen:'Shinkansen',taxi:'taxi',train:'train',metro:'metro',bus:'bus',flight:'flight',ferry:'ferry'})[mode]||'transit'].filter(Boolean).join(' ')};
 }
-function renderPresence() {
-  const el = $('#presence'); if (!el) return; const o = role ? other(role) : null, p = o && presence(o);
-  const on = p && p.at && Date.now() - p.at < 150000;
-  el.hidden = !on; if (on) { const d = DAY[p.view]; $('span', el).textContent = `${nameOf(o)} is here now${d ? ' · looking at ' + dEn(d.date) : ''}`; }
+function priceLabel(raw) {
+  if(!raw)return '';
+  if(raw.length<25)return raw;
+  const yen=[...new Set(raw.match(/(?:≈|from\s+)?¥[\d,]+(?:[–—−-](?:¥)?[\d,]+)?/gi)||[])];
+  return [...(/\bfree\b/i.test(raw)?['Free']:[]),...yen.slice(0,2)].join(' / ') || raw.split(/[;(]/)[0].trim();
 }
-setInterval(renderPresence, 30000);
+function section(el,html) {
+  if(el.__content===html)return;
+  const focus=el.contains(document.activeElement)?document.activeElement?.closest('[data-open],.btn-go'):null;
+  el.__content=html;el.innerHTML=html;
+  if(focus)el.querySelector(focus.matches('.btn-go')?'.btn-go':'[data-open]')?.focus({preventScroll:true});
+}
+function renderDock(b,ms) {
+  const {ctx,dock}=state, row=b.next;
+  dock.hidden=b.phase!=='trip'||!row;
+  if(dock.hidden){document.documentElement.style.removeProperty('--next-space');return;}
+  const {it,day}=row, leg=journeyLeg(it,day), url=ctx.core.dirUrl(leg.from,leg.to,leg.mode);
+  const open=ctx.core.isOpenAt(it,ms), price=String(it.price || it.transit?.cost || ''), short=priceLabel(price);
+  const browsing=state.selected && state.selected!==day.id;
+  const when=day.id===b.day?.id&&!browsing?'':dDM(day.date)+' · ';
+  const meta=[`<span>${ic(leg.mode==='walk'?'walk':leg.mode==='taxi'?'taxi':'dir')}${esc(leg.text)}</span>`];
+  if(open.label || it.hours)meta.push(`<span class="open-${esc(open.state)}" title="${esc(open.label)}">${esc(open.label?.split(' · ')[0]||'Check hours')}</span>`);
+  if(short)meta.push(`<span title="${esc(price)}">${esc(short)}</span>`);
+  section(dock,`<div class="next-card"><div class="next-copy"><p class="next-label"><b>${browsing?'Live next':'Next'}</b><time>${esc(when+it.t)}</time><span>${esc(kindOf(it).en)}</span>${Number.isFinite(b.leaveBy)?`<strong>Leave by ${fmtTime(b.leaveBy,tzOf(day))}</strong>`:''}</p>
+    <button type="button" class="next-title" data-open="${esc(it.id)}">${esc(it.title)}</button></div><a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Go: directions to ${esc(it.title)}">Go ${ic('dir')}</a><div class="next-facts">${meta.join('')}</div></div>`);
+  reserveDock();
+}
+function reserveDock(){if(!state)return;const d=state.dock;document.documentElement.style.setProperty('--next-space',d.hidden||$('#v-journey').hidden?'0px':`${Math.ceil(d.getBoundingClientRect().height)+12}px`);}
+function renderCover(b,ms) {
+  const {ctx,head,art,reading,flight}=state, trip=ctx.T.trip, today=b.phase==='trip';
+  const d=b.day || ctx.T.days[0];
+  const cities=ctx.T.days.filter(day=>day.city!=='Munich').map(day=>day.city).filter((c,i,a)=>i===0||c!==a[i-1]);
+  section(head,today?`${label('Journey · Today')}<h1>Today in ${esc(stationPlace(d))}</h1><p class="cover-date">${stationBadge(d)} ${dEn(d.date)} · <time>${fmtTime(ms)} JST</time></p>`:
+    `${label('Golden Week · '+String(trip.start).slice(0,4))}<h1>${esc(trip.title)}</h1><p class="cover-route">${cities.map(esc).join(' · ')}</p><p class="cover-date">${dDM(trip.start)} – ${dDM(trip.end)} · ${ctx.T.days.length} days</p>`);
+  const scene=today?sceneOf(d):b.phase==='inair'?(b.inAir?.flight===trip.flights[0]?'flight-out':'flight-home'):'shinkansen';
+  const theme=document.documentElement.dataset.theme, artKey=scene+'/'+theme;
+  if(art.dataset.key!==artKey){art.dataset.key=artKey;art.innerHTML=poster(scene,{theme}).replaceAll('jp-','cover-jp-');}
+  reading.hidden=!today;
+  if(today){const current=b.now;section(reading,current?`<button type="button" data-open="${esc(current.it.id)}"><b>Now</b><span>${esc(current.it.title)}</span>${ic('chevr')}</button>`:'<p><b>Now</b> Free time before the next stop.</p>');}
+  flight.hidden=today;
+  if(today)return;
+  if(b.phase==='after'){
+    section(flight,`<div class="wf-arrived"><div>${label('Journey complete','stamp')}<h2 class="wf-title">Welcome home.</h2><p class="wf-summary">${countStamps('me')+countStamps('her')} stamps collected together.</p></div><a class="btn btn-go" href="#stamps">${ic('stamp')}Stamp book</a></div>`);return;
+  }
+  const air=b.phase==='inair', f=air?b.inAir.flight:trip.flights[0], end=air?f.to:f.from;
+  const timeMs=air?b.inAir.arr:flightTimes(f).dep;
+  section(flight,`<div class="wf-board-head">${label(air?'In the air':'Departure board','plane')}<span class="wf-service">${esc(f.no)}</span></div>
+    <div class="wf-flight-grid"><div><p class="wf-meta">${air?'En route':'Outbound flight'}</p><h2 class="wf-airports">${esc(f.from.code)}<span class="wf-flight-arrow" aria-label="to">→</span>${esc(f.to.code)}</h2><p class="wf-summary">${esc(f.from.city)} to ${esc(f.to.city)}</p></div>${timer(air?['hours','minutes']:['days','hours','minutes'])}</div>
+    <div class="wf-flight-foot"><span>${air?'Landing':'Departure'}</span><span>${dEn(end.time)} · <time>${esc(end.time.slice(11,16))}</time> ${esc(end.city)} time</span></div>`);
+  paintTime(flight,timeMs-ms,air?'Time to landing':'Time to take-off');
+}
+function renderTodo(ms){
+  const {ctx,todo}=state, today=ymd(ms,JST), stays=arr(ctx.T.trip.stays).filter(s=>s.booked===false&&s.checkout>today);
+  section(todo,stays.map(s=>`<a class="todo" href="#stays" data-stay="${esc(s.id)}"><span class="tdot" aria-hidden="true"></span><span><b>Book the ${esc(s.city)} hotel</b><span>${dDM(s.checkin)} – ${dDM(s.checkout)} · ${s.nights} nights</span></span>${ic('chevr')}</a>`).join(''));
+}
+function renderPresence(){
+  const {ctx,online}=state, who=role&&other(role), p=who&&presence(who);online.dataset.by=who||'';online.hidden=!(p?.at&&Date.now()-p.at<150000);
+  if(!online.hidden)online.textContent=`${personGlyph(who)} ${ctx.core.nameOf(who)} is here${p.view&&ctx.T.dayById[p.view]?' · '+dEn(ctx.T.dayById[p.view].date):''}`;
+}
+function render(ms){
+  if(!state)return;ms=Number.isFinite(ms)?ms:now();const b=state.ctx.core.getBoard(ms);
+  state.root.dataset.phase=b.phase;renderCover(b,ms);renderDock(b,ms);renderTodo(ms);renderPresence();
+}
+export function mount(el,ctx){
+  const hero=$('#hero',el),art=$('#hero-art-slot',el);hero.className='journey-cover';
+  hero.innerHTML='<div class="cover-top"><div class="cover-copy"></div></div><div class="cover-now" hidden></div><div class="cover-flight wf-board board strip-shinkansen"></div><p class="presence" id="presence" hidden></p>';
+  art.hidden=false;art.setAttribute('aria-hidden','true');hero.querySelector('.cover-top').append(art);
+  const dock=document.createElement('aside');dock.className='next-dock';dock.hidden=true;dock.setAttribute('aria-label','Next stop');$('#v-journey').append(dock);
+  state={ctx,root:el,head:$('.cover-copy',hero),flight:$('.cover-flight',hero),reading:$('.cover-now',hero),online:$('#presence',hero),todo:$('#todo-slot',el),art,dock};
+  if(window.ResizeObserver)new ResizeObserver(reserveDock).observe(dock);
+  let queued=false;const shrink=()=>{queued=false;if(scrollY>90)document.documentElement.classList.add('chrome-compact');else if(scrollY<20)document.documentElement.classList.remove('chrome-compact');};
+  addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(shrink);}},{passive:true});shrink();render(now());
+}
+export function update(evt){
+  if(!state)return;
+  if(evt.type===EV.TICK_MIN || evt.type===EV.THEME_CHANGE || evt.type===EV.TRIP_READY)render(evt.detail.ms);
+  else if(evt.type===EV.DAY_CHANGE){state.selected=evt.detail.id;if(state.root.dataset.phase==='trip'){const ms=now();renderDock(state.ctx.core.getBoard(ms),ms);}}
+  else if(evt.type===EV.PRESENCE||evt.type===EV.ROLE_CHANGE)renderPresence();
+  else if(evt.type===EV.VIEW_SHOW)reserveDock();
+  else if(evt.type===EV.MARK_CHANGE&&state.root.dataset.phase==='after')render(now());
+}

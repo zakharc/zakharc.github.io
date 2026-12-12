@@ -10,12 +10,6 @@ const rm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const read = (key,fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key,v) => { try { localStorage.setItem(key,JSON.stringify(v)); } catch {} };
 const cleanups = new WeakMap(), mounts = new WeakMap();
-const cssUrl = new URL('./b-delights.css',import.meta.url).href;
-function styles() {
-  if ([...document.querySelectorAll('link[rel=stylesheet]')].some(l=>l.href===cssUrl)) return;
-  const link=document.createElement('link'); link.rel='stylesheet'; link.href=cssUrl; document.head.append(link);
-}
-
 /** Local visual feedback; returns a cancellation function. */
 export function heartBurst(anchorEl,who) {
   const noop=()=>{};
@@ -95,7 +89,7 @@ function fortune(ctx) {
 const boxArt='<svg viewBox="0 0 100 118" aria-hidden="true"><g transform="rotate(7 50 59)" stroke="#1d2a4d" stroke-width="2" stroke-linejoin="round"><path fill="#fff2df" d="m21 24 28-11 30 9v74l-30 12-28-10z"/><path fill="#dfc2f4" d="m49 35 30-13v74l-30 12z"/><path fill="#a5dedd" d="m21 24 28 11 30-13-30-9z"/><ellipse cx="50" cy="24" rx="8" ry="3" fill="#1d2a4d"/><path fill="#ffd69b" d="m49 24-2-17 4-1 2 17Z"/><path fill="#0072bc" d="m21 58 28 10v12L21 70z"/><path fill="#1d2a4d" d="m49 68 30-12v12L49 80z"/></g></svg>';
 /** Mount in a panel or dialog; call the returned disposer before removing the slot. */
 export function mountOmikuji(el,ctx) {
-  mounts.get(el)?.();styles();
+  mounts.get(el)?.();
   const initial=fortune(ctx), seen=read(initial.key,null), already=seen && seen.day===initial.day && seen.role===initial.role;
   el.innerHTML=`<section class="dl-fortune"><div class="dl-intro"><div><p class="dl-kicker">Omikuji</p><h2>Today’s fortune</h2><p class="dl-sub">One slip per person, per day in Japan.</p></div><div class="dl-box">${boxArt}</div></div><div class="dl-slip" hidden></div><div class="dl-actions"><button class="btn btn-go" type="button" data-draw>${already?'Show my slip':'Draw a slip'}</button><button class="btn" type="button" data-shake>Enable shake</button></div><p class="dl-status" role="status" aria-live="polite"></p></section>`;
   const get=s=>el.querySelector(s), actions=get('.dl-actions'), draw=get('[data-draw]'), shake=get('[data-shake]'), status=get('.dl-status'), slip=get('.dl-slip'), dialog=el.closest('dialog');
