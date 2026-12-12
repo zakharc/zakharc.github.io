@@ -22,6 +22,117 @@ export const PALETTE = {
   her: 0x0f9488,
 };
 
+const DAY_TO_COLOR = {
+  j0: '#5b6270', j1: '#0072bc', j2: '#0072bc', j3: '#0072bc',
+  j4: '#c8321e', j5: '#c8321e', j6: '#c8321e', j7: '#c8321e',
+  j8: '#7a3fa0', j9: '#7a3fa0', j10: '#7a3fa0', j11: '#7a3fa0',
+  j12: '#0072bc', j13: '#0072bc', j14: '#5b6270',
+};
+
+const DOTTED_TRAIL_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const DOTTED_TRAIL_FRAG = /* glsl */ `
+uniform float uTheme;
+uniform float uDashCount;
+varying vec2 vUv;
+void main() {
+  float dash = step(0.42, fract(vUv.x * uDashCount));
+  if (dash < 0.5) discard;
+  vec3 ink = mix(vec3(0.114, 0.165, 0.302), vec3(0.76, 0.84, 1.0), uTheme);
+  gl_FragColor = vec4(ink, 0.84);
+}
+`;
+
+const WALKED_TRAIL_FRAG = /* glsl */ `
+uniform float uTime;
+varying vec2 vUv;
+void main() {
+  vec3 sakura = vec3(1.00, 0.561, 0.694);
+  vec3 lilac  = vec3(0.725, 0.651, 1.00);
+  vec3 mint   = vec3(0.624, 0.953, 0.878);
+  float t = fract(vUv.x * 1.4 - uTime * 0.16);
+  vec3 col = t < 0.55 ? mix(sakura, lilac, t / 0.55) : mix(lilac, mint, (t - 0.55) / 0.45);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 0.96);
+}
+`;
+
+const PIN_VERT = /* glsl */ `
+attribute vec2 aTile;
+attribute float aActive;
+uniform float uTime;
+varying vec2 vUv;
+varying float vActive;
+void main() {
+  vUv = (uv + aTile) * 0.25;
+  vActive = aActive;
+  float pulse = 1.0 + aActive * (0.14 + sin(uTime * 5.2) * 0.12);
+  // Extract world center from instanceMatrix and billboard quad cleanly toward camera
+  vec4 centerW = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vec4 centerV = viewMatrix * centerW;
+  centerV.xy += position.xy * pulse;
+  gl_Position = projectionMatrix * centerV;
+}
+`;
+
+const PIN_FRAG = /* glsl */ `
+uniform sampler2D uMap;
+varying vec2 vUv;
+varying float vActive;
+void main() {
+  vec4 tex = texture2D(uMap, vUv);
+  if (tex.a < 0.15) discard;
+  vec3 col = mix(tex.rgb, mix(tex.rgb, vec3(1.0, 0.56, 0.69), 0.28), vActive);
+  gl_FragColor = vec4(col, tex.a);
+}
+`;
+
+function makePinAtlasTexture(THREE, lineColor = '#0072bc') {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext && c.getContext('2d');
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, 256, 256);
+  for (let i = 0; i < 16; i++) {
+    const col = i % 4;
+    const row = 3 - Math.floor(i / 4); // flip Y for WebGL UV origin
+    const cx = col * 64 + 32;
+    const cy = (3 - row) * 64 + 32;
+    ctx.save();
+    // Subtle drop shadow
+    ctx.beginPath();
+    ctx.arc(cx, cy + 2, 24, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(29, 42, 77, 0.22)';
+    ctx.fill();
+    // Crisp white station disc + bold day-line border
+    ctx.beginPath();
+    ctx.arc(cx, cy, 23, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = lineColor;
+    ctx.stroke();
+    // Crisp Prussian-ink station number
+    ctx.fillStyle = '#1d2a4d';
+    ctx.font = '700 24px Inter, system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), cx, cy + 1);
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 const DAY_TO_SCENE = {
   j0: 'flight-out',
   j1: 'tokyo',
@@ -599,6 +710,12 @@ export function mountHero(el, options = {}) {
   let trailStops = [];
   let trailPoints = [];
   let trailProgress = 0;
+  let trailWalkedGeo = null;
+  let trailWalkedTotalIdx = 0;
+  let trailTimeUniform = null;
+  let trailThemeUniform = null;
+  let trailPinAttr = null;
+  let trailPinTex = null;
   let compactMode = false;
   let pendingGesture = null;
 
@@ -761,10 +878,31 @@ export function mountHero(el, options = {}) {
   function disposeTrail() {
     if (!trailGroup) return;
     if (threeScene) threeScene.remove(trailGroup);
+    if (trailPinTex) { trailPinTex.dispose(); trailPinTex = null; }
     if (kit) kit.disposeObject(trailGroup);
     trailGroup = null;
     trailCurve = null;
     trailPoints = [];
+    trailWalkedGeo = null;
+    trailWalkedTotalIdx = 0;
+    trailTimeUniform = null;
+    trailThemeUniform = null;
+    trailPinAttr = null;
+  }
+
+  function syncTrailVisuals() {
+    if (trailWalkedGeo && trailWalkedTotalIdx > 0) {
+      const segs = Math.max(0, Math.round(trailProgress * 56));
+      const count = segs <= 0 ? 0 : Math.min(trailWalkedTotalIdx, Math.floor((segs / 56) * trailWalkedTotalIdx / 3) * 3);
+      trailWalkedGeo.setDrawRange(0, count);
+    }
+    if (trailPinAttr && trailStops.length) {
+      const activeIdx = Math.round(trailProgress * (trailStops.length - 1));
+      for (let i = 0; i < trailStops.length; i++) {
+        trailPinAttr.setX(i, i === activeIdx ? 1 : 0);
+      }
+      trailPinAttr.needsUpdate = true;
+    }
   }
 
   function disposeCouple() {
@@ -807,38 +945,67 @@ export function mountHero(el, options = {}) {
     trailCurve = new THREE.CatmullRomCurve3(pts);
 
     trailGroup = new THREE.Group();
-    // 1. Prussian ink trail spline (1 draw call)
-    const tubeGeo = new THREE.TubeGeometry(trailCurve, Math.min(48, Math.max(20, pts.length * 8)), 0.048, 6, false);
-    const tubeMat = kit.HoloMaterial({
-      base: PALETTE.ink,
-      accent: PALETTE.sakura,
-      iridescence: 0.48,
-      glow: 0.16,
-      inkRim: 0.1,
-    });
-    const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
-    trailGroup.add(tubeMesh);
+    trailTimeUniform = { value: simTime };
+    trailThemeUniform = { value: currentTheme === 'dark' ? 1 : 0 };
 
-    // 2. Numbered station-marker stop pins (1 InstancedMesh draw call!)
-    const pinCount = trailStops.length;
-    const pinGeo = kit.mergeGeos([
-      kit.cylGeo(0.145, 0.145, 0.045, 12, 0, 0.025, 0),
-      kit.cylGeo(0.032, 0.024, 0.16, 6, 0, 0.11, 0),
-      kit.cylGeo(0.11, 0.11, 0.035, 12, 0, 0.21, 0, Math.PI / 2),
-    ]);
-    const pinMat = kit.HoloMaterial({
-      base: 0xffffff,
-      accent: PALETTE.tokyo,
-      iridescence: 0.36,
-      glow: 0.12,
-      inkRim: 0.72,
+    // 1. Remaining unwalked trail: crisp dotted Prussian-ink ribbon (1 draw call)
+    const dotGeo = new THREE.TubeGeometry(trailCurve, 56, 0.072, 6, false);
+    const dotMat = new THREE.ShaderMaterial({
+      vertexShader: DOTTED_TRAIL_VERT,
+      fragmentShader: DOTTED_TRAIL_FRAG,
+      transparent: true,
+      uniforms: {
+        uTheme: trailThemeUniform,
+        uDashCount: { value: Math.max(12, Math.round(trailCurve.getLength() * 5.2)) },
+      },
     });
-    const pinInst = new THREE.InstancedMesh(pinGeo, pinMat, pinCount);
+    trailGroup.add(new THREE.Mesh(dotGeo, dotMat));
+
+    // 2. Walked trail (0 -> trailProgress): thicker holo gradient sakura -> lilac ribbon (1 draw call)
+    trailWalkedGeo = new THREE.TubeGeometry(trailCurve, 56, 0.098, 6, false);
+    trailWalkedTotalIdx = trailWalkedGeo.index ? trailWalkedGeo.index.count : trailWalkedGeo.attributes.position.count;
+    const walkedMat = new THREE.ShaderMaterial({
+      vertexShader: DOTTED_TRAIL_VERT,
+      fragmentShader: WALKED_TRAIL_FRAG,
+      transparent: true,
+      uniforms: { uTime: trailTimeUniform },
+    });
+    trailGroup.add(new THREE.Mesh(trailWalkedGeo, walkedMat));
+
+    // 3. Numbered camera-facing station-pin billboard sprites in day colour + pulsing active pin (1 draw call!)
+    const pinCount = trailStops.length;
+    const lineHex = DAY_TO_COLOR[currentDay] || '#0072bc';
+    trailPinTex = makePinAtlasTexture(THREE, lineHex);
+    const quadGeo = new THREE.PlaneGeometry(0.56, 0.56);
+    const tileArr = new Float32Array(pinCount * 2);
+    const activeArr = new Float32Array(pinCount);
+    for (let i = 0; i < pinCount; i++) {
+      const n = i % 16;
+      tileArr[i * 2] = n % 4;
+      tileArr[i * 2 + 1] = 3 - Math.floor(n / 4);
+      activeArr[i] = 0;
+    }
+    quadGeo.setAttribute('aTile', new THREE.InstancedBufferAttribute(tileArr, 2));
+    trailPinAttr = new THREE.InstancedBufferAttribute(activeArr, 1);
+    quadGeo.setAttribute('aActive', trailPinAttr);
+
+    const pinMat = trailPinTex
+      ? new THREE.ShaderMaterial({
+          vertexShader: PIN_VERT,
+          fragmentShader: PIN_FRAG,
+          transparent: true,
+          depthTest: true,
+          uniforms: { uMap: { value: trailPinTex }, uTime: trailTimeUniform },
+        })
+      : kit.HoloMaterial({ base: 0xffffff, accent: PALETTE.tokyo, iridescence: 0.35, inkRim: 0.7 });
+
+    const pinInst = new THREE.InstancedMesh(quadGeo, pinMat, pinCount);
     pinInst.userData.trailStops = trailStops;
+    pinInst.frustumCulled = false;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < pinCount; i++) {
       const p = trailPoints[Math.min(i, trailPoints.length - 1)];
-      dummy.position.set(p.x, p.y, p.z);
+      dummy.position.set(p.x, p.y + 0.36, p.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
@@ -848,6 +1015,7 @@ export function mountHero(el, options = {}) {
     trailGroup.add(pinInst);
     threeScene.add(trailGroup);
 
+    syncTrailVisuals();
     if (coupleInst && coupleEnabled) {
       coupleInst.setPoseAlong(trailCurve, trailProgress, { distDelta: 0 });
     }
@@ -860,9 +1028,10 @@ export function mountHero(el, options = {}) {
     }
     if (destroyed || !coupleEnabled || coupleInst) return;
     const isGlobe = activeSceneId === 'flight-out' || activeSceneId === 'flight-home';
+    // Storybook protagonist scale (~1.8-2.0x diorama scale) so Mykola & Киця read warmly in hero & 140px band!
     coupleInst = coupleMod.createCouple(THREE, kit, {
       theme: currentTheme,
-      scale: isGlobe ? 0.36 : 0.58,
+      scale: isGlobe ? 0.5 : 0.92,
     });
     threeScene.add(coupleInst.group);
     if (trailCurve) {
@@ -988,9 +1157,28 @@ export function mountHero(el, options = {}) {
     let effGoalTarget = override?.target || goalTarget;
 
     if (compactMode && coupleInst && coupleInst.group.visible) {
+      // Compact 390x140 band: frame storybook couple at ~50-55% band height, centred-left of travel direction!
       const cp = coupleInst.group.position;
-      effGoalPos = [cp.x + 0.45, cp.y + 1.25, cp.z + 2.75];
-      effGoalTarget = [cp.x, cp.y + 0.56, cp.z];
+      let leadX = 0.65;
+      if (trailCurve) {
+        const tan = trailCurve.getTangentAt(Math.max(0.01, Math.min(0.99, trailProgress)));
+        leadX = tan.x >= 0 ? 0.85 : -0.85;
+      }
+      effGoalPos = [cp.x + leadX * 0.45, cp.y + 2.05, cp.z + 5.2];
+      effGoalTarget = [cp.x + leadX * 0.65, cp.y + 0.96, cp.z];
+    } else if (coupleInst && coupleEnabled && coupleInst.group.visible && trailCurve) {
+      // Gentle camera follow (~26%) along active trail while preserving iconic landmark composition
+      const cp = coupleInst.group.position;
+      effGoalTarget = [
+        effGoalTarget[0] * 0.72 + cp.x * 0.28,
+        effGoalTarget[1] * 0.76 + (cp.y + 0.85) * 0.24,
+        effGoalTarget[2] * 0.72 + cp.z * 0.28,
+      ];
+      effGoalPos = [
+        effGoalPos[0] * 0.84 + (cp.x + 0.5) * 0.16,
+        effGoalPos[1] * 0.88 + (cp.y + 3.4) * 0.12,
+        effGoalPos[2] * 0.84 + (cp.z + 7.2) * 0.16,
+      ];
     }
 
     const omega = compactMode ? 6.5 : 3.9;
@@ -999,14 +1187,20 @@ export function mountHero(el, options = {}) {
       [camTarget[i], camTargetV[i]] = springStep(camTarget[i], camTargetV[i], effGoalTarget[i], omega, dt);
     }
 
-    // Smooth per-day mood sky & light-dir transition
+    // Smooth per-day mood sky, light-dir & compact-mode atmospheric depth fog
     if (skyCol && goalSkyCol) {
       const k = 1 - Math.exp(-4.2 * Math.max(0.016, dt));
       skyCol.lerp(goalSkyCol, k);
-      if (threeScene.fog) threeScene.fog.color.copy(skyCol);
+      if (threeScene.fog) {
+        threeScene.fog.color.copy(skyCol);
+        const wantFog = compactMode ? 0.048 : 0.019;
+        threeScene.fog.density += (wantFog - threeScene.fog.density) * k;
+      }
       for (let i = 0; i < 3; i++) currentLightDir[i] += (goalLightDir[i] - currentLightDir[i]) * k;
       if (kit) kit.setLightDir(currentLightDir[0], currentLightDir[1], currentLightDir[2]);
     }
+    if (trailTimeUniform) trailTimeUniform.value = simTime;
+    if (trailThemeUniform) trailThemeUniform.value = currentTheme === 'dark' ? 1 : 0;
 
     // Orbit spring-back when not dragging
     const yawGoal = dragging ? targetYaw : deviceTiltX * 0.16;
@@ -1424,6 +1618,7 @@ export function mountHero(el, options = {}) {
       const nextP = Math.max(0, Math.min(1, Number(p) || 0));
       const delta = nextP - trailProgress;
       trailProgress = nextP;
+      syncTrailVisuals();
       if (coupleInst && coupleEnabled && trailCurve) {
         const len = trailCurve.getLength();
         coupleInst.setPoseAlong(trailCurve, trailProgress, { distDelta: delta * len });
@@ -1460,6 +1655,7 @@ export function mountHero(el, options = {}) {
       wake(duration + 1800);
       await coupleInst.walkTo(pts, { mode, duration });
       trailProgress = targetP;
+      syncTrailVisuals();
       if (!destroyed && coupleInst && coupleMod?.gestureForStop) {
         if (camera) coupleInst.lookAt(camera.position);
         coupleInst.setGesture(coupleMod.gestureForStop(stop));
