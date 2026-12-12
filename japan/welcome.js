@@ -84,7 +84,7 @@ export function mountWelcome(ctx,{replay=false,selectOnly=false}={}){
     deadline=setTimeout(()=>{if(alive()){stopFilm();ready();}},reduced()?1800:10000);
     const fallback=()=>{if(alive())fallthrough=setTimeout(ready,reduced()?0:3650);};
     void (async()=>{
-      if(qs.get('3d')==='0'||navigator.connection?.saveData){fallback();return;}
+      if(reduced()||qs.get('3d')==='0'||navigator.connection?.saveData){fallback();return;}
       const engine=await filmEngine(ctx),play=ctx.playWelcomeBackdrop||engine?.playWelcome;
       if(!alive()||signal.aborted)return;
       if(typeof play!=='function'||(!ctx.playWelcomeBackdrop&&engine?.supports3D?.()===false)){fallback();return;}

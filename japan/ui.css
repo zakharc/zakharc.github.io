@@ -605,5 +605,10 @@ main{padding-bottom:calc(var(--next-space,0px) + var(--tabbar) + var(--sab) + 32
 body:has(:is(#city-arrival,#journey-welcome)[open]) #day-3d-slot>.c3d-slot{display:none}
 @media (max-width:599px){.cin-cast.has-model{background:var(--bg)}.cin-cast .cin-model{top:auto;bottom:0;height:min(100%,108vw)}}
 
-.film-screen:has(.c3d-cine-ready)>.film-plate{visibility:hidden}
+/* One projected image at a time: the page owns the pre-frame print. The renderer marks
+   readiness immediately after drawing, so neither its SVG nor a compositor fade belongs here. */
+.film-backdrop .c3d-cine{visibility:hidden}
+.film-backdrop .c3d-cine-ready:has(.c3d-cine-canvas>canvas){visibility:visible}
+.film-backdrop .c3d-cine>.c3d-poster,.film-screen:has(.c3d-cine-ready .c3d-cine-canvas>canvas)>.film-plate{display:none}
+.film-backdrop .c3d-cine-ready>.c3d-cine-canvas{opacity:1;transition:none}
 @media (prefers-contrast:more){:root:not([data-contrast=normal]) .film-lower::before{background:linear-gradient(transparent,#070c13 var(--film-edge),#070c13)}:root:not([data-contrast=normal]) :is(.film-mast,.film-skip){background:#070c13;border-color:#fff}}

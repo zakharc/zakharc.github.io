@@ -42,7 +42,7 @@ export function playCityInterlude(ctx,fromCity,toCity,{replay=false}={}){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();},{signal:abort.signal});
     showFrame(dlg);dlg.tabIndex=-1;dlg.focus({preventScroll:true});save(seenKey,{...(typeof seen==='object'&&seen||{}),[to]:true});
     void (async()=>{
-      if(new URLSearchParams(location.search).get('3d')==='0'||navigator.connection?.saveData)return;
+      if(rm||new URLSearchParams(location.search).get('3d')==='0'||navigator.connection?.saveData)return;
       const engine=await filmEngine(ctx),play=ctx.playInterludeBackdrop||ctx.couple3d?.playInterlude||engine?.playInterlude;
       if(done||!play)return;
       const host=dlg.querySelector('.film-backdrop'),old=document.querySelector('body > .c3d-interlude');
