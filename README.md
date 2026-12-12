@@ -6,12 +6,60 @@
 
 | Path | What it is |
 | --- | --- |
-| `/` (`index.html`) | **Trip hub.** roameo logo, wordmark and motto, plus one card per trip: **Japan 日本** (upcoming, 29 Apr – 13 May 2027, live countdown to the Munich departure; selected on every load) and **Korea 한국** (previous trip, 28 Oct – 7 Nov 2026). Swipe the cards on a phone, or use ← → / Tab / Enter on a keyboard (radiogroup semantics). **Open Japan** goes to `japan/` and **Revisit Korea** to `korea.html`. One self-contained file with inline CSS/JS and no 3D. To add a country, add an entry to `TRIPS` (and an `ART` illustration) in the inline script. |
+| `/` (`index.html`) | **Trip hub.** roameo logo, wordmark and motto, plus one card per trip: **Japan** (upcoming, 29 Apr – 13 May 2027, live countdown to the Munich departure) and **Korea** (previous trip, 28 Oct – 7 Nov 2026). Tapping a card opens that trip (`japan/` or `korea.html`); `?as=me|her` on the hub remembers who holds the phone for both apps. One self-contained file with inline CSS/JS and no 3D. To add a country, add an entry to `TRIPS` (and its illustration) in the inline script. |
 | `korea.html` | **Korea app** (Seoul ⇄ Busan, 2026). This was the site's `index.html` until Dec 2026. It is now framed as a past trip: the splash shows *Past trip · Oct–Nov 2026* and ⋯ → **All trips** goes back to the hub. Data, sync (`trips/seoul-busan-2026`) and storage keys are unchanged. |
-| `japan/` | **Japan app** (2027), built separately; its trip data lives in `japan/data/trip.json`. |
+| `japan/` | **Japan app** "tabiji" (2027): an HTML shell plus plain ES modules, offline-capable. See [Japan app](#japan-app-tabiji-2027) below. Trip data: `japan/data/trip.json`. |
 | `visual-review/` | Korea's 40-place scene gallery (its iframe loads `korea.html?visual-preview=1`). |
 
 **Old links keep working.** The hub runs a tiny script before it renders. Any link carrying `trip`, `fb`, `game`, `game-invite`, `visual-preview`, `motion-preview`, `visual-before`, `debug`, `freeze` or `p` (shared picks), or a non-empty `#hash`, is replaced with `korea.html` + the same query and hash. For example, `/?trip=sandbox&as=her` becomes `korea.html?trip=sandbox&as=her`. A plain `/?as=her` (or `as=me`) stays on the hub. It stores the role exactly like the Korea app does (`localStorage["sbtrip-role"]`) and adds `as=` to the trip it opens. Home-screen icons use the manifest's `start_url: "./"`, so they now open the hub.
+
+## Japan app (tabiji, 2027)
+
+Trip companion for 29 Apr – 13 May 2027 (Tokyo · Osaka · Kyoto · Tokyo, with Himeji/Kobe and Nara day trips). The itinerary is the instrument panel; the art and 3D frame it. No bundler or framework: `japan/index.html` loads `app.js` as an ES module, and an import map resolves every module (with a content hash once built). `japan/package.json` (`"type": "module"`) lets Node check and test the modules.
+
+| File | Role |
+| --- | --- |
+| `index.html` | Shell: header, tabs, SVG icon sprite, mount slots (`#hero-art-slot`, `#day-3d-slot`, `#who-slot`), import map, theme bootstrap, Firebase config |
+| `contracts.js` | Shared contracts: JSDoc types, event names (`EV`), scene ids, slots |
+| `core.js` | Utilities, time (`now()` honours `?now=`), trip index `T`, `cityMeta`, `stationNo`, `sceneOf`, `dirUrl`, flight times, `isOpenAt`, `getBoard` (phase, now/next, leave-by, in-air progress), event `bus`, toasts |
+| `marks.js` | Who holds the phone, hearts, stamps, picks and decisions (local-first) |
+| `sync.js` | Firestore mirror of marks in `trips/japan-2027` (hearts/stamps/picks/presence) |
+| `search.js` | Local search over stops, options, know-how and stays (romaji/diacritic-insensitive; filters open-now, ours, food, today) |
+| `app.js` | Integrator: boot, router, day state, view registry, 3D/art wiring, service-worker registration, offline banner |
+| `board.js`, `route.js`, `day.js`, `sheet.js`, `views.js` | Views — departure board, route, day page, stop sheet, stays/stamps/know-how/omikuji/who-picker. Each exports `mount(el, ctx)` and `update(evt)` |
+| `tokens.css`, `ui.css` | Design tokens and UI styles (Shinkansen-wayfinding look, dark and Sunlight contrast) |
+| `art.js`, `holo.css` | Original ukiyo-e-style posters and stamp art, holographic surfaces |
+| `city3d.js`, `scenes-*.js`, `vendor/` | 3D day hero: poster first, Three.js r160 loaded lazily after idle when visible; city transitions |
+| `sw.js` | Service worker (scope `japan/` only) |
+| `data/trip.json` | Days, items, options, stays, flights, know-how |
+
+**Data.** Edit `japan/data/trip.json`, then run `python3 tools/jp_enrich.py`. It adds per-day station `code`, `scene` and 3D `focus`, structured opening hours (`open`) where the free-text hours are unambiguous, and Japanese names/addresses for booked stays. Re-running it is safe. Public site: no booking numbers, PINs, prices paid or full surnames.
+
+**URL parameters** (Japan app)
+
+| Param | Effect |
+| --- | --- |
+| `?as=me` / `?as=her` | Who holds the phone (stored as `sbtrip-role`, shared with Korea and the hub) |
+| `?trip=<id>` | Use another Firestore doc and separate local storage (tests use `qa-…` docs and delete them afterwards; `seoul-busan-2026` is refused) |
+| `?now=2027-05-08T13:10+09:00` | Pretend it is that time (countdown, in-air, now & next, open/closed, today) |
+| `?3d=0` / `?3d=debug` / `?3d=1` | Poster only / 3D with stats overlay / force the 3D loader |
+| `?sw=0` / `?sw=1` | Unregister the service worker / register it on an unbuilt (dev) copy |
+
+**Offline.** On built pages `sw.js` precaches the shell, every hashed module and stylesheet, the icons, `trip.json` and the Three.js files. A cold start without network renders the trip from cache. `trip.json` is served from cache and refreshed in the background, and the app also keeps a copy in `localStorage` (`jp27-trip`; the fetch gives up after 4 s). Hearts, stamps and picks made offline are queued and sync when the phone is back online. A new deploy shows **Update ready — tap to refresh**. The worker never handles the hub or `korea.html`.
+
+**Dev harnesses.** `japan/dev/*.html` (for example `b-board.html`, `b-route.html`, `b-delights.html`, `c-scenes.html`) test single modules with fixture data. They are not linked from the app and are removed before release. Unbuilt copies don't register the service worker unless `?sw=1`.
+
+## Build and test
+
+```bash
+./deploy.sh --check                     # build + syntax check (no commit/push)
+node --test tools/test-japan-core.cjs   # Japan: opening hours, departure board, flights, decisions, search
+node tools/test-city-scenes.mjs         # Japan: posters, 3D scene budgets
+node --test tools/test-place-search.cjs tools/test-trip-map.cjs tools/test-scene-transitions.cjs tools/test-scene-motion.cjs   # Korea
+python3 tools/jp_enrich.py              # Japan data enrichment (idempotent)
+```
+
+`tools/build.py` (run by `deploy.sh`, including `--check`) **rewrites tracked files**: the `<meta name="build">` stamp in `korea.html`, `index.html` and `japan/index.html`, the Korea data/asset versions, `visual-review/index.html`, `seoul-busan-trip.kml`, the Japan import map (`./x.js → ./x.js?v=<hash>` for every module reachable from the page, including dynamic imports and shared modules like `../scene-motion.js`) and `japan/sw.js` (`BUILD` cache name + `ASSETS` precache list). Module files themselves are never rewritten, and running it twice only changes the stamp. After a local `--check`, revert those files with `git checkout` if you only wanted the check. `--check` also runs `node --check` on every `japan/**/*.js` module (except `vendor/`).
 
 The Korea app's history continues below.
 
@@ -75,11 +123,11 @@ The Korea app (`korea.html`, formerly `index.html`) is a single-file trip compan
 ./deploy.sh --check         # build + syntax check only
 ```
 
-`tools/build.py` injects the Korea data into `korea.html` and versions its assets. It writes the same `<meta name="build">` stamp into `korea.html`, the hub `index.html` and `japan/index.html` (only if that file exists; set `ROAMEO_SKIP_JAPAN_STAMP=1` to leave it alone). `--check` runs `node --check` on the inline scripts of `korea.html`, `index.html` and `japan/index.html` (if present). After a push, the deploy waits until the live root `index.html` (the hub) serves the new stamp.
+`tools/build.py` injects the Korea data into `korea.html` and versions its assets, stamps the same build into the hub and both apps, and versions the Japan modules and service worker (see [Build and test](#build-and-test); `ROAMEO_SKIP_JAPAN_STAMP=1` leaves `japan/` alone). `--check` runs `node --check` on the inline scripts of `korea.html`, `index.html` and `japan/index.html` and on every Japan module. After a push, the deploy waits until the live root `index.html` (the hub) serves the new stamp.
 
 The first run logs you into GitHub in the browser, creates the public repo `zakharc.github.io` (a GitHub *user site*, served at the domain root) and switches GitHub Pages on. Every later run just pushes your changes and prints the live URL once the new build is served.
 
-Site: `https://zakharc.github.io/` (hub; the repo was renamed from `seoul-busan`, and the tiny `zakharc/seoul-busan` repo redirects every old `…/seoul-busan/…` link, keeping query and #hash) · Korea: `…/korea.html` · Japan: `…/japan/`. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
+Site: `https://zakharc.github.io/` — a GitHub *user site* served at the domain root: hub at `/`, Korea at `/korea.html`, Japan at `/japan/` (link previews point at `https://zakharc.github.io/japan/`). The repo was renamed from `seoul-busan`, and the tiny `zakharc/seoul-busan` repo redirects every old `…/seoul-busan/…` link, keeping query and #hash; the Japan app and its service worker use relative paths, so they also work under the old prefix. Her hub link adds `?as=her`. Inside the Korea app, ⋯ → Sync copies a `korea.html?as=her…` link that carries the sync key.
 
 ## On the phone
 
