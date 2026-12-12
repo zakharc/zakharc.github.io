@@ -1236,15 +1236,16 @@ function makeCityProp(THREE, kit, cityName) {
       cylGeo(0.85, 1.95, 0.65, 4, 0, 1.25, -1.8, 0, Math.PI / 4),
     ], inkMat, { threshold: 24 }).mesh);
     const deerMat = HoloMaterial({ base: 0xd99b6a, accent: PALETTE.peach, iridescence: 0.42, inkRim: 0.6 });
+    const dx = 1.08;
     const deerBody = makeMerged([
-      boxGeo(0.34, 0.28, 0.68, 1.45, 0.54, -0.2),
-      cylGeo(0.04, 0.03, 0.42, 6, 1.32, 0.21, 0.04),
-      cylGeo(0.04, 0.03, 0.42, 6, 1.58, 0.21, 0.04),
-      cylGeo(0.04, 0.03, 0.42, 6, 1.32, 0.21, -0.44),
-      cylGeo(0.04, 0.03, 0.42, 6, 1.58, 0.21, -0.44),
+      boxGeo(0.32, 0.26, 0.62, dx, 0.52, -0.15),
+      cylGeo(0.038, 0.028, 0.4, 6, dx - 0.12, 0.2, 0.06),
+      cylGeo(0.038, 0.028, 0.4, 6, dx + 0.12, 0.2, 0.06),
+      cylGeo(0.038, 0.028, 0.4, 6, dx - 0.12, 0.2, -0.36),
+      cylGeo(0.038, 0.028, 0.4, 6, dx + 0.12, 0.2, -0.36),
     ], deerMat, { threshold: 24 }).mesh;
     const deerHead = new THREE.Group();
-    deerHead.position.set(1.45, 0.62, 0.14);
+    deerHead.position.set(dx, 0.6, 0.15);
     deerHead.add(makeMerged([
       boxGeo(0.14, 0.36, 0.14, 0, 0.18, 0.02, 0.2),
       boxGeo(0.2, 0.16, 0.3, 0, 0.38, 0.14),
@@ -1726,81 +1727,164 @@ export function playInterlude3D(kind = 'shinkansen', { from = 'Tokyo', to = 'Osa
           return;
         }
 
-        // Shinkansen 3-Act Interlude (6.6s):
-        // Act 1 (0..1.6s): Departure diorama shrinks away
-        // Act 2 (1.6..4.2s): Ride along with N700 (couple in window) past pair-specific scenery
-        // Act 3 (4.2..6.6s): Destination diorama rises from below, couple pops out & does city gesture!
+        // Shinkansen 3-Act Parallax Interlude (6.6s):
+        // Act 1 (0..1.4s): Departure city pulls cleanly away into the distance behind the train
+        // Act 2 (0.4..4.4s): 3-layer parallax journey (far Fuji/hills -> mid tea/deer/torii/sea -> near catenary poles & speed lines!)
+        // Act 3 (4.2..6.8s): Enlarged, luminous destination diorama rises & couple pops out with signature city gesture!
         const isDusk = (fromLower.includes('kyoto') && toLower.includes('tokyo')) || toLower.includes('osaka');
+        const isKyotoToTokyo = fromLower.includes('kyoto') && toLower.includes('tokyo');
         const skyU = {
-          uTop: { value: new THREE.Color(isDark ? 0x161d3b : isDusk ? 0x6f72b8 : 0xcbd8ff) },
-          uMid: { value: new THREE.Color(isDark ? 0x3b2854 : isDusk ? 0xffb8cf : 0xffe4ee) },
+          uTop: { value: new THREE.Color(isDark ? 0x161d3b : isKyotoToTokyo ? 0x564c96 : isDusk ? 0x7b78c4 : 0xb8d4ff) },
+          uMid: { value: new THREE.Color(isDark ? 0x3b2854 : isKyotoToTokyo ? 0xffa894 : isDusk ? 0xffc0d4 : 0xffe9f0) },
           uBot: { value: new THREE.Color(isDark ? 0x1a223b : 0xf7f7f5) },
           uTime: { value: 0 },
         };
         skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: skyU, depthWrite: false });
-        const sky = new THREE.Mesh(new THREE.PlaneGeometry(58, 34), skyMat);
-        sky.position.set(0, 6.2, -18);
+        const sky = new THREE.Mesh(new THREE.PlaneGeometry(68, 38), skyMat);
+        sky.position.set(0, 6.2, -20);
         threeScene.add(sky);
-        threeScene.fog = new THREE.FogExp2(isDark ? 0x1a223b : 0xf7f7f5, 0.015);
+        threeScene.fog = new THREE.FogExp2(isDark ? 0x1a223b : 0xf7f7f5, 0.012);
 
-        camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.2, 90);
+        camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.2, 95);
 
-        // Viaduct ribbon + calm foreground floor (keeps bottom ~35% visually quiet for B's copy!)
+        // Elevated Shinkansen viaduct sits in upper-middle (y = 0.55) keeping bottom ~38% calm!
+        const railY = 0.55;
         const inkMat = kit.InkMaterial({ color: kit.PALETTE.ink, darkColor: 0x223059 });
         const viaduct = kit.makeMerged([
-          kit.boxGeo(26, 0.26, 1.35, 0, -0.15, 0),
-          kit.boxGeo(26, 0.07, 1.42, 0, -0.02, 0),
+          kit.boxGeo(32, 0.26, 1.25, 0, railY - 0.14, 0),
+          kit.boxGeo(32, 0.07, 1.32, 0, railY - 0.01, 0),
         ], inkMat, { edges: false }).mesh;
-        threeScene.add(viaduct);
+        const railStrip = kit.makeMerged([
+          kit.boxGeo(32, 0.055, 1.34, 0, railY - 0.07, 0),
+        ], kit.HoloMaterial({ base: kit.PALETTE.tokyo, accent: kit.PALETTE.mint, iridescence: 0.45, glow: 0.2 }), { edges: false }).mesh;
+        threeScene.add(viaduct, railStrip);
 
-        // Departure mini-diorama (shrinks away in Act 1!)
+        // ── Act 1: Departure City Silhouette (pulls cleanly back & left into distance — zero ghosting!)
         const depGroup = makeCityProp(THREE, kit, from);
-        depGroup.position.set(-1.5, 0, -0.8);
+        depGroup.position.set(-1.1, railY + 0.02, -1.8);
+        depGroup.scale.setScalar(0.75);
         threeScene.add(depGroup);
 
-        // Pair-specific passing Act 2 scenic backdrop (Fuji+tea / Himeji / Nara deer / Kyoto torii)
-        const scenicGroup = new THREE.Group();
-        if (toLower.includes('osaka') || toLower.includes('tokyo')) {
-          // Mount Fuji + layered green tea fields
-          scenicGroup.add(kit.makeMerged([kit.cylGeo(1.1, 3.4, 2.3, 22, 0, 1.15, -7.2)],
-            kit.HoloMaterial({ base: 0xc2cff4, accent: kit.PALETTE.lilac, iridescence: 0.42, inkRim: 0.3 }), { threshold: 34 }).mesh);
-          scenicGroup.add(kit.makeMerged([kit.cylGeo(0.38, 1.1, 0.88, 22, 0, 2.74, -7.2)],
-            kit.HoloMaterial({ base: 0xffffff, accent: kit.PALETTE.sakura, iridescence: 0.5, glow: 0.16 }), { threshold: 34 }).mesh);
-          const teaMat = kit.HoloMaterial({ base: 0x6ec99e, accent: kit.PALETTE.mint, iridescence: 0.28, inkRim: 0.35 });
-          scenicGroup.add(kit.makeMerged([
-            kit.cylGeo(2.8, 3.2, 0.45, 16, -2.8, 0.22, -4.4),
-            kit.cylGeo(2.4, 2.8, 0.52, 16, 2.6, 0.26, -4.8),
-          ], teaMat, { edges: false }).mesh);
+        // ── Act 2 Parallax Layer 1 (FAR, z = -10, slow majestic drift): Fuji / Dusk Fuji / Castle / Hills
+        const farGroup = new THREE.Group();
+        const showFuji = toLower.includes('osaka') || toLower.includes('tokyo');
+        if (showFuji) {
+          farGroup.add(kit.makeMerged([kit.cylGeo(1.15, 3.85, 2.75, 24, 0, railY + 1.15, -10.2)],
+            kit.HoloMaterial({ base: isKyotoToTokyo ? 0x7e7bc0 : 0xb8c8f5, accent: kit.PALETTE.lilac, iridescence: 0.48, inkRim: 0.32 }), { threshold: 34 }).mesh);
+          farGroup.add(kit.makeMerged([kit.cylGeo(0.4, 1.15, 1.05, 24, 0, railY + 3.05, -10.2)],
+            kit.HoloMaterial({ base: isKyotoToTokyo ? 0xffe4d6 : 0xffffff, accent: kit.PALETTE.sakura, iridescence: 0.6, glow: 0.22 }), { threshold: 34 }).mesh);
+          // Warm rising / dusk holographic sun disc beside Fuji
+          farGroup.add(new THREE.Mesh(
+            new THREE.CircleGeometry(1.05, 24),
+            kit.GlowMaterial({ color: isKyotoToTokyo ? kit.PALETTE.peach : kit.PALETTE.sakura, opacity: 0.9 }),
+          ));
+          farGroup.children[2].position.set(2.8, railY + 3.1, -11.5);
+        } else if (toLower.includes('nara')) {
+          // Soft Mt Wakakusa emerald hill + warm sun
+          farGroup.add(kit.makeMerged([kit.cylGeo(2.4, 5.2, 1.8, 22, 0, railY + 0.85, -10.2)],
+            kit.HoloMaterial({ base: 0x7fd1a8, accent: kit.PALETTE.mint, iridescence: 0.32, inkRim: 0.28 }), { edges: false }).mesh);
+          farGroup.add(new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), kit.GlowMaterial({ color: kit.PALETTE.peach, opacity: 0.9 })));
+          farGroup.children[1].position.set(-2.4, railY + 2.8, -11.4);
         } else {
-          const passProp = makeCityProp(THREE, kit, to);
-          passProp.position.set(0, 0, -3.5);
-          scenicGroup.add(passProp);
+          // Distant mountain ridge + destination silhouette (Himeji castle or Kyoto pagoda)
+          farGroup.add(kit.makeMerged([kit.cylGeo(2.0, 5.4, 1.7, 20, -1.2, railY + 0.8, -10.5)],
+            kit.HoloMaterial({ base: 0xbac4ea, accent: kit.PALETTE.lilac, iridescence: 0.35 }), { edges: false }).mesh);
+          const farSilhouette = makeCityProp(THREE, kit, to);
+          farSilhouette.position.set(1.2, railY + 0.2, -9.2);
+          farSilhouette.scale.setScalar(1.05);
+          farGroup.add(farSilhouette);
         }
-        scenicGroup.position.set(16, 0, 0);
-        threeScene.add(scenicGroup);
+        threeScene.add(farGroup);
 
-        // Destination mini-diorama (rises gracefully from below in Act 3!)
+        // ── Act 2 Parallax Layer 2 (MID, z = -4.6, continuous scrolling instanced scenery!)
+        const MID_COUNT = 12;
+        const dummy = new THREE.Object3D();
+        let midInst = null;
+        let midSubInst = null;
+        if (toLower.includes('nara')) {
+          // Grazing low-poly deer & warm floating Kasuga lanterns across Nara meadow
+          const dGeo = kit.mergeGeos([
+            kit.boxGeo(0.28, 0.22, 0.56, 0, 0.42, 0),
+            kit.boxGeo(0.14, 0.28, 0.16, 0, 0.62, 0.24),
+            kit.cylGeo(0.03, 0.025, 0.34, 5, -0.09, 0.17, 0.18),
+            kit.cylGeo(0.03, 0.025, 0.34, 5, 0.09, 0.17, 0.18),
+            kit.cylGeo(0.03, 0.025, 0.34, 5, -0.09, 0.17, -0.18),
+            kit.cylGeo(0.03, 0.025, 0.34, 5, 0.09, 0.17, -0.18),
+          ]);
+          midInst = new THREE.InstancedMesh(dGeo, kit.HoloMaterial({ base: 0xd99b6a, accent: kit.PALETTE.peach, iridescence: 0.38, inkRim: 0.55 }), MID_COUNT);
+          midSubInst = new THREE.InstancedMesh(kit.cylGeo(1.1, 1.35, 0.35, 10, 0, 0.18, 0),
+            kit.HoloMaterial({ base: 0x7fd1a8, accent: kit.PALETTE.mint, iridescence: 0.22 }), MID_COUNT);
+        } else if (toLower.includes('kyoto')) {
+          // Vermilion torii arches + swaying bamboo clusters gliding past!
+          const tGeo = kit.mergeGeos([
+            kit.cylGeo(0.055, 0.065, 1.28, 6, -0.45, 0.64, 0),
+            kit.cylGeo(0.055, 0.065, 1.28, 6, 0.45, 0.64, 0),
+            kit.boxGeo(1.28, 0.1, 0.1, 0, 1.3, 0),
+            kit.boxGeo(1.06, 0.06, 0.07, 0, 1.06, 0),
+          ]);
+          midInst = new THREE.InstancedMesh(tGeo, kit.HoloMaterial({ base: 0xe44432, accent: kit.PALETTE.sakura, iridescence: 0.56, inkRim: 0.6 }), MID_COUNT);
+          midSubInst = new THREE.InstancedMesh(kit.cylGeo(0.05, 0.06, 1.85, 6, 0, 0.92, 0),
+            kit.HoloMaterial({ base: 0x62c49f, accent: kit.PALETTE.mint, iridescence: 0.42 }), MID_COUNT);
+        } else if (toLower.includes('himeji') || toLower.includes('kobe')) {
+          // Seto Inland Sea turquoise waves + fluttering koinobori pennants
+          midInst = new THREE.InstancedMesh(kit.cylGeo(1.2, 1.45, 0.26, 10, 0, 0.13, 0),
+            kit.HoloMaterial({ base: 0x6ba2e2, accent: kit.PALETTE.mint, iridescence: 0.72, glow: 0.15 }), MID_COUNT);
+          midSubInst = new THREE.InstancedMesh(kit.coneGeo(0.22, 0.95, 6, 0, 0, 0, 0, 0, -Math.PI / 2),
+            kit.HoloMaterial({ base: 0xff7b9c, accent: kit.PALETTE.lilac, iridescence: 0.72 }), MID_COUNT);
+        } else {
+          // Tokyo <-> Osaka: rows of lush sculpted green Shizuoka tea-field terraces & sunlit rice paddies + shimmering bay strip!
+          const teaGeo = kit.mergeGeos([
+            kit.cylGeo(0.95, 1.35, 0.56, 10, 0, 0.28, 0),
+            kit.cylGeo(0.62, 0.92, 0.34, 10, 0.18, 0.64, -0.15),
+          ]);
+          midInst = new THREE.InstancedMesh(teaGeo,
+            kit.HoloMaterial({ base: isKyotoToTokyo ? 0x5c9b82 : 0x68c696, accent: kit.PALETTE.mint, iridescence: 0.3, inkRim: 0.42 }), MID_COUNT);
+          midSubInst = new THREE.InstancedMesh(kit.boxGeo(1.85, 0.12, 1.15, 0, 0.06, 0),
+            kit.HoloMaterial({ base: isKyotoToTokyo ? 0xd9a77e : 0x99d9b2, accent: kit.PALETTE.peach, iridescence: 0.36 }), MID_COUNT);
+        }
+        threeScene.add(midInst, midSubInst);
+
+        // ── Act 2 Parallax Layer 3 (NEAR, fast whipping catenary poles + holographic speed-line streaks!)
+        const POLE_COUNT = 10;
+        const poleGeo = kit.mergeGeos([
+          kit.cylGeo(0.036, 0.045, 2.35, 6, 0, 1.18, 0),
+          kit.boxGeo(0.05, 0.05, 1.15, 0, 2.15, 0.52),
+        ]);
+        const poleInst = new THREE.InstancedMesh(poleGeo, inkMat, POLE_COUNT);
+        threeScene.add(poleInst);
+
+        const STREAK_COUNT = 14;
+        const streakInst = new THREE.InstancedMesh(
+          kit.boxGeo(1.45, 0.026, 0.026),
+          kit.GlowMaterial({ color: kit.PALETTE.mint, opacity: 0.85 }),
+          STREAK_COUNT,
+        );
+        threeScene.add(streakInst);
+
+        // ── Act 3: Larger, closer, well-lit Destination Diorama (hidden until Act 3!)
         const destGroup = makeCityProp(THREE, kit, to);
-        const destDisc = kit.makeBaseDisc(3.2, toLower.includes('osaka') ? kit.PALETTE.osaka : toLower.includes('kyoto') ? kit.PALETTE.kyoto : kit.PALETTE.tokyo);
+        const destDisc = kit.makeBaseDisc(3.6, toLower.includes('osaka') ? kit.PALETTE.osaka : toLower.includes('kyoto') ? kit.PALETTE.kyoto : kit.PALETTE.tokyo);
         destGroup.add(destDisc.group);
-        destGroup.position.set(0, -4.5, -0.35);
+        destGroup.scale.setScalar(1.18);
+        destGroup.position.set(0, -4.5, -0.2);
+        destGroup.visible = false;
         threeScene.add(destGroup);
 
-        // Sculpted N700 Shinkansen with Mykola & Киця in the window!
+        // Sculpted N700 Shinkansen framed cleanly in upper-middle with BOTH heads in the window!
         const sharedU = { uTime: skyU.uTime, uTheme: { value: isDark ? 1 : 0 }, uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.65).normalize() } };
         trainMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: COUPLE_FRAG, uniforms: { ...sharedU, uOutline: { value: 0 } } });
-        outlineMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { ...sharedU, uOutline: { value: 0.022 } } });
+        outlineMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { ...sharedU, uOutline: { value: 0.02 } } });
         trainGeoPair = buildVehicleGeos(THREE, 'shinkansen');
         const train = new THREE.Group();
         train.add(new THREE.Mesh(trainGeoPair.body, trainMat), new THREE.Mesh(trainGeoPair.outline, outlineMat));
-        train.rotation.y = Math.PI / 2; // sleek nose pointing +X right!
-        train.scale.setScalar(1.65);
-        train.position.set(0, 0.02, 0.15);
+        train.rotation.y = Math.PI / 2;
+        train.scale.setScalar(1.22);
+        train.position.set(-0.2, railY + 0.02, 0.12);
         threeScene.add(train);
 
-        // Arriving Couple (pops out on destination plaza & performs city signature gesture!)
-        couple = createCouple(THREE, kit, { theme: isDark ? 'dark' : 'light', scale: 0.94 });
-        couple.group.position.set(0, 0.04, 0.55);
+        // Arriving Couple (pops out joyfully onto the lit destination diorama!)
+        couple = createCouple(THREE, kit, { theme: isDark ? 'dark' : 'light', scale: 1.06 });
+        couple.group.position.set(-0.15, 0.22, 0.85);
         couple.group.visible = false;
         threeScene.add(couple.group);
 
@@ -1816,60 +1900,121 @@ export function playInterlude3D(kind = 'shinkansen', { from = 'Tokyo', to = 'Osa
           skyU.uTime.value = sec;
           kit.setTime(sec);
 
-          // Act 1 (0..1.7s): Departure city shrinks away to the left
-          const uDep = Math.min(1, sec / 1.7);
-          const scDep = Math.max(0.001, 1 - uDep * uDep);
-          depGroup.scale.setScalar(scDep);
-          depGroup.position.x = -1.5 - uDep * 7.5;
-          depGroup.visible = uDep < 0.98;
-
-          // Act 2 (1.2..4.4s): Scenic backdrop glides swiftly right -> left past the speeding N700
-          const uSc = Math.max(0, Math.min(1, (sec - 1.1) / 3.4));
-          scenicGroup.position.x = 13.5 - uSc * 27.0;
-          scenicGroup.visible = sec >= 1.0 && sec <= 4.7;
-
-          // Train glide & gentle rail rock (0..4.5s), then slides off-stage as couple pops out!
-          if (sec < 4.55) {
-            train.visible = true;
-            const speedAmt = sec < 4.0 ? 1 : Math.max(0, 1 - (sec - 4.0) / 0.55);
-            train.position.x = sec < 4.0 ? Math.sin(sec * 1.4) * 0.35 : (sec - 4.0) * 1.8;
-            train.position.y = 0.02 + Math.sin(sec * 13) * 0.028 * speedAmt;
-            train.rotation.z = Math.sin(sec * 7) * 0.022 * speedAmt;
-          } else {
-            train.position.x += dt * 11;
-            if (train.position.x > 12) train.visible = false;
+          // Act 1 (0..1.4s): Departure city pulls cleanly back & left into the distance behind the train
+          const uDep = Math.min(1, sec / 1.45);
+          const depEase = uDep * uDep;
+          depGroup.visible = uDep < 0.96;
+          if (depGroup.visible) {
+            depGroup.scale.setScalar(Math.max(0.02, 0.75 * (1 - depEase)));
+            depGroup.position.set(-1.1 - depEase * 6.5, railY + 0.02, -1.8 - depEase * 6.0);
           }
 
-          // Act 3 (4.0..6.6s): Destination diorama rises cleanly from below, couple pops out & does city gesture!
-          destGroup.visible = sec >= 3.85;
-          const uArr = Math.max(0, Math.min(1, (sec - 3.9) / 1.0));
-          const easeArr = 1 - Math.pow(1 - uArr, 3);
-          destGroup.position.y = -4.5 * (1 - easeArr);
-          viaduct.position.y = -uArr * 2.2;
+          // Act 2 (0..4.5s): 3-Layer continuous parallax scrolling right -> left!
+          const rideVisible = sec < 4.75;
+          const rideFade = sec > 4.0 ? Math.max(0, 1 - (sec - 4.0) / 0.75) : 1;
+          farGroup.visible = rideVisible;
+          midInst.visible = rideVisible;
+          midSubInst.visible = rideVisible;
+          poleInst.visible = rideVisible;
+          streakInst.visible = rideVisible;
+          viaduct.visible = rideVisible;
+          railStrip.visible = rideVisible;
 
-          if (sec >= 4.55) {
+          if (rideVisible) {
+            // Far layer: majestic Fuji / hills drifting smoothly across the sky right behind the train
+            farGroup.position.set(2.4 - sec * 1.15, (1 - rideFade) * -1.8, 0);
+
+            // Mid layer: continuous seamless scrolling tea hills / rice paddies / deer / torii
+            const span = 22;
+            for (let i = 0; i < MID_COUNT; i++) {
+              const rawX = ((i * (span / MID_COUNT) - sec * 4.8) % span + span) % span - span * 0.5;
+              const zRow = -4.2 - (i % 3) * 1.35;
+              dummy.position.set(rawX, railY - 0.15 - (1 - rideFade) * 1.6, zRow);
+              dummy.rotation.set(0, (i % 2 === 0 ? 0.35 : -0.35) + (toLower.includes('nara') ? Math.PI * 0.4 : 0), 0);
+              dummy.scale.setScalar((0.82 + (i % 3) * 0.16) * rideFade);
+              dummy.updateMatrix();
+              midInst.setMatrixAt(i, dummy.matrix);
+
+              const rawX2 = (((i + 0.5) * (span / MID_COUNT) - sec * 3.6) % span + span) % span - span * 0.5;
+              const subY = (toLower.includes('himeji') || toLower.includes('kobe')) ? railY + 1.3 + (i % 2) * 0.4 : railY - 0.18;
+              dummy.position.set(rawX2, subY - (1 - rideFade) * 1.6, -3.1 - (i % 2) * 1.2);
+              dummy.rotation.set(0, 0, 0);
+              dummy.scale.setScalar(rideFade);
+              dummy.updateMatrix();
+              midSubInst.setMatrixAt(i, dummy.matrix);
+            }
+            midInst.instanceMatrix.needsUpdate = true;
+            midSubInst.instanceMatrix.needsUpdate = true;
+
+            // Near layer: catenary poles whipping briskly past behind the rail
+            const pSpan = 26;
+            for (let i = 0; i < POLE_COUNT; i++) {
+              const px = ((i * (pSpan / POLE_COUNT) - sec * 12.2) % pSpan + pSpan) % pSpan - pSpan * 0.5;
+              dummy.position.set(px, railY - 0.05 - (1 - rideFade) * 2.0, -0.78);
+              dummy.rotation.set(0, 0, 0);
+              dummy.scale.setScalar(rideFade);
+              dummy.updateMatrix();
+              poleInst.setMatrixAt(i, dummy.matrix);
+            }
+            poleInst.instanceMatrix.needsUpdate = true;
+
+            // Near layer: crisp holographic speed-line streaks
+            const sSpan = 20;
+            for (let i = 0; i < STREAK_COUNT; i++) {
+              const sx = ((i * 2.7 - sec * 17.5) % sSpan + sSpan) % sSpan - sSpan * 0.5;
+              dummy.position.set(sx, railY + 0.25 + ((i * 37) % 100) / 100 * 2.1, -1.6 + (i % 3) * 1.0);
+              dummy.rotation.set(0, 0, 0);
+              dummy.scale.set((0.7 + (i % 3) * 0.45) * rideFade, 1, 1);
+              dummy.updateMatrix();
+              streakInst.setMatrixAt(i, dummy.matrix);
+            }
+            streakInst.instanceMatrix.needsUpdate = true;
+
+            viaduct.position.y = -(1 - rideFade) * 2.2;
+            railStrip.position.y = -(1 - rideFade) * 2.2;
+          }
+
+          // N700 train stays framed in upper-middle with gentle rail sway, then zips off right at 4.15s
+          if (sec < 4.75) {
+            train.visible = true;
+            const exitU = Math.max(0, (sec - 4.05) / 0.65);
+            train.position.x = -0.25 + Math.sin(sec * 1.5) * 0.18 + exitU * exitU * 11.5;
+            train.position.y = railY + 0.02 + Math.sin(sec * 13) * 0.026;
+            train.rotation.z = Math.sin(sec * 6.5) * 0.028;
+          } else {
+            train.visible = false;
+          }
+
+          // Act 3 (4.0..6.8s): Larger, closer, well-lit destination diorama rises cleanly & couple pops out!
+          destGroup.visible = sec >= 3.95;
+          const uArr = Math.max(0, Math.min(1, (sec - 3.95) / 0.95));
+          const easeArr = 1 - Math.pow(1 - uArr, 3);
+          destGroup.position.y = -3.8 * (1 - easeArr) + 0.22 * easeArr;
+
+          if (sec >= 4.45) {
             couple.group.visible = true;
             if (!popped) {
               popped = true;
               couple.setGesture(cityGesture);
             }
-            const popU = Math.min(1, (sec - 4.55) / 0.32);
+            const popU = Math.min(1, (sec - 4.45) / 0.34);
             const popSc = 0.68 + popU * 0.32 * (1 + Math.sin(popU * Math.PI) * 0.16);
-            couple.group.scale.setScalar(0.94 * popSc);
+            couple.group.scale.setScalar(1.06 * popSc);
             couple.update(sec, dt);
-            // In Nara, the friendly deer bows RIGHT BACK!
             if (destGroup.userData.bowDeer) {
-              const bd = Math.min(1, (sec - 4.8) / 1.3);
-              destGroup.userData.bowDeer.rotation.x = bd > 0 ? Math.sin(bd * Math.PI) * 0.85 : 0;
+              const bd = Math.min(1, (sec - 4.7) / 1.35);
+              destGroup.userData.bowDeer.rotation.x = bd > 0 ? Math.sin(bd * Math.PI) * 0.88 : 0;
             }
           }
 
-          // Camera framed cleanly in upper ~65% with responsive portrait aspect compensation so N700 nose, deer & landmarks fit cleanly!
+          // Responsive portrait framing: upper ~62% lively travel/arrival, bottom ~38% calm mist for B's copy!
           size();
-          const pBoost = camera.aspect < 0.9 ? Math.min(1.62, 1.04 / Math.max(0.54, camera.aspect)) : 1.0;
-          const camZ = (sec < 4.0 ? 7.8 : 7.8 + Math.min(1, (sec - 4.0) / 1.2) * 0.7) * pBoost;
-          camera.position.set(Math.sin(sec * 0.35) * 0.35, 2.35, camZ);
-          camera.lookAt(0, -0.2, -0.5);
+          const pBoost = camera.aspect < 0.9 ? Math.min(1.58, 1.02 / Math.max(0.55, camera.aspect)) : 1.0;
+          const arriveDolly = Math.max(0, Math.min(1, (sec - 4.1) / 1.4));
+          const camZ = (7.4 - arriveDolly * 0.85) * pBoost;
+          const camY = 2.15 + arriveDolly * 0.2;
+          camera.position.set(Math.sin(sec * 0.35) * 0.25, camY, camZ);
+          camera.lookAt(0, 0.05, -0.5);
 
           renderer.render(threeScene, camera);
           root.classList.add('c3d-cine-ready');
