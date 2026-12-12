@@ -3,7 +3,7 @@
 // 10 expressive gestures, mini travel vehicles (train/shinkansen/taxi/boat), & character-select turntable.
 
 import { springStep } from '../scene-motion.js';
-import { coupleSvg, attachHolo } from './art.js';
+import { coupleSvg, poster, attachHolo } from './art.js';
 import { supports3D, createKit, getSharedRendererForSelect, loadThreeLibs } from './city3d.js';
 
 export const COUPLE_PALETTE = Object.freeze({
@@ -1131,3 +1131,785 @@ export function mountCharacterSelect(el, { selected = null, theme = 'light', onC
     },
   };
 }
+
+// ── Shared Cinematic Helpers (Dawn Sky Gradient, Station Sign, City Silhouettes) ──
+const SKY_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SKY_FRAG = /* glsl */ `
+uniform vec3 uTop;
+uniform vec3 uMid;
+uniform vec3 uBot;
+uniform float uTime;
+varying vec2 vUv;
+void main() {
+  float y = clamp(vUv.y, 0.0, 1.0);
+  vec3 col = y < 0.45 ? mix(uBot, uMid, y / 0.45) : mix(uMid, uTop, (y - 0.45) / 0.55);
+  float shimmer = sin(vUv.x * 5.0 + uTime * 0.4) * 0.025;
+  col += vec3(0.06, 0.03, 0.05) * smoothstep(0.3, 0.7, y) + shimmer;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+function makeSignTexture(THREE, topText, subText, accent = '#0072bc') {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext && c.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#f7f7f5';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = '#1d2a4d';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 248, 120);
+  ctx.fillStyle = accent;
+  ctx.fillRect(10, 82, 236, 14);
+  ctx.fillStyle = '#1d2a4d';
+  ctx.font = '700 32px Inter, system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(topText, 128, 46);
+  ctx.fillStyle = '#3e4c60';
+  ctx.font = '600 16px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText(subText, 128, 108);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeCityProp(THREE, kit, cityName) {
+  const { PALETTE, HoloMaterial, InkMaterial, GlowMaterial, makeMerged, boxGeo, cylGeo, coneGeo } = kit;
+  const g = new THREE.Group();
+  const c = String(cityName || 'tokyo').toLowerCase();
+  const whiteMat = HoloMaterial({ base: 0xf7f7f5, accent: 0xedf2fa, iridescence: 0.14, inkRim: 0.6 });
+  const accentMat = HoloMaterial({
+    base: c.includes('osaka') ? 0xf05642 : c.includes('kyoto') ? 0xe44432 : c.includes('nara') ? 0x62c49f : 0xff6b8b,
+    accent: PALETTE.lilac,
+    iridescence: 0.78,
+    glow: 0.22,
+    inkRim: 0.58,
+  });
+  const inkMat = InkMaterial({ color: PALETTE.ink, darkColor: 0x223059 });
+
+  if (c.includes('osaka')) {
+    // Glowing Glico-inspired holo runner billboard + Osaka Castle silhouette
+    g.add(makeMerged([
+      boxGeo(1.7, 1.9, 0.16, 0, 1.2, -1.2),
+      boxGeo(0.2, 0.52, 0.08, 0, 1.35, -1.08),
+      boxGeo(0.08, 0.54, 0.08, -0.26, 1.62, -1.08, 0, 0, 0.58),
+      boxGeo(0.08, 0.54, 0.08, 0.26, 1.62, -1.08, 0, 0, -0.58),
+    ], GlowMaterial({ color: 0xff8fb1 }), { threshold: 25 }).mesh);
+    g.add(makeMerged([
+      cylGeo(0.75, 1.1, 0.65, 4, 1.9, 0.32, -1.5, 0, Math.PI / 4),
+      boxGeo(1.0, 0.85, 1.0, 1.9, 0.95, -1.5),
+    ], whiteMat, { threshold: 22 }).mesh);
+    g.add(makeMerged([
+      cylGeo(0.32, 0.96, 0.38, 4, 1.9, 1.56, -1.5, 0, Math.PI / 4),
+    ], HoloMaterial({ base: 0x74e5cc, accent: PALETTE.mint, iridescence: 0.8, glow: 0.2 }), { threshold: 22 }).mesh);
+  } else if (c.includes('kyoto')) {
+    // Iconic vermilion torii arches + 5-story Yasaka Pagoda silhouette
+    const toriiGeos = [];
+    for (let i = 0; i < 4; i++) {
+      const z = -0.9 - i * 0.75;
+      toriiGeos.push(
+        cylGeo(0.06, 0.072, 1.45, 7, -0.58, 0.72, z),
+        cylGeo(0.06, 0.072, 1.45, 7, 0.58, 0.72, z),
+        boxGeo(1.56, 0.1, 0.11, 0, 1.46, z),
+        boxGeo(1.32, 0.065, 0.08, 0, 1.22, z),
+      );
+    }
+    g.add(makeMerged(toriiGeos, accentMat, { threshold: 24 }).mesh);
+    const pagGeos = [boxGeo(0.65, 2.2, 0.65, 1.95, 1.1, -1.6)];
+    for (let i = 0; i < 4; i++) pagGeos.push(cylGeo(0.32 - i * 0.04, 0.78 - i * 0.08, 0.24, 4, 1.95, 0.65 + i * 0.52, -1.6, 0, Math.PI / 4));
+    g.add(makeMerged(pagGeos, inkMat, { threshold: 24 }).mesh);
+  } else if (c.includes('nara')) {
+    // Tōdai-ji roof + friendly bowing Nara deer!
+    g.add(makeMerged([
+      boxGeo(2.8, 0.9, 1.1, 0, 0.45, -1.8),
+      cylGeo(0.85, 1.95, 0.65, 4, 0, 1.25, -1.8, 0, Math.PI / 4),
+    ], inkMat, { threshold: 24 }).mesh);
+    const deerMat = HoloMaterial({ base: 0xd99b6a, accent: PALETTE.peach, iridescence: 0.42, inkRim: 0.6 });
+    const deerBody = makeMerged([
+      boxGeo(0.34, 0.28, 0.68, 1.45, 0.54, -0.2),
+      cylGeo(0.04, 0.03, 0.42, 6, 1.32, 0.21, 0.04),
+      cylGeo(0.04, 0.03, 0.42, 6, 1.58, 0.21, 0.04),
+      cylGeo(0.04, 0.03, 0.42, 6, 1.32, 0.21, -0.44),
+      cylGeo(0.04, 0.03, 0.42, 6, 1.58, 0.21, -0.44),
+    ], deerMat, { threshold: 24 }).mesh;
+    const deerHead = new THREE.Group();
+    deerHead.position.set(1.45, 0.62, 0.14);
+    deerHead.add(makeMerged([
+      boxGeo(0.14, 0.36, 0.14, 0, 0.18, 0.02, 0.2),
+      boxGeo(0.2, 0.16, 0.3, 0, 0.38, 0.14),
+      cylGeo(0.015, 0.02, 0.22, 5, -0.06, 0.54, 0.08, -0.2, 0, 0.25),
+      cylGeo(0.015, 0.02, 0.22, 5, 0.06, 0.54, 0.08, -0.2, 0, -0.25),
+    ], deerMat, { threshold: 24 }).mesh);
+    g.add(deerBody, deerHead);
+    g.userData.bowDeer = deerHead;
+  } else if (c.includes('himeji') || c.includes('kobe')) {
+    // White Heron Castle tiers + Kobe Port Tower
+    g.add(makeMerged([
+      boxGeo(1.5, 0.5, 1.3, -0.6, 0.55, -1.4),
+      boxGeo(1.1, 0.45, 1.0, -0.6, 1.15, -1.4),
+      boxGeo(0.75, 0.4, 0.72, -0.6, 1.72, -1.4),
+    ], whiteMat, { threshold: 22 }).mesh);
+    g.add(makeMerged([
+      cylGeo(0.65, 1.32, 0.26, 4, -0.6, 0.88, -1.4, 0, Math.PI / 4),
+      cylGeo(0.45, 1.0, 0.24, 4, -0.6, 1.46, -1.4, 0, Math.PI / 4),
+      cylGeo(0.2, 0.72, 0.28, 4, -0.6, 2.02, -1.4, 0, Math.PI / 4),
+    ], HoloMaterial({ base: 0xcfd9f3, accent: PALETTE.lilac, iridescence: 0.78 }), { threshold: 22 }).mesh);
+    g.add(makeMerged([
+      cylGeo(0.18, 0.38, 1.2, 8, 1.9, 0.6, -1.4),
+      cylGeo(0.32, 0.18, 1.0, 8, 1.9, 1.65, -1.4),
+    ], accentMat, { threshold: 24 }).mesh);
+  } else {
+    // Tokyo: Tokyo Tower lattice + Skytree spire
+    g.add(makeMerged([
+      cylGeo(0.12, 0.62, 2.2, 4, -0.9, 1.1, -1.5, 0, Math.PI / 4),
+      boxGeo(0.68, 0.18, 0.68, -0.9, 1.15, -1.5),
+      cylGeo(0.02, 0.08, 0.85, 6, -0.9, 2.55, -1.5),
+    ], accentMat, { threshold: 22 }).mesh);
+    g.add(makeMerged([
+      cylGeo(0.08, 0.34, 3.0, 10, 1.55, 1.5, -1.7),
+      cylGeo(0.28, 0.28, 0.22, 10, 1.55, 1.95, -1.7),
+    ], HoloMaterial({ base: 0xd8e8ff, accent: PALETTE.mint, iridescence: 0.85, glow: 0.18 }), { threshold: 20 }).mesh);
+  }
+  return g;
+}
+
+// ── 1. playWelcome(el, { theme, role }) → { done: Promise, skip(), destroy() }
+// Full-bleed dawn Shinkansen platform: N700 glides in, doors open, Mykola & Киця step out hand-in-hand & wave!
+export function playWelcome(el, { theme = 'light', role = 'me' } = {}) {
+  const noop = { done: Promise.resolve(), skip() {}, destroy() {} };
+  if (!el || typeof document === 'undefined') return noop;
+
+  const isDark = theme === 'dark' || document.documentElement.dataset.theme === 'dark';
+  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+  el.innerHTML = '';
+  const root = document.createElement('div');
+  root.className = 'c3d-cine';
+  root.innerHTML = `
+    <div class="c3d-poster">${poster('shinkansen', { theme: isDark ? 'dark' : 'light' })}</div>
+    <div class="c3d-cine-canvas" aria-hidden="true"></div>
+    <div class="c3d-cine-vignette" aria-hidden="true"></div>
+  `;
+  el.appendChild(root);
+  const canvasWrap = root.querySelector('.c3d-cine-canvas');
+
+  let resolveDone;
+  const done = new Promise((r) => { resolveDone = r; });
+  let resolved = false;
+  let destroyed = false;
+  let skipped = false;
+  let rafId = 0;
+  let renderer = null;
+  let threeScene = null;
+  let camera = null;
+  let kit = null;
+  let couple = null;
+  let signTex = null;
+  let trainGeoPair = null;
+  let trainMat = null;
+  let outlineMat = null;
+  let skyMat = null;
+
+  const finishDone = () => {
+    if (!resolved) { resolved = true; resolveDone(); }
+  };
+
+  function skip() {
+    skipped = true;
+    finishDone();
+  }
+
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    finishDone();
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (couple) { couple.dispose(); couple = null; }
+    if (signTex) { signTex.dispose(); signTex = null; }
+    if (trainGeoPair) { trainGeoPair.body.dispose(); trainGeoPair.outline.dispose(); trainGeoPair = null; }
+    if (trainMat) { trainMat.dispose(); trainMat = null; }
+    if (outlineMat) { outlineMat.dispose(); outlineMat = null; }
+    if (skyMat) { skyMat.dispose(); skyMat = null; }
+    if (kit && threeScene) kit.disposeObject(threeScene);
+    if (renderer && renderer.domElement.parentNode === canvasWrap) {
+      canvasWrap.removeChild(renderer.domElement);
+    }
+    el.innerHTML = '';
+  }
+
+  // Tap to skip intro choreography immediately (still keeps calm idle loop until destroy)
+  root.addEventListener('click', skip);
+
+  if (!supports3D()) {
+    finishDone();
+    return { done, skip, destroy };
+  }
+
+  (async () => {
+    try {
+      const { THREE, BufferGeometryUtils } = await loadThreeLibs();
+      if (destroyed) return;
+      renderer = getSharedRendererForSelect(THREE, canvasWrap);
+      if (!renderer) { finishDone(); return; }
+
+      kit = createKit(THREE, BufferGeometryUtils);
+      kit.setTheme(isDark ? 'dark' : 'light');
+      threeScene = new THREE.Scene();
+      threeScene.fog = new THREE.FogExp2(isDark ? 0x151c36 : 0xf9eff4, 0.018);
+
+      camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.2, 90);
+      camera.position.set(0.8, 2.3, 8.6);
+      camera.lookAt(0, 0.85, 0);
+
+      // 1. Dawn holographic sky backdrop plane
+      const skyU = {
+        uTop: { value: new THREE.Color(isDark ? 0x11172e : 0xd8d2ff) },
+        uMid: { value: new THREE.Color(isDark ? 0x2a2452 : 0xffdfea) },
+        uBot: { value: new THREE.Color(isDark ? 0x1c2544 : 0xf7f7f5) },
+        uTime: { value: 0 },
+      };
+      skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: skyU, depthWrite: false });
+      const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(46, 28), skyMat);
+      skyPlane.position.set(0, 6.5, -18);
+      threeScene.add(skyPlane);
+
+      // 2. Soft distant Mount Fuji (lavender-lilac + glowing sakura-white snow cap)
+      const fujiSlope = kit.makeMerged([kit.cylGeo(1.15, 3.6, 2.4, 24, -1.6, 1.2, -9.2)],
+        kit.HoloMaterial({ base: 0xc8d2f4, accent: kit.PALETTE.lilac, iridescence: 0.34, inkRim: 0.3 }), { threshold: 34 }).mesh;
+      const fujiCap = kit.makeMerged([kit.cylGeo(0.42, 1.15, 0.95, 24, -1.6, 2.86, -9.2)],
+        kit.HoloMaterial({ base: 0xffffff, accent: kit.PALETTE.sakura, iridescence: 0.48, glow: 0.15, inkRim: 0.25 }), { threshold: 34 }).mesh;
+      threeScene.add(fujiSlope, fujiCap);
+
+      // 3. Platform-white Shinkansen station platform + blue accent strip + yellow safety line (calm lower third!)
+      const platMat = kit.HoloMaterial({ base: isDark ? 0x1a233d : 0xf7f7f5, accent: isDark ? 0x26345c : 0xf1f3f8, iridescence: 0.06, inkRim: 0.45 });
+      const platform = kit.makeMerged([
+        kit.boxGeo(18, 0.45, 7.6, 0, -0.225, 2.1),
+        kit.boxGeo(18, 0.25, 3.2, 0, -0.58, -3.2), // recessed rail bed
+      ], platMat, { threshold: 25 }).mesh;
+      threeScene.add(platform);
+
+      const trim = kit.makeMerged([
+        kit.boxGeo(18, 0.06, 0.14, 0, 0.02, -1.52), // Shinkansen #0072bc edge strip
+      ], kit.HoloMaterial({ base: kit.PALETTE.tokyo, accent: kit.PALETTE.mint, iridescence: 0.45, glow: 0.15 }), { edges: false }).mesh;
+      const yellowLine = kit.makeMerged([
+        kit.boxGeo(18, 0.02, 0.12, 0, 0.015, -0.95),
+      ], kit.HoloMaterial({ base: 0xf6c453, accent: kit.PALETTE.peach, iridescence: 0.1 }), { edges: false }).mesh;
+      threeScene.add(trim, yellowLine);
+
+      // 4. Overhead Shinkansen Wayfinding Platform Sign ("MUC → HND", NO kanji — framed cleanly on both 390px portrait & desktop!)
+      const inkMat = kit.InkMaterial({ color: kit.PALETTE.ink, darkColor: 0x2b3b6b });
+      const pillar = kit.makeMerged([
+        kit.cylGeo(0.032, 0.032, 1.6, 6, -0.68, 3.65, -1.35),
+        kit.cylGeo(0.032, 0.032, 1.6, 6, 0.68, 3.65, -1.35),
+        kit.boxGeo(1.82, 0.88, 0.1, 0, 2.72, -1.35),
+      ], inkMat, { edges: false }).mesh;
+      threeScene.add(pillar);
+
+      signTex = makeSignTexture(THREE, 'MUC → HND', '29 APR · JAPAN 2027', '#0072bc');
+      if (signTex) {
+        const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+        const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.8), signMat);
+        signFace.position.set(0, 2.72, -1.29);
+        threeScene.add(signFace);
+      }
+
+      // 5. Sliding Platform Safety Doors (slide apart at t = 2.0s)
+      const doorMat = kit.HoloMaterial({ base: 0xe6eefc, accent: kit.PALETTE.mint, iridescence: 0.45, opacity: 0.86, transparent: true, inkRim: 0.55 });
+      const doorL = kit.makeMerged([kit.boxGeo(1.2, 0.92, 0.08, -0.62, 0.46, -1.48)], doorMat, { threshold: 25 }).mesh;
+      const doorR = kit.makeMerged([kit.boxGeo(1.2, 0.92, 0.08, 0.62, 0.46, -1.48)], doorMat, { threshold: 25 }).mesh;
+      threeScene.add(doorL, doorR);
+
+      // 6. Sculpted N700 Shinkansen gliding smoothly in from the right (+X -> 0)
+      const sharedU = { uTime: skyU.uTime, uTheme: { value: isDark ? 1 : 0 }, uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.65).normalize() } };
+      trainMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: COUPLE_FRAG, uniforms: { ...sharedU, uOutline: { value: 0 } } });
+      outlineMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { ...sharedU, uOutline: { value: 0.022 } } });
+      trainGeoPair = buildVehicleGeos(THREE, 'shinkansen');
+      const trainGroup = new THREE.Group();
+      trainGroup.add(new THREE.Mesh(trainGeoPair.body, trainMat), new THREE.Mesh(trainGeoPair.outline, outlineMat));
+      trainGroup.rotation.y = -Math.PI / 2; // nose pointing left along the track!
+      trainGroup.scale.setScalar(1.85);
+      trainGroup.position.set(14, -0.35, -2.65);
+      threeScene.add(trainGroup);
+
+      // 7. Mykola & Киця stepping out hand-in-hand onto the dawn platform & waving!
+      couple = createCouple(THREE, kit, { role, theme: isDark ? 'dark' : 'light', scale: 0.96 });
+      couple.group.position.set(0, 0.02, -1.85);
+      couple.group.visible = false;
+      threeScene.add(couple.group);
+
+      // 8. 28 Instanced drifting sakura petals (1 draw call)
+      const PETALS = 28;
+      const petalInst = new THREE.InstancedMesh(kit.boxGeo(0.09, 0.014, 0.055), kit.GlowMaterial({ color: kit.PALETTE.sakura, opacity: 0.92 }), PETALS);
+      threeScene.add(petalInst);
+      const dummy = new THREE.Object3D();
+
+      const size = () => {
+        if (!renderer || !camera) return;
+        const w = Math.max(120, canvasWrap.clientWidth || root.clientWidth || 390);
+        const h = Math.max(120, canvasWrap.clientHeight || root.clientHeight || 640);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      };
+      size();
+
+      const stepCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.02, -1.75),
+        new THREE.Vector3(0, 0.02, 0.4),
+      ]);
+      let t = reduced ? 4.8 : 0;
+      let last = performance.now();
+      let setWaved = false;
+
+      const renderAt = (sec, dt) => {
+        const effT = skipped ? Math.max(5.6, sec) : sec;
+        skyU.uTime.value = effT;
+        kit.setTime(effT);
+
+        // Act 1 (0 -> 2.1s): N700 glides in and stops cleanly at x = 0.2
+        const uTrain = Math.min(1, effT / 2.1);
+        const easeTrain = 1 - Math.pow(1 - uTrain, 3);
+        trainGroup.position.x = 13.5 * (1 - easeTrain) + 0.2;
+        trainGroup.position.y = -0.35 + (uTrain < 1 ? Math.sin(effT * 14) * 0.015 * (1 - uTrain) : 0);
+
+        // Act 2 (2.0 -> 2.8s): Platform doors slide smoothly open
+        const uDoor = Math.max(0, Math.min(1, (effT - 2.0) / 0.75));
+        const easeDoor = uDoor * uDoor * (3 - 2 * uDoor);
+        doorL.position.x = -easeDoor * 1.1;
+        doorR.position.x = easeDoor * 1.1;
+
+        // Act 3 (2.3 -> 3.6s): Couple steps out hand-in-hand onto platform, turns & waves!
+        if (effT >= 2.25) {
+          couple.group.visible = true;
+          const uStep = Math.max(0, Math.min(1, (effT - 2.25) / 1.35));
+          const easeStep = 1 - Math.pow(1 - uStep, 2);
+          couple.group.position.set(0, 0.02, -1.75 + easeStep * 2.15);
+          couple.group.rotation.y = 0; // facing camera warmly
+          if (uStep < 0.96) {
+            couple.setGesture('idle');
+            couple.setPoseAlong(stepCurve, easeStep, { distDelta: dt * 1.4 });
+          } else if (!setWaved) {
+            setWaved = true;
+            couple.setGesture('wave');
+          } else if (effT > 6.2) {
+            couple.setGesture('idle');
+          }
+          couple.update(effT, dt);
+        }
+
+        // Slow cinematic dolly-in with portrait aspect compensation (keeps upper 65% rich, bottom ~35% calm for title UI!)
+        const pBoost = camera.aspect < 0.9 ? Math.min(1.55, 1.0 / Math.max(0.55, camera.aspect)) : 1.0;
+        const uCam = Math.min(1, effT / 5.4);
+        const eCam = uCam * uCam * (3 - 2 * uCam);
+        camera.position.set(0.8 * (1 - eCam), 2.35 - eCam * 0.35, (8.4 - eCam * 1.9) * pBoost);
+        camera.lookAt(0, 0.18, -0.5);
+
+        // Drifting sakura petals
+        for (let i = 0; i < PETALS; i++) {
+          const s = i * 1.47;
+          const fall = (effT * 0.14 + s) % 1;
+          dummy.position.set(-4.6 + ((i * 67) % 100) / 100 * 9.2 + Math.sin(effT * 1.1 + s) * 0.5, 4.4 - fall * 4.3, -2.5 + (i % 5) * 1.1);
+          dummy.rotation.set(effT * 1.3 + s, effT * 0.8 + s, effT * 1.1);
+          dummy.scale.setScalar(1);
+          dummy.updateMatrix();
+          petalInst.setMatrixAt(i, dummy.matrix);
+        }
+        petalInst.instanceMatrix.needsUpdate = true;
+
+        size();
+        renderer.render(threeScene, camera);
+        root.classList.add('c3d-cine-ready');
+        if (effT >= 5.5) finishDone();
+      };
+
+      if (reduced) {
+        renderAt(4.8, 0.016);
+        finishDone();
+        return;
+      }
+
+      const loop = (now) => {
+        rafId = 0;
+        if (destroyed) return;
+        const dt = Math.min(0.05, Math.max(0.008, (now - last) / 1000));
+        last = now;
+        t += dt;
+        renderAt(t, dt);
+        rafId = requestAnimationFrame(loop);
+      };
+      renderAt(0, 0.016);
+      rafId = requestAnimationFrame(loop);
+    } catch {
+      finishDone();
+    }
+  })();
+
+  return { done, skip, destroy };
+}
+
+// ── 2. Full-Viewport 3D City-Arrival Interlude (6.5s, 3 acts: depart -> scenic ride -> arrive + city gesture)
+export function playInterlude3D(kind = 'shinkansen', { from = 'Tokyo', to = 'Osaka', el = null, lines = [], theme = null, signal = null } = {}) {
+  const isDark = theme === 'dark' || (theme == null && typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark');
+  const reduced = Boolean(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const esc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
+
+  let hostEl = el;
+  let standalone = null;
+  if (!hostEl && typeof document !== 'undefined') {
+    standalone = document.createElement('div');
+    standalone.className = 'c3d-interlude';
+    standalone.setAttribute('role', 'dialog');
+    standalone.setAttribute('aria-modal', 'true');
+    standalone.setAttribute('aria-label', `${from} to ${to} arrival`);
+    const copy = (lines && lines.length) ? lines : [`${from} → ${to}`, `Hello, ${to}.`];
+    standalone.innerHTML = `
+      <div class="c3d-cine-host"></div>
+      <div class="c3d-interlude-lines c3d-interlude-bottom">
+        ${copy.map((ln, i) => `<p class="c3d-interlude-line" style="animation-delay:${i * 650}ms">${esc(ln)}</p>`).join('')}
+      </div>
+      <button type="button" class="c3d-interlude-skip">Skip →</button>
+    `;
+    document.body.appendChild(standalone);
+    hostEl = standalone.querySelector('.c3d-cine-host');
+  }
+
+  if (!hostEl || typeof document === 'undefined' || !supports3D()) {
+    if (standalone) standalone.remove();
+    const p = Promise.resolve({ destroy() {} });
+    p.destroy = () => {};
+    return p;
+  }
+
+  const toLower = String(to || '').toLowerCase();
+  const fromLower = String(from || '').toLowerCase();
+  const isFlight = kind === 'flight' || fromLower.includes('munich') || toLower.includes('munich');
+  const posterId = isFlight
+    ? (toLower.includes('munich') ? 'flight-home' : 'flight-out')
+    : toLower.includes('osaka') ? 'osaka'
+    : toLower.includes('kyoto') ? 'kyoto'
+    : toLower.includes('nara') ? 'nara'
+    : (toLower.includes('himeji') || toLower.includes('kobe')) ? 'himeji-kobe'
+    : 'tokyo-bay';
+
+  hostEl.innerHTML = '';
+  const root = document.createElement('div');
+  root.className = 'c3d-cine';
+  root.innerHTML = `
+    <div class="c3d-poster">${poster(posterId, { theme: isDark ? 'dark' : 'light' })}</div>
+    <div class="c3d-cine-canvas" aria-hidden="true"></div>
+    <div class="c3d-cine-vignette" aria-hidden="true"></div>
+  `;
+  hostEl.appendChild(root);
+  const canvasWrap = root.querySelector('.c3d-cine-canvas');
+
+  let destroyed = false;
+  let rafId = 0;
+  let timer = 0;
+  let renderer = null;
+  let threeScene = null;
+  let camera = null;
+  let kit = null;
+  let couple = null;
+  let trainGeoPair = null;
+  let trainMat = null;
+  let outlineMat = null;
+  let skyMat = null;
+  let flightBuilt = null;
+  let resolvePromise;
+
+  const cleanup = () => {
+    if (destroyed) return;
+    destroyed = true;
+    clearTimeout(timer);
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    window.removeEventListener('keydown', onKey);
+    if (couple) { couple.dispose(); couple = null; }
+    if (flightBuilt) { try { flightBuilt.dispose(); } catch {} flightBuilt = null; }
+    if (trainGeoPair) { trainGeoPair.body.dispose(); trainGeoPair.outline.dispose(); trainGeoPair = null; }
+    if (trainMat) { trainMat.dispose(); trainMat = null; }
+    if (outlineMat) { outlineMat.dispose(); outlineMat = null; }
+    if (skyMat) { skyMat.dispose(); skyMat = null; }
+    if (kit && threeScene) kit.disposeObject(threeScene);
+    if (renderer && renderer.domElement.parentNode === canvasWrap) {
+      canvasWrap.removeChild(renderer.domElement);
+    }
+    if (standalone) standalone.remove();
+    else if (hostEl) hostEl.innerHTML = '';
+    if (resolvePromise) resolvePromise({ destroy: cleanup });
+  };
+
+  const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') cleanup(); };
+  window.addEventListener('keydown', onKey);
+  if (standalone) standalone.addEventListener('click', cleanup, { once: true });
+  if (signal) signal.addEventListener('abort', cleanup, { once: true });
+
+  const promise = new Promise((resolve) => {
+    resolvePromise = resolve;
+
+    (async () => {
+      try {
+        const { THREE, BufferGeometryUtils } = await loadThreeLibs();
+        if (destroyed) return;
+        renderer = getSharedRendererForSelect(THREE, canvasWrap);
+        if (!renderer) { cleanup(); return; }
+
+        kit = createKit(THREE, BufferGeometryUtils);
+        kit.setTheme(isDark ? 'dark' : 'light');
+        threeScene = new THREE.Scene();
+
+        const size = () => {
+          if (!renderer || !camera) return;
+          const w = Math.max(120, canvasWrap.clientWidth || root.clientWidth || 390);
+          const h = Math.max(120, canvasWrap.clientHeight || root.clientHeight || 640);
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        };
+
+        if (isFlight) {
+          // Flight interlude: full-bleed 3D dot-matrix globe with plane flying MUC <-> HND!
+          const jMod = await import('./scenes-journey.js');
+          if (destroyed) return;
+          const sid = toLower.includes('munich') ? 'flight-home' : 'flight-out';
+          flightBuilt = jMod.scenes[sid].build(THREE, kit);
+          threeScene.add(flightBuilt.group);
+          const bgHex = isDark || sid === 'flight-home' ? 0x131932 : 0xedf2fc;
+          threeScene.background = new THREE.Color(bgHex);
+          camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.2, 80);
+          size();
+
+          const renderFlight = (sec) => {
+            size();
+            const pBoost = camera.aspect < 0.9 ? Math.min(1.62, 1.02 / Math.max(0.54, camera.aspect)) : 1.0;
+            const u = Math.min(1, sec / 5.8);
+            const ease = u * u * (3 - 2 * u);
+            flightBuilt.setProgress(0.06 + ease * 0.9);
+            flightBuilt.update(sec);
+            // Frame full globe + MUC<->HND arc in upper 65% with generous portrait margins!
+            camera.position.set(Math.sin(sec * 0.25) * 0.35, 2.3, (9.8 - ease * 1.1) * pBoost);
+            camera.lookAt(0, -0.55, 0);
+            renderer.render(threeScene, camera);
+            root.classList.add('c3d-cine-ready');
+          };
+
+          if (reduced) {
+            renderFlight(4.8);
+            resolve({ destroy: cleanup });
+            return;
+          }
+          let t = 0, last = performance.now();
+          const tickF = (now) => {
+            rafId = 0;
+            if (destroyed) return;
+            const dt = Math.min(0.05, Math.max(0.008, (now - last) / 1000));
+            last = now;
+            t += dt;
+            renderFlight(t);
+            if (t < 6.4) rafId = requestAnimationFrame(tickF);
+            else if (standalone) cleanup();
+            else resolve({ destroy: cleanup });
+          };
+          renderFlight(0);
+          rafId = requestAnimationFrame(tickF);
+          timer = setTimeout(() => { if (standalone) cleanup(); else resolve({ destroy: cleanup }); }, 7200);
+          return;
+        }
+
+        // Shinkansen 3-Act Interlude (6.6s):
+        // Act 1 (0..1.6s): Departure diorama shrinks away
+        // Act 2 (1.6..4.2s): Ride along with N700 (couple in window) past pair-specific scenery
+        // Act 3 (4.2..6.6s): Destination diorama rises from below, couple pops out & does city gesture!
+        const isDusk = (fromLower.includes('kyoto') && toLower.includes('tokyo')) || toLower.includes('osaka');
+        const skyU = {
+          uTop: { value: new THREE.Color(isDark ? 0x161d3b : isDusk ? 0x6f72b8 : 0xcbd8ff) },
+          uMid: { value: new THREE.Color(isDark ? 0x3b2854 : isDusk ? 0xffb8cf : 0xffe4ee) },
+          uBot: { value: new THREE.Color(isDark ? 0x1a223b : 0xf7f7f5) },
+          uTime: { value: 0 },
+        };
+        skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: skyU, depthWrite: false });
+        const sky = new THREE.Mesh(new THREE.PlaneGeometry(58, 34), skyMat);
+        sky.position.set(0, 6.2, -18);
+        threeScene.add(sky);
+        threeScene.fog = new THREE.FogExp2(isDark ? 0x1a223b : 0xf7f7f5, 0.015);
+
+        camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.2, 90);
+
+        // Viaduct ribbon + calm foreground floor (keeps bottom ~35% visually quiet for B's copy!)
+        const inkMat = kit.InkMaterial({ color: kit.PALETTE.ink, darkColor: 0x223059 });
+        const viaduct = kit.makeMerged([
+          kit.boxGeo(26, 0.26, 1.35, 0, -0.15, 0),
+          kit.boxGeo(26, 0.07, 1.42, 0, -0.02, 0),
+        ], inkMat, { edges: false }).mesh;
+        threeScene.add(viaduct);
+
+        // Departure mini-diorama (shrinks away in Act 1!)
+        const depGroup = makeCityProp(THREE, kit, from);
+        depGroup.position.set(-1.5, 0, -0.8);
+        threeScene.add(depGroup);
+
+        // Pair-specific passing Act 2 scenic backdrop (Fuji+tea / Himeji / Nara deer / Kyoto torii)
+        const scenicGroup = new THREE.Group();
+        if (toLower.includes('osaka') || toLower.includes('tokyo')) {
+          // Mount Fuji + layered green tea fields
+          scenicGroup.add(kit.makeMerged([kit.cylGeo(1.1, 3.4, 2.3, 22, 0, 1.15, -7.2)],
+            kit.HoloMaterial({ base: 0xc2cff4, accent: kit.PALETTE.lilac, iridescence: 0.42, inkRim: 0.3 }), { threshold: 34 }).mesh);
+          scenicGroup.add(kit.makeMerged([kit.cylGeo(0.38, 1.1, 0.88, 22, 0, 2.74, -7.2)],
+            kit.HoloMaterial({ base: 0xffffff, accent: kit.PALETTE.sakura, iridescence: 0.5, glow: 0.16 }), { threshold: 34 }).mesh);
+          const teaMat = kit.HoloMaterial({ base: 0x6ec99e, accent: kit.PALETTE.mint, iridescence: 0.28, inkRim: 0.35 });
+          scenicGroup.add(kit.makeMerged([
+            kit.cylGeo(2.8, 3.2, 0.45, 16, -2.8, 0.22, -4.4),
+            kit.cylGeo(2.4, 2.8, 0.52, 16, 2.6, 0.26, -4.8),
+          ], teaMat, { edges: false }).mesh);
+        } else {
+          const passProp = makeCityProp(THREE, kit, to);
+          passProp.position.set(0, 0, -3.5);
+          scenicGroup.add(passProp);
+        }
+        scenicGroup.position.set(16, 0, 0);
+        threeScene.add(scenicGroup);
+
+        // Destination mini-diorama (rises gracefully from below in Act 3!)
+        const destGroup = makeCityProp(THREE, kit, to);
+        const destDisc = kit.makeBaseDisc(3.2, toLower.includes('osaka') ? kit.PALETTE.osaka : toLower.includes('kyoto') ? kit.PALETTE.kyoto : kit.PALETTE.tokyo);
+        destGroup.add(destDisc.group);
+        destGroup.position.set(0, -4.5, -0.35);
+        threeScene.add(destGroup);
+
+        // Sculpted N700 Shinkansen with Mykola & Киця in the window!
+        const sharedU = { uTime: skyU.uTime, uTheme: { value: isDark ? 1 : 0 }, uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.65).normalize() } };
+        trainMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: COUPLE_FRAG, uniforms: { ...sharedU, uOutline: { value: 0 } } });
+        outlineMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { ...sharedU, uOutline: { value: 0.022 } } });
+        trainGeoPair = buildVehicleGeos(THREE, 'shinkansen');
+        const train = new THREE.Group();
+        train.add(new THREE.Mesh(trainGeoPair.body, trainMat), new THREE.Mesh(trainGeoPair.outline, outlineMat));
+        train.rotation.y = Math.PI / 2; // sleek nose pointing +X right!
+        train.scale.setScalar(1.65);
+        train.position.set(0, 0.02, 0.15);
+        threeScene.add(train);
+
+        // Arriving Couple (pops out on destination plaza & performs city signature gesture!)
+        couple = createCouple(THREE, kit, { theme: isDark ? 'dark' : 'light', scale: 0.94 });
+        couple.group.position.set(0, 0.04, 0.55);
+        couple.group.visible = false;
+        threeScene.add(couple.group);
+
+        const cityGesture = toLower.includes('osaka') ? 'cheer'
+          : (toLower.includes('kyoto') || toLower.includes('nara')) ? 'bow'
+          : (toLower.includes('himeji') || toLower.includes('kobe')) ? 'point'
+          : 'photo';
+
+        let popped = false;
+        size();
+
+        const renderAt = (sec, dt) => {
+          skyU.uTime.value = sec;
+          kit.setTime(sec);
+
+          // Act 1 (0..1.7s): Departure city shrinks away to the left
+          const uDep = Math.min(1, sec / 1.7);
+          const scDep = Math.max(0.001, 1 - uDep * uDep);
+          depGroup.scale.setScalar(scDep);
+          depGroup.position.x = -1.5 - uDep * 7.5;
+          depGroup.visible = uDep < 0.98;
+
+          // Act 2 (1.2..4.4s): Scenic backdrop glides swiftly right -> left past the speeding N700
+          const uSc = Math.max(0, Math.min(1, (sec - 1.1) / 3.4));
+          scenicGroup.position.x = 13.5 - uSc * 27.0;
+          scenicGroup.visible = sec >= 1.0 && sec <= 4.7;
+
+          // Train glide & gentle rail rock (0..4.5s), then slides off-stage as couple pops out!
+          if (sec < 4.55) {
+            train.visible = true;
+            const speedAmt = sec < 4.0 ? 1 : Math.max(0, 1 - (sec - 4.0) / 0.55);
+            train.position.x = sec < 4.0 ? Math.sin(sec * 1.4) * 0.35 : (sec - 4.0) * 1.8;
+            train.position.y = 0.02 + Math.sin(sec * 13) * 0.028 * speedAmt;
+            train.rotation.z = Math.sin(sec * 7) * 0.022 * speedAmt;
+          } else {
+            train.position.x += dt * 11;
+            if (train.position.x > 12) train.visible = false;
+          }
+
+          // Act 3 (4.0..6.6s): Destination diorama rises cleanly from below, couple pops out & does city gesture!
+          destGroup.visible = sec >= 3.85;
+          const uArr = Math.max(0, Math.min(1, (sec - 3.9) / 1.0));
+          const easeArr = 1 - Math.pow(1 - uArr, 3);
+          destGroup.position.y = -4.5 * (1 - easeArr);
+          viaduct.position.y = -uArr * 2.2;
+
+          if (sec >= 4.55) {
+            couple.group.visible = true;
+            if (!popped) {
+              popped = true;
+              couple.setGesture(cityGesture);
+            }
+            const popU = Math.min(1, (sec - 4.55) / 0.32);
+            const popSc = 0.68 + popU * 0.32 * (1 + Math.sin(popU * Math.PI) * 0.16);
+            couple.group.scale.setScalar(0.94 * popSc);
+            couple.update(sec, dt);
+            // In Nara, the friendly deer bows RIGHT BACK!
+            if (destGroup.userData.bowDeer) {
+              const bd = Math.min(1, (sec - 4.8) / 1.3);
+              destGroup.userData.bowDeer.rotation.x = bd > 0 ? Math.sin(bd * Math.PI) * 0.85 : 0;
+            }
+          }
+
+          // Camera framed cleanly in upper ~65% with responsive portrait aspect compensation so N700 nose, deer & landmarks fit cleanly!
+          size();
+          const pBoost = camera.aspect < 0.9 ? Math.min(1.62, 1.04 / Math.max(0.54, camera.aspect)) : 1.0;
+          const camZ = (sec < 4.0 ? 7.8 : 7.8 + Math.min(1, (sec - 4.0) / 1.2) * 0.7) * pBoost;
+          camera.position.set(Math.sin(sec * 0.35) * 0.35, 2.35, camZ);
+          camera.lookAt(0, -0.2, -0.5);
+
+          renderer.render(threeScene, camera);
+          root.classList.add('c3d-cine-ready');
+        };
+
+        if (reduced) {
+          renderAt(5.5, 0.016);
+          resolve({ destroy: cleanup });
+          return;
+        }
+
+        let t = 0, last = performance.now();
+        const tick = (now) => {
+          rafId = 0;
+          if (destroyed) return;
+          const dt = Math.min(0.05, Math.max(0.008, (now - last) / 1000));
+          last = now;
+          t += dt;
+          renderAt(t, dt);
+          if (t < 6.8) {
+            rafId = requestAnimationFrame(tick);
+          } else if (standalone) {
+            cleanup();
+          } else {
+            resolve({ destroy: cleanup });
+          }
+        };
+        renderAt(0, 0.016);
+        rafId = requestAnimationFrame(tick);
+        timer = setTimeout(() => { if (standalone) cleanup(); else resolve({ destroy: cleanup }); }, 7500);
+      } catch {
+        cleanup();
+      }
+    })();
+  });
+
+  promise.destroy = cleanup;
+  promise.skip = cleanup;
+  return promise;
+}
+
+export { playInterlude3D as playInterlude };
+
