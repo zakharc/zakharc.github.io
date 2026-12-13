@@ -68,6 +68,7 @@
 /* Explicit preference wins over the OS. Sunlight uses the same lit paper even in yoru. */
 :root[data-contrast=more] {
     color-scheme: light;
+    --identity-field: var(--gofun); --identity-glyph: var(--sumi);
     --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
     --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
     --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun);
@@ -80,6 +81,7 @@
 @media (prefers-contrast: more) {
   :root:not([data-contrast=normal]) {
     color-scheme: light;
+    --identity-field: var(--gofun); --identity-glyph: var(--sumi);
     --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
     --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
     --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun);
@@ -110,7 +112,7 @@
 .person-mark[data-person=me] { --person-paint: var(--me); --person-ink: var(--me-ink); --person-on: var(--on-me); --person-glyph: var(--me-glyph); }
 .person-mark[data-person=her] { --person-paint: var(--her); --person-ink: var(--her-ink); --person-on: var(--on-her); --person-glyph: var(--her-glyph); }
 .person-mark::before { content: var(--person-glyph); content: var(--person-glyph) / ''; display: inline-grid; place-items: center; width: 1.65em; height: 1.65em;
-  border-radius: 50%; color: var(--person-on); background: var(--person-paint); font: 600 var(--type-meta)/1 var(--sans); }
+  border-radius: 50%; color: var(--identity-glyph,var(--person-on)); background: var(--identity-field,var(--person-paint)); box-shadow: inset 0 0 0 2px var(--person-paint); font: 600 var(--type-meta)/1 var(--sans); }
 .pill { display: inline-flex; align-items: center; gap: .38em; padding: .35em .65em; border-radius: var(--radius-pill); color: var(--ink2);
   background: var(--surface2); font: 550 var(--type-meta)/1.25 var(--sans); }
 .btn,.btn-go { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: var(--tap); min-height: var(--tap); padding: .65em 1em;
