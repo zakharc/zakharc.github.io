@@ -55,7 +55,7 @@ bus.on(EV.MARK_CHANGE, ({ key, remote }) => {
 
 /* Browser chrome colour: the warm header in light, the yoru night in dark. Both metas get the in-app theme's colour so the
    toggle wins over the OS scheme (each meta keeps its media query for the first paint). Lane B may provide --theme-color. */
-const THEME_COLOR = { light: '#f7d9c0', dark: '#1c1a2e' };
+const THEME_COLOR = { light: '#fdf2e2', dark: '#1c1a2e' };
 function paintThemeColor() {
   const t = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   const c = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim() || THEME_COLOR[t];
