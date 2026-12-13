@@ -23,7 +23,7 @@
   --shadow-low: 0 1px 2px #4e253214,0 6px 16px -10px #5a313333;
   --shadow-card: 0 1px 2px #59373d16,0 12px 30px -20px #59313f66;
   --shadow-float: 0 3px 12px -5px #40203335,0 19px 48px -23px #48243573;
-  --glass: rgba(253,242,226,.94);
+  --glass: rgba(253,242,226,.98);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23754e47' filter='url(%23n)' d='M0 0h104v104H0z' opacity='.045'/%3E%3C/svg%3E");
   --wave-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='23' fill='none' stroke='%23fff8e9' stroke-opacity='.18'%3E%3Cpath d='M0 23a23 23 0 0 1 46 0M5 23a18 18 0 0 1 36 0M10 23a13 13 0 0 1 26 0M15 23a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
 
@@ -62,7 +62,7 @@
   --me-ink: #ffabc7; --her-ink: #9de4d9; --positive: #b7dcac; --amber: #ffd38d;
   --action: #ffbc83; --on-action: #311d28; --action-wash: #4a2d38;
   --holiday-wash: #443244; --holiday-ink: #ffdb9a;
-  --glass: rgba(43,32,49,.94);
+  --glass: rgba(43,32,49,.98);
   --shadow-low: 0 1px 5px #100c184d; --shadow-card: 0 6px 20px -12px #100c18b3; --shadow-float: 0 12px 32px -14px #0e0b17cc;
 }
 /* Explicit preference wins over the OS. Sunlight uses the same lit paper even in yoru. */

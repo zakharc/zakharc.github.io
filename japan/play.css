@@ -117,6 +117,7 @@ button.pl-chip{min-height:var(--tap,44px);padding:0 14px;cursor:pointer;backgrou
 @media screen{
   .rv-dialog[open]{background-image:var(--grain),var(--page-sky);background-size:auto,100% 100dvh;background-repeat:repeat,repeat-y}
   .rv-card,.rv-approve,.sum-cover,.rv-console{box-shadow:var(--shadow-card)}.rv-art{background:var(--hero-sky)}.rv-poster{mask-image:linear-gradient(165deg,#000 45%,#000c 76%,#0005);-webkit-mask-image:linear-gradient(165deg,#000 45%,#000c 76%,#0005)}.rv-poster svg>rect:is([x="8"],[width="640"][height="400"]){display:none}
+  .rv-details h2:focus-visible{outline:none;border-radius:0;box-shadow:-3px 0 var(--action);padding-inline-start:8px}
   .rv-art .cin-serial{color:var(--gofun);background:#312237ed;border:1px solid #fff3}.rv-3d,.rv-console{background:var(--face)}
   .rv-progress progress:first-of-type::-webkit-progress-value,.review-entry progress::-webkit-progress-value{background:var(--action)}
   .sum-cover,.rv-approve{position:relative;isolation:isolate;overflow:hidden;border:0;color:var(--hero-ink);background:var(--hero-sky)}
