@@ -15,16 +15,16 @@
   --pl-night:linear-gradient(110deg,#352238,#502b44 55%,#392742);--pl-night-ink:var(--gofun,#fffdf8);--pl-night-sub:#ffe7c7;--pl-night-rule:#f4c1cc59;
   --pl-lantern:var(--kaki,#ed8a3d);--pl-on-lantern:var(--sumi,#1c1c24);
   --pl-shadow:var(--shadow-low,0 1px 2px #4e253214,0 6px 16px -10px #5a313333);
-  --pl-float:var(--shadow-float,0 3px 12px -5px #40203335,0 19px 48px -23px #48243573);
+  --pl-float:0 1px 3px #2a1f3d33,0 8px 18px -12px #2a1f3d59;
 }
 :root[data-theme=dark]{
   --pl-card:var(--face,#2b2336);--pl-paper:var(--paper,#231d30);--pl-wash:var(--mist,#34293c);
   --pl-rule:var(--rule,#50404f);--pl-rule2:var(--rule-strong,#8d727e);
   --pl-night:linear-gradient(110deg,#2a1f3d,#3d2541 55%,#241b33);--pl-night-rule:#f4c1cc4d;
-  --pl-shadow:var(--shadow-low,0 1px 5px #100c184d);--pl-float:var(--shadow-float,0 12px 32px -14px #0e0b17cc);
+  --pl-shadow:var(--shadow-low,0 1px 5px #100c184d);--pl-float:0 10px 28px -14px #0e0b17cc;
 }
-:root[data-contrast=more]{--pl-card:var(--paper);--pl-paper:var(--paper);--pl-wash:var(--mist);--pl-rule:var(--rule-strong);--pl-rule2:var(--ink);--pl-strip:var(--ink);--pl-night:var(--sumi,#1c1c24);--pl-night-sub:var(--pl-night-ink);--pl-night-rule:var(--pl-night-ink);--pl-shadow:none;--pl-float:none}
-@media (prefers-contrast:more){:root:not([data-contrast=normal]){--pl-card:var(--paper);--pl-paper:var(--paper);--pl-wash:var(--mist);--pl-rule:var(--rule-strong);--pl-rule2:var(--ink);--pl-strip:var(--ink);--pl-night:var(--sumi,#1c1c24);--pl-night-sub:var(--pl-night-ink);--pl-night-rule:var(--pl-night-ink);--pl-shadow:none;--pl-float:none}}
+:root[data-contrast=more]{--pl-card:var(--paper);--pl-paper:var(--paper);--pl-wash:var(--mist);--pl-rule:var(--rule-strong);--pl-rule2:var(--ink);--pl-strip:var(--ink);--pl-night:var(--sumi,#1c1c24);--pl-night-sub:var(--pl-night-ink);--pl-night-rule:var(--pl-night-ink);--pl-lantern:var(--yamabuki,#f6c555);--pl-shadow:none;--pl-float:none}
+@media (prefers-contrast:more){:root:not([data-contrast=normal]){--pl-card:var(--paper);--pl-paper:var(--paper);--pl-wash:var(--mist);--pl-rule:var(--rule-strong);--pl-rule2:var(--ink);--pl-strip:var(--ink);--pl-night:var(--sumi,#1c1c24);--pl-night-sub:var(--pl-night-ink);--pl-night-rule:var(--pl-night-ink);--pl-lantern:var(--yamabuki,#f6c555);--pl-shadow:none;--pl-float:none}}
 
 .pl-who{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
 .pl-who i{font-style:normal;line-height:1}
