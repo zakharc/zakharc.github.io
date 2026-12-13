@@ -160,7 +160,7 @@
 }
 
 .c3d-slot[data-mood="night"] {
-  background: var(--hero-sky-night, linear-gradient(180deg, #141a2e 0%, #2a1f3d 56%, #4a2d54 88%, #6e3d56 100%));
+  background: var(--hero-sky-night, linear-gradient(180deg, #141a2e 0%, #2a1f3d 44%, #5b3a6e 78%, #9b4858 100%));
 }
 
 @media (max-width: 640px) {
@@ -753,7 +753,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 4px;
-  background: var(--holo, linear-gradient(112deg, #f6c555, #ed8a3d 34%, #b7282e 68%, #5b3a6e));
+  background: var(--yuyake-grad, linear-gradient(112deg, #f6c555, #ed8a3d 34%, #b7282e 68%, #5b3a6e));
   z-index: 4;
 }
 

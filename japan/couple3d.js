@@ -17,7 +17,7 @@ export const COUPLE_PALETTE = Object.freeze({
   eyeM: 0x2f4734,
   dress: 0xdc9ca0,
   dressDark: 0xc58288,
-  hairW: 0x2c201e,
+  hairW: 0x352624,
   eyeW: 0x3c261c,
   belt: 0xe3a826,
   collar: 0xfffdf8,
@@ -375,20 +375,21 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat, { highRes = fal
   const armR = isWoman ? 0.068 : 0.078;
   const armLen = isWoman ? 0.24 : 0.27;
   for (const [bId, sx] of [[2, -shX], [3, shX]]) {
-    add(new THREE.CapsuleGeometry(armR, armLen, capSeg, limbSeg), armCol, bId, { x: sx, y: shY - armLen * 0.56 - 0.03, z: 0, outline: true });
-    add(new THREE.SphereGeometry(armR * 1.04, smSeg, 6), P.skin, bId, { x: sx, y: shY - armLen - armR * 1.25, z: 0.01, outline: false });
+    // Centered snugly on shoulder pivot so raising arms to wave/cheer never opens a shoulder gap
+    add(new THREE.CapsuleGeometry(armR, armLen, capSeg, limbSeg), armCol, bId, { x: sx, y: shY - armLen * 0.44, z: 0, outline: true });
+    add(new THREE.SphereGeometry(armR * 1.04, smSeg, 6), P.skin, bId, { x: sx, y: shY - armLen - armR * 0.85, z: 0.01, outline: false });
   }
 
-  // ── Smooth Rounded Legs & Cozy Rounded Shoes (Bone 4 = legL, Bone 5 = legR) ──
+  // ── Smooth Rounded Legs & Adorable Rounded Chibi Shoes (Bone 4 = legL, Bone 5 = legR) ──
   const legCol = isWoman ? P.skin : P.manLegs;
   const shoeCol = isWoman ? P.shoeW : P.shoeM;
   const legR = isWoman ? 0.066 : 0.086;
   const legLen = Math.max(0.16, hipY - 0.22);
   for (const [bId, lx] of [[4, isWoman ? -0.105 : -0.125], [5, isWoman ? 0.105 : 0.125]]) {
     add(new THREE.CapsuleGeometry(legR, legLen, capSeg, limbSeg), legCol, bId, { x: lx, y: hipY - legLen * 0.5 - 0.06, z: 0, outline: false });
-    // Smooth rounded chibi shoes (horizontally oriented capsule, softly flattened)
-    add(new THREE.CapsuleGeometry(legR * 1.04, 0.095, capSeg, smSeg), shoeCol, bId, {
-      x: lx, y: 0.058, z: 0.038, rx: Math.PI / 2, sx: 1.04, sy: 0.68, outline: false,
+    // Silky-smooth rounded chibi loafers/Mary-Janes (no hexagonal end-cap!)
+    add(new THREE.SphereGeometry(legR * 1.18, highRes ? 14 : 10, 8), shoeCol, bId, {
+      x: lx, y: 0.062, z: 0.045, sx: 1.02, sy: 0.68, sz: 1.44, outline: false,
     });
   }
 
@@ -413,7 +414,7 @@ function buildChibiFigurine(THREE, isWoman, bodyMat, outlineMat, { highRes = fal
 }
 
 // ── Smooth Sculpted Mini Travel Vehicles (1 mesh + 1 thin subtle outline = 2 draws while riding)
-function buildVehicleGeos(THREE, mode) {
+function buildVehicleGeos(THREE, mode, { withPassengers = true } = {}) {
   const P = COUPLE_PALETTE;
   const parts = [];
   const add = (raw, hex, opts = {}) => parts.push(makeRiggedPart(THREE, raw, hex, 0, opts));
@@ -483,23 +484,25 @@ function buildVehicleGeos(THREE, mode) {
     // Smooth dark underbody bogie skirt
     add(new THREE.CapsuleGeometry(0.11, 1.98, 4, 10), 0x2a253c, { y: 0.09, z: -0.04, rx: Math.PI / 2, sx: 2.8, sy: 0.68 });
 
-    // Double Shinkansen #0072bc blue stripes wrapping cleanly
-    add(new THREE.BoxGeometry(0.83, 0.088, 2.34), 0x0072bc, { y: 0.28, z: 0.08, outline: false });
-    add(new THREE.BoxGeometry(0.82, 0.032, 2.12), 0x0072bc, { y: 0.41, z: -0.02, outline: false });
-    add(new THREE.BoxGeometry(0.54, 0.065, 0.50), 0x0072bc, { y: 0.25, z: 1.28, outline: false });
+    // Double Shinkansen #0072bc blue stripes cleanly proud of fuselage bevel (zero Z-fighting)
+    add(new THREE.BoxGeometry(0.855, 0.088, 2.34), 0x0072bc, { y: 0.28, z: 0.08, outline: false });
+    add(new THREE.BoxGeometry(0.85, 0.034, 2.08), 0x0072bc, { y: 0.415, z: -0.02, outline: false });
+    add(new THREE.BoxGeometry(0.56, 0.065, 0.50), 0x0072bc, { y: 0.25, z: 1.28, outline: false });
 
     // Smooth wrap-around cockpit windshield + warm yamabuki headlights
     add(new THREE.CapsuleGeometry(0.11, 0.34, 4, 10), 0x222742, { y: 0.57, z: 0.76, rz: Math.PI / 2, rx: 0.45, sz: 0.9, outline: false });
     add(new THREE.SphereGeometry(0.045, 8, 6), 0xf6c555, { x: -0.22, y: 0.30, z: 1.47, sx: 1.25, sy: 0.72, outline: false });
     add(new THREE.SphereGeometry(0.045, 8, 6), 0xf6c555, { x: 0.22, y: 0.30, z: 1.47, sx: 1.25, sy: 0.72, outline: false });
 
-    // Rounded passenger windows + wide panoramic hero bay with Mykola & Киця smiling!
+    // Rounded passenger windows + wide panoramic hero bay (passengers omitted when couple has already stepped onto platform!)
     for (const wz of [-0.88, -0.50, 0.34]) {
-      add(new THREE.BoxGeometry(0.83, 0.16, 0.23), 0x222742, { y: 0.55, z: wz, outline: false });
+      add(new THREE.BoxGeometry(0.85, 0.16, 0.23), 0x222742, { y: 0.55, z: wz, outline: false });
     }
-    add(new THREE.BoxGeometry(0.84, 0.24, 0.48), 0x30294a, { y: 0.56, z: -0.08, outline: false });
-    addWindowCouple(0.55, -0.08, 0.34, true);
-    addWindowCouple(0.55, -0.08, -0.34, true);
+    add(new THREE.BoxGeometry(0.855, 0.24, 0.48), 0x2a2644, { y: 0.56, z: -0.08, outline: false });
+    if (withPassengers) {
+      addWindowCouple(0.55, -0.08, 0.35, true);
+      addWindowCouple(0.55, -0.08, -0.35, true);
+    }
   } else if (mode === 'taxi') {
     // Classic Japanese Crown Comfort Taxi with smoothly bevelled sedan curves & glowing sakura roof lamp
     const lower = new THREE.Shape();
@@ -1529,8 +1532,8 @@ export function playWelcome(el, { theme = 'light', role = 'me' } = {}) {
         uTime: { value: 0 },
       };
       skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: skyU, depthWrite: false });
-      const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(54, 34), skyMat);
-      skyPlane.position.set(0, 6.2, -18);
+      const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(54, 18), skyMat);
+      skyPlane.position.set(0, 3.0, -18);
       threeScene.add(skyPlane);
 
       // Warm low-sun Yūyake sun disc behind Mount Fuji
@@ -1538,7 +1541,7 @@ export function playWelcome(el, { theme = 'light', role = 'me' } = {}) {
         new THREE.CircleGeometry(1.55, 36),
         kit.GlowMaterial({ color: isDark ? 0xf6c555 : 0xffdf88, opacity: isDark ? 0.65 : 0.92 }),
       );
-      sunDisc.position.set(1.65, 3.65, -14.5);
+      sunDisc.position.set(1.65, 3.45, -14.5);
       threeScene.add(sunDisc);
 
       // 2. Smooth 36-segment distant Mount Fuji (warm murasaki-indigo silhouette + sunlit sakura-washi snow cap)
@@ -1564,20 +1567,20 @@ export function playWelcome(el, { theme = 'light', role = 'me' } = {}) {
       ], kit.HoloMaterial({ base: kit.PALETTE.yamabuki, accent: kit.PALETTE.kaki, iridescence: 0.08 }), { edges: false }).mesh;
       threeScene.add(trim, yellowLine);
 
-      // 4. Overhead Shinkansen Wayfinding Platform Sign ("MUC → HND", NO kanji)
+      // 4. Overhead Shinkansen Wayfinding Platform Sign ("MUC → HND", NO kanji, clean margin below header!)
       const inkMat = kit.InkMaterial({ color: 0x282136, darkColor: 0x231d33 });
       const pillar = kit.makeMerged([
-        kit.cylGeo(0.032, 0.032, 1.6, 10, -0.68, 3.65, -1.35),
-        kit.cylGeo(0.032, 0.032, 1.6, 10, 0.68, 3.65, -1.35),
-        kit.rboxGeo(1.84, 0.90, 0.10, 0.04, 0, 2.72, -1.35),
+        kit.cylGeo(0.028, 0.028, 1.8, 10, -0.60, 3.55, -1.35),
+        kit.cylGeo(0.028, 0.028, 1.8, 10, 0.60, 3.55, -1.35),
+        kit.rboxGeo(1.64, 0.80, 0.09, 0.04, 0, 2.50, -1.35),
       ], inkMat, { edges: false }).mesh;
       threeScene.add(pillar);
 
       signTex = makeSignTexture(THREE, 'MUC → HND', '29 APR · JAPAN 2027', '#0072bc');
       if (signTex) {
         const signMat = new THREE.MeshBasicMaterial({ map: signTex });
-        const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.8), signMat);
-        signFace.position.set(0, 2.72, -1.29);
+        const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.54, 0.72), signMat);
+        signFace.position.set(0, 2.50, -1.295);
         threeScene.add(signFace);
       }
 
@@ -1587,7 +1590,7 @@ export function playWelcome(el, { theme = 'light', role = 'me' } = {}) {
       const doorR = kit.makeMerged([kit.rboxGeo(1.2, 0.92, 0.08, 0.03, 0.62, 0.46, -1.48)], doorMat, { edges: false }).mesh;
       threeScene.add(doorL, doorR);
 
-      // 6. Smooth Sculpted N700 Shinkansen gliding smoothly in from the right (+X -> 0)
+      // 6. Smooth Sculpted N700 Shinkansen (no duplicate passengers in window once couple steps onto platform!)
       const sharedU = { uTime: skyU.uTime, uTheme: { value: isDark ? 1 : 0 }, uLightDir: { value: new THREE.Vector3(0.72, 0.48, 0.62).normalize() } };
       trainMat = new THREE.ShaderMaterial({ vertexShader: SKIN_VERT, fragmentShader: COUPLE_FRAG, uniforms: { ...sharedU, uOutline: { value: 0 } } });
       outlineMat = new THREE.ShaderMaterial({
@@ -1598,7 +1601,7 @@ export function playWelcome(el, { theme = 'light', role = 'me' } = {}) {
         depthWrite: false,
         uniforms: { ...sharedU, uOutline: { value: 0.008 } },
       });
-      trainGeoPair = buildVehicleGeos(THREE, 'shinkansen');
+      trainGeoPair = buildVehicleGeos(THREE, 'shinkansen', { withPassengers: false });
       const trainGroup = new THREE.Group();
       trainGroup.add(new THREE.Mesh(trainGeoPair.body, trainMat), new THREE.Mesh(trainGeoPair.outline, outlineMat));
       trainGroup.rotation.y = -Math.PI / 2; // nose pointing left along the track!
@@ -1905,8 +1908,8 @@ export function playInterlude3D(kind = 'shinkansen', { from = 'Tokyo', to = 'Osa
           uTime: { value: 0 },
         };
         skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: skyU, depthWrite: false });
-        const sky = new THREE.Mesh(new THREE.PlaneGeometry(72, 42), skyMat);
-        sky.position.set(0, 6.2, -20);
+        const sky = new THREE.Mesh(new THREE.PlaneGeometry(72, 22), skyMat);
+        sky.position.set(0, 2.8, -20);
         threeScene.add(sky);
         threeScene.fog = new THREE.FogExp2(isDark ? 0x1d1a33 : 0xefb472, 0.011);
 
