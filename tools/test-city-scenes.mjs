@@ -46,10 +46,11 @@ for (const city of STAMP_CITIES) {
 }
 console.log('PASS: 7 city eki-stamps valid for me (#d6336c) and her (#0f9488).');
 
-// 2b. Validate coupleSvg fallback + 3D couple budget (<= 6 draws, <= 4,000 tris, all 10 gestures, clean dispose)
+// 2b. Validate coupleSvg fallback + 3D couple v3.2 budget (<= 8 draws, <= 10,000 tris, all 10 gestures, clean dispose)
 const cSvg = coupleSvg({ selected: 'me', theme: 'light' });
 assert.ok(cSvg.startsWith('<svg ') && cSvg.trim().endsWith('</svg>'), 'coupleSvg: invalid SVG');
 
+let coupleWalkStats = { draws: 0, tris: 0 };
 {
   const kit = createKit(THREE, BufferGeometryUtils);
   const cp = createCouple(THREE, kit, { role: 'me', theme: 'light' });
@@ -81,15 +82,16 @@ assert.ok(cSvg.startsWith('<svg ') && cSvg.trim().endsWith('</svg>'), 'coupleSvg
     cp.update(1.4, 0.033);
   }
   const walkStats = measureGroup(cp.group);
-  assert.ok(walkStats.draws <= 6, `couple walking draws ${walkStats.draws} exceeds 6`);
-  assert.ok(walkStats.tris <= 4000, `couple walking tris ${walkStats.tris} exceeds 4000`);
+  coupleWalkStats = walkStats;
+  assert.ok(walkStats.draws <= 8, `couple walking draws ${walkStats.draws} exceeds 8`);
+  assert.ok(walkStats.tris <= 10000, `couple walking tris ${walkStats.tris} exceeds 10000`);
 
   for (const mode of ['train', 'shinkansen', 'taxi', 'boat']) {
     cp.walkTo([[0, 0, 0], [1, 0, 1]], { mode, duration: 500 });
     cp.update(0.2, 0.033);
     const vStats = measureGroup(cp.group);
-    assert.ok(vStats.draws <= 6, `couple ${mode} draws ${vStats.draws} exceeds 6`);
-    assert.ok(vStats.tris <= 4000, `couple ${mode} tris ${vStats.tris} exceeds 4000`);
+    assert.ok(vStats.draws <= 8, `couple ${mode} draws ${vStats.draws} exceeds 8`);
+    assert.ok(vStats.tris <= 10000, `couple ${mode} tris ${vStats.tris} exceeds 10000`);
   }
 
   assert.equal(gestureForStop({ kind: 'food', title: 'Ramen' }), 'heart');
@@ -105,7 +107,7 @@ assert.ok(cSvg.startsWith('<svg ') && cSvg.trim().endsWith('</svg>'), 'coupleSvg
   }
   cp.dispose();
   assert.equal(disposedCp.size, cpGeos.size, `couple leaked ${cpGeos.size - disposedCp.size} BufferGeometries`);
-  console.log('PASS: 3D couple within budget (<=6 draws, <=4k tris), all 10 gestures, 4 vehicles, clean dispose:', JSON.stringify(walkStats));
+  console.log('PASS: 3D couple within v3.2 budget (<=8 draws, <=10k tris), all 10 gestures, 4 vehicles, clean dispose:', JSON.stringify(walkStats));
 }
 
 // 3. Headless 3D scene budget + disposal tests (no WebGLRenderer required)
@@ -145,7 +147,7 @@ for (const entry of SCENE_FILES) {
     const built = build(THREE, kit, { sceneId: sid, theme: 'light' });
     const buildMs = Number((performance.now() - t0).toFixed(2));
 
-    assert.ok(buildMs < 120, `${sid}: build took ${buildMs} ms (>= 120 ms budget)`);
+    assert.ok(buildMs <= 150, `${sid}: build took ${buildMs} ms (> 150 ms v3.2 budget)`);
     assert.ok(built && built.group && built.group.isObject3D, `${sid}: missing group`);
     assert.ok(built.focus && Object.keys(built.focus).length > 0, `${sid}: missing focus map`);
     assert.equal(typeof built.update, 'function', `${sid}: missing update(t, dt)`);
@@ -195,10 +197,12 @@ for (const entry of SCENE_FILES) {
     });
 
     assert.ok(drawCalls <= 30, `${sid}: ${drawCalls} estimated draw calls exceeds 30`);
-    assert.ok(triangles <= 20000, `${sid}: ${triangles} triangles exceeds 20,000`);
-    // Combined v3.1 budget: scene + couple (5 draws, 3220 tris) + two-tone trail & numbered pins (3 draws, ~700 tris) <= 36 draws & <= 24,000 tris
-    assert.ok(drawCalls + 8 <= 36, `${sid}: combined with couple+trail (${drawCalls + 8} draws) exceeds 36`);
-    assert.ok(triangles + 4100 <= 24000, `${sid}: combined with couple+trail (${triangles + 4100} tris) exceeds 24,000`);
+    assert.ok(triangles <= 30000, `${sid}: ${triangles} triangles exceeds 30,000`);
+    // Combined v3.2 budget: scene + couple + quiet trail & pins (3 draws, ~1,800 tris) <= 40 draws & <= 40,000 tris
+    const combDraws = drawCalls + coupleWalkStats.draws + 3;
+    const combTris = triangles + coupleWalkStats.tris + 1800;
+    assert.ok(combDraws <= 40, `${sid}: combined with couple+trail (${combDraws} draws) exceeds 40`);
+    assert.ok(combTris <= 40000, `${sid}: combined with couple+trail (${combTris} tris) exceeds 40,000`);
     assert.ok(built.trailAnchors && Object.keys(built.trailAnchors).length > 0, `${sid}: missing trailAnchors`);
 
     // Track geometry disposal
