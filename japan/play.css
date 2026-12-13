@@ -105,3 +105,26 @@ button.pl-chip{min-height:var(--tap,44px);padding:0 14px;cursor:pointer;backgrou
 
 /* ===== B ===== */
 /* Lane B: welcome.js (welcome + player select shell), review.js (review run, approve, summary), interlude.js */
+
+/* The projection and the copy have separate lighting: never tint the controls or rely on
+   the brightness of an animated frame. The night-coloured scrim starts above the title. */
+.cin-film,.film-screen,.film-plate,[data-theme=dark] .film-plate,.cin-cast,.cin-cast.has-model{background:var(--hero-sky)}
+.film-screen::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(to bottom,#ed8a3d12,transparent 35%,#9f3c4926 66%,#291e39 99%)}
+.film-lower::before{background:linear-gradient(transparent,rgba(49,31,53,.54) calc(var(--film-edge)*.52),rgba(40,25,46,.93) var(--film-edge),#211b32 99%)}
+.film-mast,.film-skip{color:var(--gofun);background:#2b2034eb;border-color:#f4c1cc80}.film-slug,.film-foot p{color:#ffe7c7}.film-copy h1,.film-lead,.film-captions p{color:var(--gofun)}.film-copy h1 em{color:var(--sakura)}
+.film-primary{color:#321e32;background:var(--kinari);border-color:var(--gofun)}.film-clock{background:#835966}.film-clock i{background:var(--yamabuki)}
+/* The phone turntable is shorter than its portrait stage: feather its top edge,
+   not the figurines or the independent passenger controls. */
+@media (max-width:599px){.cin-cast .cin-model{-webkit-mask-image:linear-gradient(transparent,#000 13%);mask-image:linear-gradient(transparent,#000 13%)}}
+.cin-cast::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(170deg,transparent 11%,#f7b9761a 52%,transparent 73%)}
+.player-desk{background:var(--paper);box-shadow:0 -1px 0 var(--rule)}.player-desk .cin-kicker,.rv-bar .cin-kicker,.rv-minor button,.rv-3d{color:var(--action)}
+@media screen{
+  .rv-dialog[open]{background-image:var(--grain),var(--page-sky);background-size:auto,100% 100dvh;background-repeat:repeat,repeat-y}
+  .rv-card,.rv-approve,.sum-cover,.rv-console{box-shadow:var(--shadow-card)}.rv-art{background:var(--hero-sky)}.rv-poster{mask-image:linear-gradient(165deg,#000 45%,#000c 76%,#0005);-webkit-mask-image:linear-gradient(165deg,#000 45%,#000c 76%,#0005)}.rv-poster svg>rect:is([x="8"],[width="640"][height="400"]){display:none}
+  .rv-details h2:focus-visible{outline:none;border-radius:0;box-shadow:-3px 0 var(--action);padding-inline-start:8px}
+  .rv-art .cin-serial{color:var(--gofun);background:#312237ed;border:1px solid #fff3}.rv-3d,.rv-console{background:var(--face)}
+  .rv-progress progress:first-of-type::-webkit-progress-value,.review-entry progress::-webkit-progress-value{background:var(--action)}
+  .sum-cover,.rv-approve{position:relative;isolation:isolate;overflow:hidden;border:0;color:var(--hero-ink);background:var(--hero-sky)}
+  .sum-cover::before,.rv-approve::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#302137f5,#392438e8 51%,#462d4b80)}
+  .sum-cover p,.rv-approve p,.sum-cover .cin-kicker,.rv-approve .cin-kicker{color:var(--hero-sub)}.rv-approve .sum-ink.me{color:#ffc4d7}.rv-approve .sum-ink.her{color:#b4f1e7}
+}

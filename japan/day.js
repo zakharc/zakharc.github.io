@@ -146,8 +146,8 @@ function renderDay(d) {
   const nStops = d.items.filter(stampable).length;
   if(!root.querySelector('.day-grid')){
     const art=$('#day-3d-slot');
-    root.innerHTML='<div class="day-grid"><aside class="day-side"><section class="sign"><div class="sign-head"></div><div class="sign-body"></div></section></aside><div class="day-main"></div></div>';
-    if(art){const frame=document.createElement('div'),band=document.createElement('div');frame.className='trail-window';band.className='trail-band';frame.append(band);$('.sign-body',root).before(frame);band.append(art);
+    root.innerHTML='<div class="day-grid"><aside class="day-side"><section class="sign"><div class="day-print"><div class="sign-head"></div></div><div class="sign-body"></div></section></aside><div class="day-main"></div></div>';
+    if(art){const frame=document.createElement('div'),band=document.createElement('div');frame.className='trail-window';band.className='trail-band';frame.append(band);$('.day-print',root).append(frame);band.append(art);
       const cap=document.createElement('div');cap.className='trail-caption';cap.innerHTML='<span></span><button type="button" aria-label="Hide compact trail">Hide trail</button>';band.append(cap);cap.lastElementChild.onclick=()=>{trailHidden=trailHidden===cur?null:cur;queueTrail();};new MutationObserver(queueTrail).observe(art,{childList:true});}
 
   }
