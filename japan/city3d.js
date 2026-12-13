@@ -5,18 +5,26 @@ import { springStep } from '../scene-motion.js';
 import { poster, attachHolo, enableTilt, onTilt, isTiltEnabled } from './art.js';
 
 export const PALETTE = {
-  ink: 0x1d2a4d,
-  inkDark: 0xcbd8ff,
-  paper: 0xf7f7f5,
-  darkBg: 0x11182c,
-  sakura: 0xff8fb1,
+  ink: 0x1c1c24,
+  inkDark: 0xe6d9f2,
+  paper: 0xfbf4e8,
+  gofun: 0xfffdf8,
+  darkBg: 0x141a2e,
+  murasaki: 0x5b3a6e,
+  murasakiDark: 0x2a1f3d,
+  yamabuki: 0xf6c555,
+  kaki: 0xed8a3d,
+  akane: 0xb7282e,
+  matcha: 0x8c9a3a,
+  ai: 0x2d4a7c,
+  sakura: 0xf4c1cc,
   lilac: 0xb9a6ff,
   mint: 0x9ff3e0,
-  peach: 0xffd28f,
+  peach: 0xf7c98b,
   tokyo: 0x0072bc,
-  osaka: 0xe8442e,
+  osaka: 0xc8321e,
   kyoto: 0x7a3fa0,
-  gold: 0xf6c453,
+  gold: 0xf6c555,
   yamanote: 0x80c342,
   me: 0xd6336c,
   her: 0x0f9488,
@@ -42,10 +50,10 @@ uniform float uTheme;
 uniform float uDashCount;
 varying vec2 vUv;
 void main() {
-  float dash = step(0.42, fract(vUv.x * uDashCount));
-  if (dash < 0.5) discard;
-  vec3 ink = mix(vec3(0.114, 0.165, 0.302), vec3(0.76, 0.84, 1.0), uTheme);
-  gl_FragColor = vec4(ink, 0.84);
+  float dash = smoothstep(0.36, 0.44, fract(vUv.x * uDashCount)) * (1.0 - smoothstep(0.86, 0.94, fract(vUv.x * uDashCount)));
+  if (dash < 0.08) discard;
+  vec3 ink = mix(vec3(0.24, 0.19, 0.28), vec3(0.92, 0.85, 0.78), uTheme);
+  gl_FragColor = vec4(ink, 0.56 * dash);
 }
 `;
 
@@ -53,12 +61,12 @@ const WALKED_TRAIL_FRAG = /* glsl */ `
 uniform float uTime;
 varying vec2 vUv;
 void main() {
-  vec3 sakura = vec3(1.00, 0.561, 0.694);
-  vec3 lilac  = vec3(0.725, 0.651, 1.00);
-  vec3 mint   = vec3(0.624, 0.953, 0.878);
-  float t = fract(vUv.x * 1.4 - uTime * 0.16);
-  vec3 col = t < 0.55 ? mix(sakura, lilac, t / 0.55) : mix(lilac, mint, (t - 0.55) / 0.45);
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 0.96);
+  vec3 yamabuki = vec3(0.965, 0.773, 0.333);
+  vec3 kaki     = vec3(0.929, 0.541, 0.239);
+  vec3 sakura   = vec3(0.957, 0.757, 0.800);
+  float t = fract(vUv.x * 1.2 - uTime * 0.14);
+  vec3 col = t < 0.5 ? mix(yamabuki, kaki, t * 2.0) : mix(kaki, sakura, (t - 0.5) * 2.0);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 0.94);
 }
 `;
 
@@ -66,17 +74,20 @@ const PIN_VERT = /* glsl */ `
 attribute vec2 aTile;
 attribute float aActive;
 uniform float uTime;
+uniform vec2 uViewport;
 varying vec2 vUv;
 varying float vActive;
 void main() {
   vUv = (uv + aTile) * 0.25;
   vActive = aActive;
-  float pulse = 1.0 + aActive * (0.14 + sin(uTime * 5.2) * 0.12);
-  // Extract world center from instanceMatrix and billboard quad cleanly toward camera
-  vec4 centerW = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  vec4 centerV = viewMatrix * centerW;
-  centerV.xy += position.xy * pulse;
-  gl_Position = projectionMatrix * centerV;
+  // Quiet station dots (~17px), gently larger numbered pins only for next (~21px) & current (~24px)
+  float isCurrent = smoothstep(0.75, 0.95, aActive);
+  float isNext = smoothstep(0.25, 0.65, aActive) * (1.0 - isCurrent);
+  float px = 17.5 + isNext * 3.5 + isCurrent * (6.5 + sin(uTime * 4.2) * 1.2);
+  vec4 clipPos = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vec2 vp = max(uViewport, vec2(120.0));
+  clipPos.xy += position.xy * ((px * 2.0) / vp) * clipPos.w;
+  gl_Position = clipPos;
 }
 `;
 
@@ -86,8 +97,9 @@ varying vec2 vUv;
 varying float vActive;
 void main() {
   vec4 tex = texture2D(uMap, vUv);
-  if (tex.a < 0.15) discard;
-  vec3 col = mix(tex.rgb, mix(tex.rgb, vec3(1.0, 0.56, 0.69), 0.28), vActive);
+  if (tex.a < 0.08) discard;
+  float isCurrent = smoothstep(0.75, 0.95, vActive);
+  vec3 col = mix(tex.rgb, mix(tex.rgb, vec3(0.98, 0.84, 0.56), 0.16), isCurrent);
   gl_FragColor = vec4(col, tex.a);
 }
 `;
@@ -95,40 +107,61 @@ void main() {
 function makePinAtlasTexture(THREE, lineColor = '#0072bc') {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext && c.getContext('2d');
   if (!ctx) return null;
-  ctx.clearRect(0, 0, 256, 256);
+  ctx.clearRect(0, 0, 512, 512);
   for (let i = 0; i < 16; i++) {
     const col = i % 4;
     const row = 3 - Math.floor(i / 4); // flip Y for WebGL UV origin
-    const cx = col * 64 + 32;
-    const cy = (3 - row) * 64 + 32;
+    const cx = col * 128 + 64;
+    const cy = (3 - row) * 128 + 64;
     ctx.save();
-    // Subtle drop shadow
-    ctx.beginPath();
-    ctx.arc(cx, cy + 2, 24, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(29, 42, 77, 0.22)';
-    ctx.fill();
-    // Crisp white station disc + bold day-line border
-    ctx.beginPath();
-    ctx.arc(cx, cy, 23, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = lineColor;
-    ctx.stroke();
-    // Crisp Prussian-ink station number
-    ctx.fillStyle = '#1d2a4d';
-    ctx.font = '700 24px Inter, system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(i + 1), cx, cy + 1);
+    if (i === 0) {
+      // Quiet station dot: soft warm shadow + kinari washi disc + thin line-colour ring
+      ctx.beginPath();
+      ctx.arc(cx, cy + 4, 42, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(42, 31, 61, 0.22)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbf4e8';
+      ctx.fill();
+      ctx.lineWidth = 8.5;
+      ctx.strokeStyle = lineColor;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.fillStyle = lineColor;
+      ctx.globalAlpha = 0.45;
+      ctx.fill();
+    } else {
+      // Numbered station disc (used ONLY for current and next stop)
+      ctx.beginPath();
+      ctx.arc(cx, cy + 4, 52, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(42, 31, 61, 0.26)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbf4e8';
+      ctx.fill();
+      ctx.lineWidth = 9.5;
+      ctx.strokeStyle = lineColor;
+      ctx.stroke();
+      ctx.fillStyle = '#1c1c24';
+      ctx.font = '700 50px Inter, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i), cx, cy + 2);
+    }
     ctx.restore();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
 }
@@ -239,20 +272,19 @@ export function getSharedRendererForSelect(THREE, container) {
 
 function getSharedRenderer(THREE) {
   if (sharedRenderer) return sharedRenderer;
-  const coarse = isCoarsePointer();
   const renderer = new THREE.WebGLRenderer({
-    antialias: !coarse,
+    antialias: true,
     alpha: true,
     stencil: false,
     depth: true,
-    powerPreference: coarse ? 'default' : 'high-performance',
+    powerPreference: 'high-performance',
     failIfMajorPerformanceCaveat: false,
   });
-  const maxDpr = coarse ? 1.5 : 2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.03;
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     sharedContextLost = true;
@@ -267,7 +299,7 @@ function getSharedRenderer(THREE) {
   return renderer;
 }
 
-// ── Shared Procedural Holographic Art Kit ───────────────────────────────────
+// ── Shared Procedural Yūyake Art Kit ────────────────────────────────────────
 const HOLO_VERT = /* glsl */ `
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -300,21 +332,23 @@ uniform float uOpacity;
 uniform float uGlow;
 uniform float uInkRim;
 uniform vec3 uLightDir;
+uniform vec3 uSunColor;
+uniform vec3 uFillColor;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
 varying vec3 vViewDir;
 varying vec2 vUv;
 
-vec3 holoSpectrum(float p) {
-  vec3 cSakura = vec3(1.00, 0.561, 0.694);
-  vec3 cLilac  = vec3(0.725, 0.651, 1.00);
-  vec3 cMint   = vec3(0.624, 0.953, 0.878);
-  vec3 cPeach  = vec3(1.00, 0.824, 0.561);
+vec3 yuyakeSpectrum(float p) {
+  vec3 cYamabuki = vec3(0.965, 0.773, 0.333);
+  vec3 cKaki     = vec3(0.929, 0.541, 0.239);
+  vec3 cSakura   = vec3(0.957, 0.757, 0.800);
+  vec3 cLilac    = vec3(0.765, 0.659, 0.918);
   float s = fract(p) * 4.0;
-  if (s < 1.0) return mix(cSakura, cLilac, s);
-  if (s < 2.0) return mix(cLilac, cMint, s - 1.0);
-  if (s < 3.0) return mix(cMint, cPeach, s - 2.0);
-  return mix(cPeach, cSakura, s - 3.0);
+  if (s < 1.0) return mix(cYamabuki, cKaki, s);
+  if (s < 2.0) return mix(cKaki, cSakura, s - 1.0);
+  if (s < 3.0) return mix(cSakura, cLilac, s - 2.0);
+  return mix(cLilac, cYamabuki, s - 3.0);
 }
 
 void main() {
@@ -322,37 +356,70 @@ void main() {
   vec3 V = normalize(vViewDir);
   vec3 L = normalize(uLightDir);
   float ndl = dot(N, L) * 0.5 + 0.5;
-  // Crisp woodblock cel shading
-  float cel = smoothstep(0.18, 0.25, ndl) * 0.34 + smoothstep(0.56, 0.64, ndl) * 0.32 + 0.36;
+  // Soft Monument-Valley style 4-band warm toon + lambert blend
+  float softBand =
+    smoothstep(0.18, 0.36, ndl) * 0.24 +
+    smoothstep(0.45, 0.63, ndl) * 0.22 +
+    smoothstep(0.72, 0.88, ndl) * 0.14 + 0.42;
+  float smoothShade = mix(0.46, 1.04, ndl);
+  float shade = mix(smoothShade, softBand, 0.42);
+
+  // Warm low-sun key light + cool edo-murasaki hemisphere sky/ground fill
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 keyLight = mix(uFillColor, uSunColor, clamp(ndl * 1.15, 0.0, 1.0));
+  vec3 envTint = mix(uFillColor * 0.95, vec3(1.02, 0.97, 0.92), hemi * 0.7 + 0.3);
+
+  // Subtle vertical height AO + warm top lift so architecture feels grounded
+  float ao = mix(0.84, 1.0, smoothstep(-0.05, 0.85, vWorldPos.y));
   float ndv = clamp(dot(N, V), 0.0, 1.0);
-  float fresnel = pow(1.0 - ndv, 1.85);
+  float fresnel = pow(1.0 - ndv, 2.4);
 
-  // Thin-film view-angle + drag/tilt phase + subtle diagonal holo shimmer sweep
-  float phase = ndv * 0.95 + (vWorldPos.x * 0.16 + vWorldPos.y * 0.22 - vWorldPos.z * 0.08)
-    + uTilt.x * 0.72 + uTilt.y * 0.45 + uTime * 0.11;
-  vec3 irid = holoSpectrum(phase);
-  float sweep = pow(max(0.0, sin(vWorldPos.x * 0.95 + vWorldPos.y * 0.65 - uTime * 1.45 + uTilt.x * 3.1)), 7.0);
+  // Gentle Yūyake sunset iridescence on hero landmarks
+  float phase = ndv * 0.72 + (vWorldPos.x * 0.12 + vWorldPos.y * 0.18 - vWorldPos.z * 0.06)
+    + uTilt.x * 0.55 + uTilt.y * 0.35 + uTime * 0.08;
+  vec3 irid = yuyakeSpectrum(phase);
+  float sweep = pow(max(0.0, sin(vWorldPos.x * 0.8 + vWorldPos.y * 0.55 - uTime * 1.1 + uTilt.x * 2.4)), 7.0);
 
-  vec3 baseCol = mix(uBase, uAccent, clamp(vUv.y * 0.4 + fresnel * 0.28, 0.0, 1.0));
-  vec3 darkBase = baseCol * mix(1.0, 0.74, uTheme);
-  vec3 lit = darkBase * cel;
+  vec3 baseCol = mix(uBase, uAccent, clamp(vUv.y * 0.34 + fresnel * 0.22, 0.0, 1.0));
+  vec3 darkBase = baseCol * mix(1.0, 0.78, uTheme);
+  vec3 lit = darkBase * shade * mix(vec3(1.0), keyLight * envTint, 0.48) * ao;
 
-  // Matte surfaces stay clean platform-white; hero landmarks gleam with thin-film iridescence
-  float heroMask = smoothstep(0.14, 0.32, uIridescence);
-  float iridAmt = uIridescence * (0.34 + fresnel * 0.66) * heroMask;
-  vec3 col = mix(lit, irid, clamp(iridAmt, 0.0, 0.88));
-  col += irid * fresnel * (0.38 + uTheme * 0.34 + uGlow * 0.42) * heroMask;
-  col += (irid * 0.65 + vec3(0.35)) * sweep * uIridescence * 0.34 * heroMask;
-  col += uAccent * uGlow * (0.32 + uTheme * 0.38);
+  float heroMask = smoothstep(0.18, 0.42, uIridescence);
+  float iridAmt = uIridescence * (0.16 + fresnel * 0.38) * heroMask;
+  vec3 col = mix(lit, mix(lit, irid, 0.65), clamp(iridAmt, 0.0, 0.58));
+  col += uSunColor * fresnel * (0.20 + uGlow * 0.28) * (0.35 + 0.65 * max(0.0, dot(N, L)));
+  col += (irid * 0.6 + vec3(0.4)) * sweep * uIridescence * 0.16 * heroMask;
+  col += uAccent * uGlow * (0.28 + uTheme * 0.36);
 
-  // Bold consistent Prussian ink woodblock contour rim
-  vec3 inkCol = mix(vec3(0.114, 0.165, 0.302), vec3(0.82, 0.87, 1.0), uTheme);
-  float rim = smoothstep(0.71, 0.90, 1.0 - ndv) * uInkRim;
-  col = mix(col, inkCol, rim * (0.62 - uTheme * 0.18));
+  // Delicate, thin rim silhouette (never thick dark hulls)
+  vec3 rimInk = mix(vec3(0.24, 0.18, 0.30), vec3(0.92, 0.82, 0.78), uTheme);
+  float rim = smoothstep(0.80, 0.96, 1.0 - ndv) * uInkRim;
+  col = mix(col, rimInk, rim * (0.28 - uTheme * 0.08));
 
   // Soft-shoulder clamp to [0, 1] so WebKit premultiplied alpha never overflows
-  col = clamp(col / (vec3(1.0) + max(col - vec3(0.85), vec3(0.0)) * 0.65), 0.0, 1.0);
+  col = clamp(col / (vec3(1.0) + max(col - vec3(0.88), vec3(0.0)) * 0.55), 0.0, 1.0);
   gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
+}
+`;
+
+const CONTACT_SHADOW_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const CONTACT_SHADOW_FRAG = /* glsl */ `
+uniform float uTheme;
+uniform float uOpacity;
+varying vec2 vUv;
+void main() {
+  float d = length((vUv - vec2(0.5)) * 2.0);
+  float a = smoothstep(1.0, 0.08, d);
+  a = a * a * uOpacity * mix(1.0, 1.35, uTheme);
+  vec3 c = mix(vec3(0.26, 0.18, 0.34), vec3(0.06, 0.05, 0.14), uTheme);
+  gl_FragColor = vec4(c, a);
 }
 `;
 
@@ -364,7 +431,9 @@ export function createKit(THREE, BufferGeometryUtils) {
     uTime: { value: 0 },
     uTilt: { value: new THREE.Vector2(0, 0) },
     uTheme: { value: 0 },
-    uLightDir: { value: new THREE.Vector3(0.55, 0.85, 0.65).normalize() },
+    uLightDir: { value: new THREE.Vector3(0.75, 0.48, 0.55).normalize() },
+    uSunColor: { value: new THREE.Color(0xffe1b5) },
+    uFillColor: { value: new THREE.Color(0x7d6596) },
   };
 
   function normalizeGeo(raw) {
@@ -405,25 +474,74 @@ export function createKit(THREE, BufferGeometryUtils) {
     return place(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz);
   }
 
-  function cylGeo(rt, rb, h, seg = 12, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  function rboxGeo(w, h, d, radius = 0.055, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    const r = Math.min(radius, w * 0.35, h * 0.35, d * 0.35);
+    const hw = Math.max(0.004, w * 0.5 - r);
+    const hh = Math.max(0.004, h * 0.5 - r);
+    const depth = Math.max(0.004, d - r * 2);
+    const sh = new THREE.Shape();
+    sh.moveTo(-hw, -hh - r);
+    sh.lineTo(hw, -hh - r);
+    sh.quadraticCurveTo(hw + r, -hh - r, hw + r, -hh);
+    sh.lineTo(hw + r, hh);
+    sh.quadraticCurveTo(hw + r, hh + r, hw, hh + r);
+    sh.lineTo(-hw, hh + r);
+    sh.quadraticCurveTo(-hw - r, hh + r, -hw - r, hh);
+    sh.lineTo(-hw - r, -hh);
+    sh.quadraticCurveTo(-hw - r, -hh - r, -hw, -hh - r);
+    const g = new THREE.ExtrudeGeometry(sh, {
+      depth,
+      bevelEnabled: true,
+      bevelThickness: r,
+      bevelSize: r,
+      bevelSegments: 2,
+      curveSegments: 3,
+    });
+    g.translate(0, 0, -depth * 0.5);
+    return place(g, x, y, z, rx, ry, rz);
+  }
+
+  function capsuleGeo(r, len, capSegs = 6, radSegs = 12, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    return place(new THREE.CapsuleGeometry(r, Math.max(0.01, len), capSegs, radSegs), x, y, z, rx, ry, rz);
+  }
+
+  function cylGeo(rt, rb, h, seg = 16, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     return place(new THREE.CylinderGeometry(rt, rb, h, seg), x, y, z, rx, ry, rz);
   }
 
-  function coneGeo(r, h, seg = 12, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  function coneGeo(r, h, seg = 16, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     return place(new THREE.ConeGeometry(r, h, seg), x, y, z, rx, ry, rz);
   }
 
-  function sphereGeo(r, ws = 12, hs = 8, x = 0, y = 0, z = 0) {
+  function sphereGeo(r, ws = 16, hs = 12, x = 0, y = 0, z = 0) {
     return place(new THREE.SphereGeometry(r, ws, hs), x, y, z);
+  }
+
+  function makeContactShadow(rx = 0.8, rz = 0.8, x = 0, y = 0.012, z = 0, opacity = 0.22) {
+    const g = new THREE.PlaneGeometry(rx * 2, rz * 2);
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.ShaderMaterial({
+      vertexShader: CONTACT_SHADOW_VERT,
+      fragmentShader: CONTACT_SHADOW_FRAG,
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTheme: sharedUniforms.uTheme,
+        uOpacity: { value: opacity },
+      },
+    });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    return mesh;
   }
 
   function HoloMaterial({
     base = PALETTE.paper,
-    accent = PALETTE.lilac,
-    iridescence = 0.55,
+    accent = PALETTE.sakura,
+    iridescence = 0.42,
     opacity = 1,
     glow = 0,
-    inkRim = 0.55,
+    inkRim = 0.42,
     side = THREE.FrontSide,
     transparent = false,
   } = {}) {
@@ -437,6 +555,8 @@ export function createKit(THREE, BufferGeometryUtils) {
         uTilt: sharedUniforms.uTilt,
         uTheme: sharedUniforms.uTheme,
         uLightDir: sharedUniforms.uLightDir,
+        uSunColor: sharedUniforms.uSunColor,
+        uFillColor: sharedUniforms.uFillColor,
         uBase: { value: new THREE.Color(base) },
         uAccent: { value: new THREE.Color(accent) },
         uIridescence: { value: iridescence },
@@ -449,88 +569,95 @@ export function createKit(THREE, BufferGeometryUtils) {
     return mat;
   }
 
-  function InkMaterial({ color = PALETTE.ink, darkColor = 0x263560, opacity = 1, side = THREE.FrontSide } = {}) {
-    const mat = new THREE.MeshBasicMaterial({
-      color,
-      transparent: opacity < 1,
-      opacity,
-      side,
-    });
-    themeCallbacks.push((isDark) => mat.color.setHex(isDark ? darkColor : color));
-    return mat;
-  }
-
-  function GlowMaterial({ color = PALETTE.sakura, opacity = 0.92, side = THREE.FrontSide } = {}) {
+  function InkMaterial({ color = 0x2b2438, darkColor = 0x221d33, opacity = 1, side = THREE.FrontSide } = {}) {
     return HoloMaterial({
       base: color,
-      accent: PALETTE.peach,
-      iridescence: 0.72,
+      accent: darkColor,
+      iridescence: 0.06,
       opacity,
-      glow: 0.85,
-      inkRim: 0.12,
+      inkRim: 0.25,
       side,
       transparent: opacity < 1,
     });
   }
 
-  function getInkLineMat(color = PALETTE.ink, opacity = 0.9) {
+  function GlowMaterial({ color = PALETTE.yamabuki, opacity = 0.94, side = THREE.FrontSide } = {}) {
+    return HoloMaterial({
+      base: color,
+      accent: PALETTE.kaki,
+      iridescence: 0.55,
+      opacity,
+      glow: 0.85,
+      inkRim: 0.08,
+      side,
+      transparent: opacity < 1,
+    });
+  }
+
+  function getInkLineMat(color = PALETTE.ink, opacity = 0.42) {
     const mat = new THREE.LineBasicMaterial({
       color,
-      transparent: opacity < 1,
+      transparent: true,
       opacity,
     });
     inkLineMaterials.push({ mat, light: color, dark: PALETTE.inkDark });
     return mat;
   }
 
-  function inkEdges(geometry, thresholdAngle = 24, color = PALETTE.ink, opacity = 0.88) {
+  function inkEdges(geometry, thresholdAngle = 32, color = PALETTE.ink, opacity = 0.42) {
     const edgesGeo = new THREE.EdgesGeometry(geometry, thresholdAngle);
     const mat = getInkLineMat(color, opacity);
     return new THREE.LineSegments(edgesGeo, mat);
   }
 
-  function makeMerged(geos, material, { edges = true, threshold = 24, edgeColor = PALETTE.ink, stopId = null } = {}) {
+  function makeMerged(geos, material, { edges = false, threshold = 32, edgeColor = PALETTE.ink, edgeOpacity = 0.42, stopId = null } = {}) {
     const geo = mergeGeos(geos);
     const mesh = new THREE.Mesh(geo, material);
     if (stopId) mesh.userData.stopId = stopId;
     if (!edges) return { mesh, lines: null };
-    const lines = inkEdges(geo, threshold, edgeColor);
+    const lines = inkEdges(geo, threshold, edgeColor, edgeOpacity);
     mesh.add(lines);
     return { mesh, lines };
   }
 
   function makeBaseDisc(radius = 4.9, accentHex = PALETTE.tokyo) {
     const g = new THREE.Group();
-    const topGeo = new THREE.CylinderGeometry(radius, radius * 0.96, 0.32, 48);
-    topGeo.translate(0, -0.16, 0);
-    // Clean matte platform-white base so holographic hero landmarks pop
+    // Smooth bevelled kinari washi plinth (LatheGeometry with rounded shoulder lip)
+    const pts = [
+      new THREE.Vector2(0, -0.34),
+      new THREE.Vector2(radius * 0.94, -0.34),
+      new THREE.Vector2(radius * 0.985, -0.26),
+      new THREE.Vector2(radius, -0.07),
+      new THREE.Vector2(radius * 0.992, -0.015),
+      new THREE.Vector2(radius * 0.97, 0.0),
+      new THREE.Vector2(0, 0.0),
+    ];
+    const topGeo = new THREE.LatheGeometry(pts, 56);
     const baseMat = HoloMaterial({
-      base: 0xf7f7f5,
-      accent: 0xf0f2f7,
-      iridescence: 0.06,
-      inkRim: 0.42,
+      base: PALETTE.paper,
+      accent: 0xf4e4d2,
+      iridescence: 0.04,
+      inkRim: 0.22,
     });
     const baseMesh = new THREE.Mesh(topGeo, baseMat);
-    const rimLines = inkEdges(topGeo, 28, PALETTE.ink, 0.72);
-    baseMesh.add(rimLines);
     g.add(baseMesh);
 
-    // Thin Shinkansen-style accent ring around platform rim
-    const ringGeo = new THREE.TorusGeometry(radius * 0.992, 0.036, 8, 56);
+    // Delicate line-colour accent inlay ring around plinth edge
+    const ringGeo = new THREE.TorusGeometry(radius * 0.988, 0.032, 10, 64);
     ringGeo.rotateX(Math.PI / 2);
-    ringGeo.translate(0, -0.02, 0);
+    ringGeo.translate(0, -0.028, 0);
     const ringMat = HoloMaterial({
       base: accentHex,
-      accent: PALETTE.mint,
-      iridescence: 0.55,
-      glow: 0.22,
-      inkRim: 0.1,
+      accent: PALETTE.yamabuki,
+      iridescence: 0.35,
+      glow: 0.16,
+      inkRim: 0.06,
     });
     g.add(new THREE.Mesh(ringGeo, ringMat));
 
     themeCallbacks.push((isDark) => {
-      baseMat.uniforms.uBase.value.setHex(isDark ? 0x1a233d : 0xf7f7f5);
-      baseMat.uniforms.uAccent.value.setHex(isDark ? 0x26345c : 0xf0f2f7);
+      baseMat.uniforms.uBase.value.setHex(isDark ? 0x261f38 : PALETTE.paper);
+      baseMat.uniforms.uAccent.value.setHex(isDark ? 0x352b4f : 0xf4e4d2);
     });
 
     return { group: g, baseMesh, baseMat, ringMat };
@@ -548,9 +675,16 @@ export function createKit(THREE, BufferGeometryUtils) {
     sharedUniforms.uLightDir.value.set(x, y, z).normalize();
   }
 
+  function setLightColors(sunHex, fillHex) {
+    if (sunHex != null) sharedUniforms.uSunColor.value.setHex(sunHex);
+    if (fillHex != null) sharedUniforms.uFillColor.value.setHex(fillHex);
+  }
+
   function setTheme(theme) {
     const isDark = theme === 'dark';
     sharedUniforms.uTheme.value = isDark ? 1 : 0;
+    sharedUniforms.uSunColor.value.setHex(isDark ? 0xffcf94 : 0xffe1b5);
+    sharedUniforms.uFillColor.value.setHex(isDark ? 0x3a2c5a : 0x7d6596);
     for (const item of inkLineMaterials) {
       item.mat.color.setHex(isDark ? item.dark : item.light);
     }
@@ -590,7 +724,10 @@ export function createKit(THREE, BufferGeometryUtils) {
     mergeGeos,
     makeMerged,
     makeBaseDisc,
+    makeContactShadow,
     boxGeo,
+    rboxGeo,
+    capsuleGeo,
     cylGeo,
     coneGeo,
     sphereGeo,
@@ -598,6 +735,7 @@ export function createKit(THREE, BufferGeometryUtils) {
     setTime,
     setTilt,
     setLightDir,
+    setLightColors,
     setTheme,
     disposeObject,
   };
@@ -714,7 +852,9 @@ export function mountHero(el, options = {}) {
   let trailWalkedTotalIdx = 0;
   let trailTimeUniform = null;
   let trailThemeUniform = null;
+  let trailViewportUniform = null;
   let trailPinAttr = null;
+  let trailPinTileAttr = null;
   let trailPinTex = null;
   let compactMode = false;
   let pendingGesture = null;
@@ -807,29 +947,36 @@ export function mountHero(el, options = {}) {
     const isDark = currentTheme === 'dark';
     const m = (f && f.mood) || {};
     const effectiveNight = isDark || Boolean(m.night);
-    const skyHex = isDark
-      ? (m.darkSky ?? PALETTE.darkBg)
-      : (m.sky ?? (m.night ? 0x161d38 : PALETTE.paper));
-    const light = m.lightDir || (effectiveNight ? [-0.35, 0.72, 0.65] : [0.55, 0.85, 0.65]);
-    return { skyHex, light, effectiveNight };
+    const kind = effectiveNight ? 'night' : (m.kind || 'sunset');
+    // Fog color matches the warm lower horizon of the Yūyake CSS gradient (never stark white!)
+    const fogHex = effectiveNight
+      ? (m.darkFog ?? m.darkSky ?? 0x1e1a36)
+      : (m.fog ?? (kind === 'dawn' ? 0xf5d6bc : kind === 'day' ? 0xf6dfc2 : 0xeca070));
+    const light = m.lightDir || (effectiveNight ? [-0.42, 0.62, 0.66] : [0.78, 0.44, 0.52]);
+    const sunHex = effectiveNight ? (m.sunColor ?? 0xffcb8c) : (m.sunColor ?? (kind === 'sunset' ? 0xffd79e : 0xffe6bf));
+    const fillHex = effectiveNight ? (m.fillColor ?? 0x3b2c5c) : (m.fillColor ?? 0x7f6396);
+    return { fogHex, light, effectiveNight, kind, sunHex, fillHex };
   }
 
   function applySceneBackground(snap = true) {
     if (!threeScene || !THREE) return;
-    const { skyHex, light, effectiveNight } = computeMood(goalMood);
-    if (!skyCol) skyCol = new THREE.Color(skyHex);
-    if (!goalSkyCol) goalSkyCol = new THREE.Color(skyHex);
-    goalSkyCol.setHex(skyHex);
+    const { fogHex, light, effectiveNight, kind, sunHex, fillHex } = computeMood(goalMood);
+    slot.dataset.mood = kind;
+    if (!skyCol) skyCol = new THREE.Color(fogHex);
+    if (!goalSkyCol) goalSkyCol = new THREE.Color(fogHex);
+    goalSkyCol.setHex(fogHex);
     goalLightDir = [...light];
     if (snap) {
       skyCol.copy(goalSkyCol);
       currentLightDir = [...goalLightDir];
     }
-    threeScene.background = skyCol;
-    threeScene.fog = new THREE.FogExp2(skyCol.getHex(), 0.02);
+    // Transparent WebGL canvas lets the Yūyake sky CSS gradient shine seamlessly behind the 3D diorama
+    threeScene.background = null;
+    threeScene.fog = new THREE.FogExp2(skyCol.getHex(), compactMode ? 0.022 : 0.012);
     if (kit) {
       kit.setTheme(effectiveNight ? 'dark' : 'light');
       kit.setLightDir(currentLightDir[0], currentLightDir[1], currentLightDir[2]);
+      kit.setLightColors(sunHex, fillHex);
     }
     if (activeScene && typeof activeScene.setTheme === 'function') {
       activeScene.setTheme(effectiveNight ? 'dark' : 'light');
@@ -843,11 +990,11 @@ export function mountHero(el, options = {}) {
     if (!renderer || !camera || sharedRendererOwner !== slot) return;
     const w = Math.max(1, canvasWrap.clientWidth || slot.clientWidth || 360);
     const h = Math.max(1, canvasWrap.clientHeight || slot.clientHeight || 225);
+    if (trailViewportUniform) trailViewportUniform.value.set(w, h);
     if (w === lastW && h === lastH) return;
     lastW = w;
     lastH = h;
-    const coarse = isCoarsePointer();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -887,7 +1034,9 @@ export function mountHero(el, options = {}) {
     trailWalkedTotalIdx = 0;
     trailTimeUniform = null;
     trailThemeUniform = null;
+    trailViewportUniform = null;
     trailPinAttr = null;
+    trailPinTileAttr = null;
   }
 
   function syncTrailVisuals() {
@@ -896,11 +1045,18 @@ export function mountHero(el, options = {}) {
       const count = segs <= 0 ? 0 : Math.min(trailWalkedTotalIdx, Math.floor((segs / 56) * trailWalkedTotalIdx / 3) * 3);
       trailWalkedGeo.setDrawRange(0, count);
     }
-    if (trailPinAttr && trailStops.length) {
+    if (trailPinAttr && trailPinTileAttr && trailStops.length) {
       const activeIdx = Math.round(trailProgress * (trailStops.length - 1));
+      const nextIdx = Math.min(trailStops.length - 1, activeIdx + 1);
       for (let i = 0; i < trailStops.length; i++) {
-        trailPinAttr.setX(i, i === activeIdx ? 1 : 0);
+        const isCur = i === activeIdx;
+        const isNext = !isCur && i === nextIdx;
+        // Show numbers ONLY for current and next stop; all other stops are quiet washi dots (tile 0)
+        const tileId = (isCur || isNext) ? ((i % 15) + 1) : 0;
+        trailPinTileAttr.setXY(i, tileId % 4, 3 - Math.floor(tileId / 4));
+        trailPinAttr.setX(i, isCur ? 1.0 : isNext ? 0.5 : 0.0);
       }
+      trailPinTileAttr.needsUpdate = true;
       trailPinAttr.needsUpdate = true;
     }
   }
@@ -947,22 +1103,23 @@ export function mountHero(el, options = {}) {
     trailGroup = new THREE.Group();
     trailTimeUniform = { value: simTime };
     trailThemeUniform = { value: currentTheme === 'dark' ? 1 : 0 };
+    trailViewportUniform = { value: new THREE.Vector2(Math.max(120, canvasWrap.clientWidth || 360), Math.max(120, canvasWrap.clientHeight || 225)) };
 
-    // 1. Remaining unwalked trail: crisp dotted Prussian-ink ribbon (1 draw call)
-    const dotGeo = new THREE.TubeGeometry(trailCurve, 56, 0.072, 6, false);
+    // 1. Remaining unwalked trail: fine dotted sumi-washi map ribbon (1 draw call)
+    const dotGeo = new THREE.TubeGeometry(trailCurve, 56, 0.036, 8, false);
     const dotMat = new THREE.ShaderMaterial({
       vertexShader: DOTTED_TRAIL_VERT,
       fragmentShader: DOTTED_TRAIL_FRAG,
       transparent: true,
       uniforms: {
         uTheme: trailThemeUniform,
-        uDashCount: { value: Math.max(12, Math.round(trailCurve.getLength() * 5.2)) },
+        uDashCount: { value: Math.max(14, Math.round(trailCurve.getLength() * 5.8)) },
       },
     });
     trailGroup.add(new THREE.Mesh(dotGeo, dotMat));
 
-    // 2. Walked trail (0 -> trailProgress): thicker holo gradient sakura -> lilac ribbon (1 draw call)
-    trailWalkedGeo = new THREE.TubeGeometry(trailCurve, 56, 0.098, 6, false);
+    // 2. Walked trail (0 -> trailProgress): warm yamabuki -> kaki -> sakura ribbon (1 draw call)
+    trailWalkedGeo = new THREE.TubeGeometry(trailCurve, 56, 0.052, 8, false);
     trailWalkedTotalIdx = trailWalkedGeo.index ? trailWalkedGeo.index.count : trailWalkedGeo.attributes.position.count;
     const walkedMat = new THREE.ShaderMaterial({
       vertexShader: DOTTED_TRAIL_VERT,
@@ -972,21 +1129,16 @@ export function mountHero(el, options = {}) {
     });
     trailGroup.add(new THREE.Mesh(trailWalkedGeo, walkedMat));
 
-    // 3. Numbered camera-facing station-pin billboard sprites in day colour + pulsing active pin (1 draw call!)
+    // 3. Quiet screen-sized station dots (~18px washi disc + thin line ring; numbers ONLY for current & next!)
     const pinCount = trailStops.length;
     const lineHex = DAY_TO_COLOR[currentDay] || '#0072bc';
     trailPinTex = makePinAtlasTexture(THREE, lineHex);
-    const quadGeo = new THREE.PlaneGeometry(0.56, 0.56);
+    const quadGeo = new THREE.PlaneGeometry(1, 1);
     const tileArr = new Float32Array(pinCount * 2);
     const activeArr = new Float32Array(pinCount);
-    for (let i = 0; i < pinCount; i++) {
-      const n = i % 16;
-      tileArr[i * 2] = n % 4;
-      tileArr[i * 2 + 1] = 3 - Math.floor(n / 4);
-      activeArr[i] = 0;
-    }
-    quadGeo.setAttribute('aTile', new THREE.InstancedBufferAttribute(tileArr, 2));
+    trailPinTileAttr = new THREE.InstancedBufferAttribute(tileArr, 2);
     trailPinAttr = new THREE.InstancedBufferAttribute(activeArr, 1);
+    quadGeo.setAttribute('aTile', trailPinTileAttr);
     quadGeo.setAttribute('aActive', trailPinAttr);
 
     const pinMat = trailPinTex
@@ -995,9 +1147,10 @@ export function mountHero(el, options = {}) {
           fragmentShader: PIN_FRAG,
           transparent: true,
           depthTest: true,
-          uniforms: { uMap: { value: trailPinTex }, uTime: trailTimeUniform },
+          depthWrite: false,
+          uniforms: { uMap: { value: trailPinTex }, uTime: trailTimeUniform, uViewport: trailViewportUniform },
         })
-      : kit.HoloMaterial({ base: 0xffffff, accent: PALETTE.tokyo, iridescence: 0.35, inkRim: 0.7 });
+      : kit.HoloMaterial({ base: PALETTE.paper, accent: PALETTE.tokyo, iridescence: 0.25, inkRim: 0.4 });
 
     const pinInst = new THREE.InstancedMesh(quadGeo, pinMat, pinCount);
     pinInst.userData.trailStops = trailStops;
@@ -1005,7 +1158,7 @@ export function mountHero(el, options = {}) {
     const dummy = new THREE.Object3D();
     for (let i = 0; i < pinCount; i++) {
       const p = trailPoints[Math.min(i, trailPoints.length - 1)];
-      dummy.position.set(p.x, p.y + 0.36, p.z);
+      dummy.position.set(p.x, p.y + 0.16, p.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
@@ -1021,6 +1174,12 @@ export function mountHero(el, options = {}) {
     }
   }
 
+  function coupleScaleForDay() {
+    if (activeSceneId === 'flight-out' || activeSceneId === 'flight-home') return 0.44;
+    if (currentDay === 'j11') return 0.42; // fits smoothly under Fushimi Inari torii arches!
+    return 0.62;
+  }
+
   async function ensureCouple() {
     if (!coupleEnabled || !THREE || !threeScene || !kit || destroyed) return;
     if (!coupleMod) {
@@ -1028,10 +1187,9 @@ export function mountHero(el, options = {}) {
     }
     if (destroyed || !coupleEnabled || coupleInst) return;
     const isGlobe = activeSceneId === 'flight-out' || activeSceneId === 'flight-home';
-    // Storybook protagonist scale (~1.8-2.0x diorama scale) so Mykola & Киця read warmly in hero & 140px band!
     coupleInst = coupleMod.createCouple(THREE, kit, {
       theme: currentTheme,
-      scale: isGlobe ? 0.5 : 0.92,
+      scale: coupleScaleForDay(),
     });
     threeScene.add(coupleInst.group);
     if (trailCurve) {
@@ -1157,43 +1315,43 @@ export function mountHero(el, options = {}) {
     let effGoalTarget = override?.target || goalTarget;
 
     if (compactMode && coupleInst && coupleInst.group.visible) {
-      // Compact 390x140 band: frame storybook couple at ~50-55% band height, centred-left of travel direction!
+      // Compact 390x140 band: warm 3/4 view framing couple & upcoming landmark along the trail
       const cp = coupleInst.group.position;
       let leadX = 0.65;
       if (trailCurve) {
         const tan = trailCurve.getTangentAt(Math.max(0.01, Math.min(0.99, trailProgress)));
-        leadX = tan.x >= 0 ? 0.85 : -0.85;
+        leadX = tan.x >= 0 ? 0.72 : -0.72;
       }
-      effGoalPos = [cp.x + leadX * 0.45, cp.y + 2.05, cp.z + 5.2];
-      effGoalTarget = [cp.x + leadX * 0.65, cp.y + 0.96, cp.z];
-    } else if (coupleInst && coupleEnabled && coupleInst.group.visible && trailCurve) {
-      // Gentle camera follow (~26%) along active trail while preserving iconic landmark composition
+      effGoalPos = [cp.x + leadX * 0.75, cp.y + 1.75, cp.z + 4.35];
+      effGoalTarget = [cp.x + leadX * 0.45, cp.y + 0.68, cp.z - 0.15];
+    } else if (coupleInst && coupleEnabled && coupleInst.group.visible && trailCurve && currentDay !== 'j11') {
+      // Gentle camera follow (~20%) along active trail while preserving iconic landmark composition
       const cp = coupleInst.group.position;
       effGoalTarget = [
-        effGoalTarget[0] * 0.72 + cp.x * 0.28,
-        effGoalTarget[1] * 0.76 + (cp.y + 0.85) * 0.24,
-        effGoalTarget[2] * 0.72 + cp.z * 0.28,
+        effGoalTarget[0] * 0.78 + cp.x * 0.22,
+        effGoalTarget[1] * 0.82 + (cp.y + 0.65) * 0.18,
+        effGoalTarget[2] * 0.78 + cp.z * 0.22,
       ];
       effGoalPos = [
-        effGoalPos[0] * 0.84 + (cp.x + 0.5) * 0.16,
-        effGoalPos[1] * 0.88 + (cp.y + 3.4) * 0.12,
-        effGoalPos[2] * 0.84 + (cp.z + 7.2) * 0.16,
+        effGoalPos[0] * 0.86 + (cp.x + 0.45) * 0.14,
+        effGoalPos[1] * 0.88 + (cp.y + 3.1) * 0.12,
+        effGoalPos[2] * 0.86 + (cp.z + 6.8) * 0.14,
       ];
     }
 
-    const omega = compactMode ? 6.5 : 3.9;
+    const omega = compactMode ? 6.2 : 3.8;
     for (let i = 0; i < 3; i++) {
       [camPos[i], camPosV[i]] = springStep(camPos[i], camPosV[i], effGoalPos[i], omega, dt);
       [camTarget[i], camTargetV[i]] = springStep(camTarget[i], camTargetV[i], effGoalTarget[i], omega, dt);
     }
 
-    // Smooth per-day mood sky, light-dir & compact-mode atmospheric depth fog
+    // Smooth per-day mood fog, light-dir & compact-mode atmospheric depth
     if (skyCol && goalSkyCol) {
       const k = 1 - Math.exp(-4.2 * Math.max(0.016, dt));
       skyCol.lerp(goalSkyCol, k);
       if (threeScene.fog) {
         threeScene.fog.color.copy(skyCol);
-        const wantFog = compactMode ? 0.048 : 0.019;
+        const wantFog = compactMode ? 0.022 : 0.012;
         threeScene.fog.density += (wantFog - threeScene.fog.density) * k;
       }
       for (let i = 0; i < 3; i++) currentLightDir[i] += (goalLightDir[i] - currentLightDir[i]) * k;
@@ -1569,6 +1727,7 @@ export function mountHero(el, options = {}) {
         }
       } else if (activeScene) {
         if (typeof activeScene.setDay === 'function') activeScene.setDay(currentDay);
+        if (coupleInst) coupleInst.group.scale.setScalar(coupleScaleForDay());
         setCameraGoal(getFocusPoint(activeScene, currentDay, currentFocus));
         if (isReducedMotion()) renderOneFrame(performance.now(), 0);
       }
@@ -1801,7 +1960,7 @@ export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {})
         <div class="c3d-trans-stage">
           <div class="c3d-poster">${poster(home ? 'flight-home' : 'flight-out', { theme })}</div>
           <svg viewBox="0 0 640 400" style="position:absolute;inset:0;width:100%;height:100%;z-index:4">
-            <path class="c3d-trans-arc" d="${home ? 'M522 264 Q320 82 118 240' : 'M120 264 Q320 82 522 238'}" fill="none" stroke="#ff8fb1" stroke-width="5" stroke-linecap="round"/>
+            <path class="c3d-trans-arc" d="${home ? 'M522 264 Q320 82 118 240' : 'M120 264 Q320 82 522 238'}" fill="none" stroke="#f6c555" stroke-width="5" stroke-linecap="round"/>
           </svg>
           <div class="c3d-trans-label">
             <span>${safeFrom || (home ? 'HND' : 'MUC')} → ${safeTo || (home ? 'MUC' : 'HND')}</span>
@@ -1821,10 +1980,10 @@ export function playTransition(kind = 'shinkansen', { from = '', to = '' } = {})
           </div>
           <div class="c3d-trans-train">
             <svg viewBox="0 0 640 400" style="width:100%;height:100%">
-              <path d="M18 214 H392 C464 214 524 236 574 266 C584 272 578 282 560 282 H18 Z" fill="#f7f7f5" stroke="#1d2a4d" stroke-width="3.2"/>
+              <path d="M18 214 H392 C464 214 524 236 574 266 C584 272 578 282 560 282 H18 Z" fill="#fbf4e8" stroke="#1c1c24" stroke-width="2.6"/>
               <path d="M18 254 H542" stroke="#0072bc" stroke-width="8"/>
-              <path d="M18 266 H522" stroke="#9ff3e0" stroke-width="3"/>
-              <path d="M396 226 C428 226 456 236 476 248 H396 Z" fill="#b9a6ff" stroke="#1d2a4d" stroke-width="2"/>
+              <path d="M18 266 H522" stroke="#f6c555" stroke-width="3"/>
+              <path d="M396 226 C428 226 456 236 476 248 H396 Z" fill="#5b3a6e" stroke="#1c1c24" stroke-width="1.8"/>
             </svg>
           </div>
           <div class="c3d-trans-label">

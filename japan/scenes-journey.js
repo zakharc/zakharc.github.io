@@ -35,16 +35,15 @@ void main() {
   float gLon = smoothstep(0.965, 0.994, abs(cos(lon * 6.0)));
   float grid = max(gLat, gLon) * 0.16;
 
-  vec3 dayOcean = mix(vec3(0.76, 0.85, 0.97), vec3(0.62, 0.94, 0.88), fresnel * 0.45);
-  vec3 nightOcean = vec3(0.11, 0.16, 0.30);
-  vec3 col = mix(nightOcean, dayOcean, dayMask * mix(1.0, 0.58, uTheme));
-  // Subtle graticule & crisp terminator twilight band
-  col = mix(col, vec3(0.114, 0.165, 0.302), grid * mix(0.65, 0.25, uTheme));
-  col += vec3(1.0, 0.56, 0.69) * twilight * 0.52;
-  col += vec3(0.72, 0.65, 1.0) * fresnel * (0.34 + uTheme * 0.26);
-  // Subtle Prussian-ink horizon rim
-  float rim = smoothstep(0.74, 0.94, 1.0 - clamp(dot(N, V), 0.0, 1.0));
-  col = mix(col, mix(vec3(0.114, 0.165, 0.302), vec3(0.78, 0.85, 1.0), uTheme), rim * 0.52);
+  vec3 dayOcean = mix(vec3(0.42, 0.56, 0.78), vec3(0.95, 0.76, 0.80), fresnel * 0.42);
+  vec3 nightOcean = vec3(0.11, 0.13, 0.25);
+  vec3 col = mix(nightOcean, dayOcean, dayMask * mix(1.0, 0.56, uTheme));
+  // Subtle graticule & warm Yūyake kaki-yamabuki terminator twilight band
+  col = mix(col, vec3(0.20, 0.16, 0.30), grid * mix(0.45, 0.22, uTheme));
+  col += vec3(0.95, 0.58, 0.26) * twilight * 0.58;
+  col += vec3(0.96, 0.76, 0.54) * fresnel * (0.28 + uTheme * 0.22);
+  float rim = smoothstep(0.80, 0.96, 1.0 - clamp(dot(N, V), 0.0, 1.0));
+  col = mix(col, mix(vec3(0.24, 0.18, 0.34), vec3(0.92, 0.82, 0.86), uTheme), rim * 0.32);
   col = clamp(col, 0.0, 1.0);
   gl_FragColor = vec4(col, 1.0);
 }
@@ -98,37 +97,34 @@ function isLand(lat, lng) {
 function buildHimejiKobe(THREE, kit) {
   const {
     PALETTE, HoloMaterial, InkMaterial,
-    makeMerged, makeBaseDisc, boxGeo, cylGeo, coneGeo, mergeGeos, inkEdges,
+    makeMerged, makeBaseDisc, makeContactShadow, boxGeo, rboxGeo, cylGeo, coneGeo, mergeGeos,
   } = kit;
 
   const group = new THREE.Group();
   group.add(makeBaseDisc(4.9, PALETTE.osaka).group);
 
-  const matteMat = HoloMaterial({ base: 0xffffff, accent: 0xf0f4fc, iridescence: 0.14, inkRim: 0.68 });
-  const roofMat = HoloMaterial({ base: 0xcfd9f3, accent: PALETTE.lilac, iridescence: 0.82, glow: 0.16, inkRim: 0.72 });
-  const graniteMat = HoloMaterial({ base: 0xc8ceda, accent: 0xb4bdd0, iridescence: 0.12, inkRim: 0.56 });
-  const inkMat = InkMaterial({ color: PALETTE.ink, darkColor: 0x223059 });
-  const kobeMat = HoloMaterial({ base: 0xf05248, accent: PALETTE.sakura, iridescence: 0.84, glow: 0.28, inkRim: 0.56 });
+  const matteMat = HoloMaterial({ base: PALETTE.gofun, accent: 0xf4e4d6, iridescence: 0.08, inkRim: 0.34 });
+  const roofMat = HoloMaterial({ base: 0x524c74, accent: PALETTE.sakura, iridescence: 0.36, glow: 0.08, inkRim: 0.36 });
+  const graniteMat = HoloMaterial({ base: 0xd4c6b8, accent: 0xbfa99a, iridescence: 0.06, inkRim: 0.30 });
+  const inkMat = InkMaterial({ color: 0x2b2438, darkColor: 0x201b30 });
+  const kobeMat = HoloMaterial({ base: 0xd94238, accent: PALETTE.yamabuki, iridescence: 0.44, glow: 0.20, inkRim: 0.34 });
   const waterMat = HoloMaterial({
-    base: 0x6798dc, accent: PALETTE.mint, iridescence: 0.82, opacity: 0.86, glow: 0.18, inkRim: 0.2, transparent: true,
+    base: 0x4f74ab, accent: PALETTE.kaki, iridescence: 0.54, opacity: 0.86, glow: 0.14, inkRim: 0.14, transparent: true,
   });
-  // Traditional Children's Day Koinobori palette: Black (Magoi), Red (Higoi), Blue (Kogoi) with holo sheen
   const carpMats = [
-    HoloMaterial({ base: 0x1c2848, accent: PALETTE.lilac, iridescence: 0.68, glow: 0.16, inkRim: 0.55 }),
-    HoloMaterial({ base: 0xe63f52, accent: PALETTE.sakura, iridescence: 0.74, glow: 0.22, inkRim: 0.52 }),
-    HoloMaterial({ base: 0x1b78cc, accent: PALETTE.mint, iridescence: 0.74, glow: 0.2, inkRim: 0.52 }),
+    HoloMaterial({ base: 0x272438, accent: PALETTE.murasaki, iridescence: 0.36, glow: 0.10, inkRim: 0.32 }),
+    HoloMaterial({ base: 0xd93c46, accent: PALETTE.kaki, iridescence: 0.42, glow: 0.14, inkRim: 0.32 }),
+    HoloMaterial({ base: 0x2268a8, accent: PALETTE.yamabuki, iridescence: 0.40, glow: 0.12, inkRim: 0.32 }),
   ];
 
-  // Refined lighter granite-grey sloped ishigaki stone base with Prussian ink edges (-0.95, 0, -0.5)
   const hx = -0.95, hz = -0.5;
   const { mesh: stoneBase } = makeMerged([
     cylGeo(1.18, 1.54, 0.66, 4, hx, 0.33, hz, 0, Math.PI / 4),
     cylGeo(0.62, 0.84, 0.46, 4, hx - 1.15, 0.23, hz + 0.44, 0, Math.PI / 4),
-    boxGeo(0.62, 0.3, 0.36, hx - 0.68, 0.54, hz + 0.24, 0, -0.35),
-  ], graniteMat, { threshold: 22, stopId: 'j6-02' });
-  group.add(stoneBase);
+    rboxGeo(0.62, 0.30, 0.36, 0.04, hx - 0.68, 0.54, hz + 0.24, 0, -0.35),
+  ], graniteMat, { edges: false, stopId: 'j6-02' });
+  group.add(stoneBase, makeContactShadow(1.65, 1.55, hx, 0.014, hz, 0.22));
 
-  // 4 assembling White Heron main-keep tiers (stacked curved eaves + gables + bold ink outlines)
   const floorDefs = [
     { y: 0.66, w: 1.84, h: 0.48, r: 1.72, delay: 0.0 },
     { y: 1.26, w: 1.46, h: 0.44, r: 1.42, delay: 0.32 },
@@ -137,51 +133,46 @@ function buildHimejiKobe(THREE, kit) {
   ];
   const floors = floorDefs.map((f, idx) => {
     const fg = new THREE.Group();
-    const wallGeos = [boxGeo(f.w, f.h, f.w * 0.92, hx, f.h * 0.5, hz)];
-    // Triangular chidori-hafu & curved kara-hafu gables protruding cleanly on front & side
+    const wallGeos = [rboxGeo(f.w, f.h, f.w * 0.92, 0.045, hx, f.h * 0.5, hz)];
     if (idx < 3) {
       wallGeos.push(coneGeo(f.w * 0.34, 0.32, 4, hx, f.h + 0.08, hz + f.w * 0.45, 0, Math.PI / 4));
       wallGeos.push(coneGeo(f.w * 0.26, 0.26, 4, hx + f.w * 0.44, f.h + 0.05, hz, 0, Math.PI / 4));
     }
-    const { mesh: wMesh } = makeMerged(wallGeos, matteMat, { edges: idx < 2, threshold: 20, stopId: 'j6-02' });
+    const { mesh: wMesh } = makeMerged(wallGeos, matteMat, { edges: false, stopId: 'j6-02' });
 
-    // Sweeping two-stage flared heron-wing roof + upturned corner eaves
     const rGeos = [
       cylGeo(f.r * 0.72, f.r * 1.06, 0.12, 4, hx, f.h + 0.04, hz, 0, Math.PI / 4),
       cylGeo(f.r * 0.48, f.r * 0.78, 0.22, 4, hx, f.h + 0.19, hz, 0, Math.PI / 4),
     ];
     if (idx === 3) {
       rGeos.push(
-        boxGeo(0.56, 0.09, 0.12, hx, f.h + 0.34, hz),
-        coneGeo(0.09, 0.28, 6, hx - 0.25, f.h + 0.44, hz, 0, 0, 0.18),
-        coneGeo(0.09, 0.28, 6, hx + 0.25, f.h + 0.44, hz, 0, 0, -0.18),
+        rboxGeo(0.56, 0.09, 0.12, 0.02, hx, f.h + 0.34, hz),
+        coneGeo(0.09, 0.28, 8, hx - 0.25, f.h + 0.44, hz, 0, 0, 0.18),
+        coneGeo(0.09, 0.28, 8, hx + 0.25, f.h + 0.44, hz, 0, 0, -0.18),
       );
     }
-    const { mesh: rMesh } = makeMerged(rGeos, roofMat, { edges: idx < 3, threshold: 20, stopId: 'j6-02' });
+    const { mesh: rMesh } = makeMerged(rGeos, roofMat, { edges: idx < 2, threshold: 34, edgeOpacity: 0.30, stopId: 'j6-02' });
     fg.add(wMesh, rMesh);
     fg.position.y = f.y;
     group.add(fg);
     return { g: fg, targetY: f.y, delay: f.delay };
   });
 
-  // Unmistakable Children's Day Koinobori: tall pole + spinning golden pinwheel + 3 sculpted carp (black/red/blue)
   const px = -3.35, pz = 1.05;
   const { mesh: poleMesh } = makeMerged([
-    cylGeo(0.036, 0.052, 3.45, 8, px, 1.72, pz),
-    // Golden yaguruma finial orb & spoked wheel at top
-    cylGeo(0.16, 0.16, 0.04, 10, px, 3.48, pz, Math.PI / 2),
+    cylGeo(0.036, 0.052, 3.45, 10, px, 1.72, pz),
+    cylGeo(0.16, 0.16, 0.04, 14, px, 3.48, pz, Math.PI / 2),
   ], inkMat, { edges: false });
   group.add(poleMesh);
 
   const carps = [];
   const carpSpecs = [
-    { y: 3.05, len: 1.48, r: 0.165 }, // Black Magoi (father carp)
-    { y: 2.54, len: 1.22, r: 0.14 },  // Red Higoi (mother carp)
-    { y: 2.08, len: 0.98, r: 0.118 }, // Blue Kogoi (child carp)
+    { y: 3.05, len: 1.48, r: 0.165 },
+    { y: 2.54, len: 1.22, r: 0.14 },
+    { y: 2.08, len: 0.98, r: 0.118 },
   ];
   carpSpecs.forEach((sp, ci) => {
-    // Sculpted carp: tapered hollow body + dorsal fin + forked tail fin
-    const body = new THREE.CylinderGeometry(sp.r * 0.32, sp.r, sp.len * 0.82, 8, 10);
+    const body = new THREE.CylinderGeometry(sp.r * 0.32, sp.r, sp.len * 0.82, 12, 10);
     body.rotateZ(-Math.PI / 2);
     body.scale(1, 1.15, 0.72);
     body.translate(sp.len * 0.41 + 0.1, 0, 0);
@@ -198,15 +189,14 @@ function buildHimejiKobe(THREE, kit) {
     }
     const mesh = new THREE.Mesh(geo, carpMats[ci]);
     mesh.position.set(px, sp.y, pz);
-    mesh.rotation.y = -0.22; // angled gracefully toward the viewer
+    mesh.rotation.y = -0.22;
     mesh.userData.stopId = 'j6-02';
     group.add(mesh);
     carps.push({ pos, baseZ, baseY, phase: ci * 1.15 });
   });
 
-  // Kobe Harbor Meriken water + Kobe Port Tower hyperboloid lattice (2.4, 0, 0.65)
   const kx = 2.4, kz = 0.65;
-  const bayGeo = new THREE.CylinderGeometry(2.0, 2.0, 0.05, 24, 1, false, -0.7, 2.35);
+  const bayGeo = new THREE.CylinderGeometry(2.0, 2.0, 0.05, 32, 1, false, -0.7, 2.35);
   bayGeo.translate(2.05, 0.025, 0.85);
   group.add(new THREE.Mesh(bayGeo, waterMat));
 
@@ -217,33 +207,32 @@ function buildHimejiKobe(THREE, kit) {
     const x0 = kx + Math.cos(a) * 0.44, z0 = kz + Math.sin(a) * 0.44;
     const x1 = kx + Math.cos(a + dir * 1.15) * 0.34, z1 = kz + Math.sin(a + dir * 1.15) * 0.34;
     const dx = x1 - x0, dy = 2.35, dz = z1 - z0;
-    const g = new THREE.CylinderGeometry(0.022, 0.024, Math.hypot(dx, dy, dz), 5);
+    const g = new THREE.CylinderGeometry(0.022, 0.024, Math.hypot(dx, dy, dz), 6);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize()));
     g.translate((x0 + x1) * 0.5, 1.18, (z0 + z1) * 0.5);
     ktGeos.push(g);
   }
   ktGeos.push(
-    cylGeo(0.42, 0.34, 0.34, 12, kx, 2.48, kz),
-    cylGeo(0.28, 0.4, 0.16, 12, kx, 2.72, kz),
-    cylGeo(0.018, 0.045, 0.62, 8, kx, 3.08, kz),
+    cylGeo(0.42, 0.34, 0.34, 16, kx, 2.48, kz),
+    cylGeo(0.28, 0.40, 0.16, 16, kx, 2.72, kz),
+    cylGeo(0.018, 0.045, 0.62, 10, kx, 3.08, kz),
   );
-  const { mesh: kobeMesh } = makeMerged(ktGeos, kobeMat, { threshold: 25, stopId: 'j6-08' });
+  const { mesh: kobeMesh } = makeMerged(ktGeos, kobeMat, { edges: false, stopId: 'j6-08' });
   group.add(kobeMesh);
 
-  // Static white architectural batch: Himeji minor keep (ko-tenshu) + Kobe maritime museum
   const { mesh: museumMesh } = makeMerged([
-    boxGeo(0.76, 0.38, 0.7, hx - 1.15, 0.65, hz + 0.44),
+    rboxGeo(0.76, 0.38, 0.70, 0.04, hx - 1.15, 0.65, hz + 0.44),
     cylGeo(0.34, 0.76, 0.22, 4, hx - 1.15, 0.92, hz + 0.44, 0, Math.PI / 4),
-    boxGeo(0.95, 0.32, 0.65, kx - 0.95, 0.16, kz + 0.95, 0, 0.3),
+    rboxGeo(0.95, 0.32, 0.65, 0.04, kx - 0.95, 0.16, kz + 0.95, 0, 0.3),
     coneGeo(0.56, 0.52, 4, kx - 0.95, 0.52, kz + 0.95, 0, 0.7),
-  ], matteMat, { threshold: 22, stopId: 'j6-08' });
+  ], matteMat, { edges: false, stopId: 'j6-08' });
   group.add(museumMesh);
 
   const focus = {
-    default: { pos: [-3.2, 3.5, 10.2], target: [-1.1, 1.8, -0.15], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
-    j6: { pos: [-3.4, 3.4, 9.6], target: [-1.35, 1.85, -0.1], mood: { sky: 0xf1f6fd, lightDir: [0.65, 0.82, 0.55] } },
-    kobe: { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
-    'j6-kobe': { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { night: true, sky: 0x1d1a3a, darkSky: 0x11152c, lightDir: [-0.5, 0.5, 0.7] } },
+    default: { pos: [-3.2, 3.5, 10.2], target: [-1.1, 1.8, -0.15], mood: { kind: 'day', fog: 0xf4d2b4, darkFog: 0x1b1933, lightDir: [0.68, 0.56, 0.52] } },
+    j6: { pos: [-3.4, 3.4, 9.6], target: [-1.35, 1.85, -0.1], mood: { kind: 'day', fog: 0xf4d2b4, darkFog: 0x1b1933, lightDir: [0.68, 0.56, 0.52] } },
+    kobe: { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { kind: 'night', night: true, fog: 0x261d3a, darkFog: 0x14172e, lightDir: [-0.5, 0.5, 0.7] } },
+    'j6-kobe': { pos: [6.8, 2.75, 5.9], target: [2.15, 1.55, 0.65], mood: { kind: 'night', night: true, fog: 0x261d3a, darkFog: 0x14172e, lightDir: [-0.5, 0.5, 0.7] } },
   };
 
   const trailAnchors = {
@@ -283,44 +272,44 @@ function buildHimejiKobe(THREE, kit) {
 function buildNara(THREE, kit) {
   const {
     PALETTE, HoloMaterial, GlowMaterial,
-    makeMerged, makeBaseDisc, boxGeo, cylGeo, coneGeo, mergeGeos,
+    makeMerged, makeBaseDisc, boxGeo, rboxGeo, capsuleGeo, cylGeo, coneGeo, mergeGeos,
   } = kit;
 
   const group = new THREE.Group();
   group.add(makeBaseDisc(4.85, PALETTE.kyoto).group);
 
-  const matteMat = HoloMaterial({ base: 0xf8f6f2, accent: 0xf1edf5, iridescence: 0.1, inkRim: 0.62 });
-  const roofMat = HoloMaterial({ base: 0x26355f, accent: PALETTE.lilac, iridescence: 0.74, glow: 0.14, inkRim: 0.68 });
-  const parkMat = HoloMaterial({ base: 0x86cfa9, accent: PALETTE.mint, iridescence: 0.25, inkRim: 0.4 });
-  const deerMat = HoloMaterial({ base: 0xd99b6a, accent: PALETTE.peach, iridescence: 0.42, inkRim: 0.62 });
-  const goldMat = HoloMaterial({ base: PALETTE.gold, accent: PALETTE.peach, iridescence: 0.86, glow: 0.28, inkRim: 0.5 });
-  const lanternMat = GlowMaterial({ color: 0xffc08c, opacity: 0.98 });
+  const matteMat = HoloMaterial({ base: PALETTE.paper, accent: 0xf4dfcc, iridescence: 0.06, inkRim: 0.32 });
+  const roofMat = HoloMaterial({ base: 0x3b355c, accent: PALETTE.murasaki, iridescence: 0.34, glow: 0.08, inkRim: 0.36 });
+  const parkMat = HoloMaterial({ base: 0x89a052, accent: PALETTE.matcha, iridescence: 0.16, inkRim: 0.24 });
+  const deerMat = HoloMaterial({ base: 0xd99662, accent: PALETTE.yamabuki, iridescence: 0.22, inkRim: 0.34 });
+  const goldMat = HoloMaterial({ base: PALETTE.yamabuki, accent: PALETTE.kaki, iridescence: 0.52, glow: 0.20, inkRim: 0.30 });
+  const lanternMat = GlowMaterial({ color: 0xf6c555, opacity: 0.98 });
   const heartMat = GlowMaterial({ color: PALETTE.me, opacity: 0.96 });
 
-  group.add(new THREE.Mesh(cylGeo(4.1, 4.35, 0.12, 32, 0, 0.06, 0.15), parkMat));
+  group.add(new THREE.Mesh(cylGeo(4.1, 4.35, 0.12, 36, 0, 0.06, 0.15), parkMat));
 
   const tx = 0, tz = -1.95;
   group.add(makeMerged([
-    boxGeo(3.35, 0.92, 1.38, tx, 0.52, tz),
-    boxGeo(2.5, 0.56, 1.06, tx, 1.48, tz),
-    ...[-1.35, -0.82, -0.28, 0.28, 0.82, 1.35].map((x) => cylGeo(0.055, 0.062, 0.92, 6, x, 0.52, tz + 0.72)),
-  ], matteMat, { threshold: 22, stopId: 'j7-04' }).mesh);
+    rboxGeo(3.35, 0.92, 1.38, 0.06, tx, 0.52, tz),
+    rboxGeo(2.50, 0.56, 1.06, 0.05, tx, 1.48, tz),
+    ...[-1.35, -0.82, -0.28, 0.28, 0.82, 1.35].map((x) => cylGeo(0.055, 0.062, 0.92, 8, x, 0.52, tz + 0.72)),
+  ], matteMat, { edges: false, stopId: 'j7-04' }).mesh);
 
   group.add(makeMerged([
-    boxGeo(3.85, 0.18, 1.72, tx, 1.05, tz),
+    rboxGeo(3.85, 0.18, 1.72, 0.04, tx, 1.05, tz),
     cylGeo(1.15, 2.32, 0.46, 4, tx, 1.24, tz, 0, Math.PI / 4),
-    boxGeo(3.05, 0.16, 1.32, tx, 1.82, tz),
+    rboxGeo(3.05, 0.16, 1.32, 0.04, tx, 1.82, tz),
     cylGeo(0.75, 1.85, 0.54, 4, tx, 2.12, tz, 0, Math.PI / 4),
-    boxGeo(0.95, 0.24, 0.32, tx, 1.52, tz + 0.68),
-  ], roofMat, { threshold: 22, stopId: 'j7-04' }).mesh);
+    rboxGeo(0.95, 0.24, 0.32, 0.04, tx, 1.52, tz + 0.68),
+  ], roofMat, { edges: true, threshold: 35, edgeOpacity: 0.32, stopId: 'j7-04' }).mesh);
 
   group.add(makeMerged([
-    coneGeo(0.11, 0.34, 6, tx - 0.92, 2.48, tz, 0, 0, 0.25),
-    coneGeo(0.11, 0.34, 6, tx + 0.92, 2.48, tz, 0, 0, -0.25),
-  ], goldMat, { threshold: 24, stopId: 'j7-04' }).mesh);
+    coneGeo(0.11, 0.34, 8, tx - 0.92, 2.48, tz, 0, 0, 0.25),
+    coneGeo(0.11, 0.34, 8, tx + 0.92, 2.48, tz, 0, 0, -0.25),
+  ], goldMat, { edges: false, stopId: 'j7-04' }).mesh);
 
   const lanGeo = mergeGeos([
-    boxGeo(0.22, 0.26, 0.22, 0, 0, 0),
+    rboxGeo(0.22, 0.26, 0.22, 0.04, 0, 0, 0),
     coneGeo(0.22, 0.14, 4, 0, 0.2, 0, 0, Math.PI / 4),
     boxGeo(0.26, 0.05, 0.26, 0, -0.15, 0),
   ]);
@@ -333,20 +322,20 @@ function buildNara(THREE, kit) {
   group.add(lanInst);
 
   const bodyProto = mergeGeos([
-    boxGeo(0.28, 0.24, 0.58, 0, 0.44, 0),
-    cylGeo(0.032, 0.024, 0.36, 6, -0.1, 0.18, 0.2),
-    cylGeo(0.032, 0.024, 0.36, 6, 0.1, 0.18, 0.2),
-    cylGeo(0.032, 0.024, 0.36, 6, -0.1, 0.18, -0.2),
-    cylGeo(0.032, 0.024, 0.36, 6, 0.1, 0.18, -0.2),
-    boxGeo(0.08, 0.08, 0.1, 0, 0.5, -0.32),
+    rboxGeo(0.28, 0.24, 0.58, 0.06, 0, 0.44, 0),
+    capsuleGeo(0.028, 0.30, 3, 6, -0.1, 0.18, 0.2),
+    capsuleGeo(0.028, 0.30, 3, 6, 0.1, 0.18, 0.2),
+    capsuleGeo(0.028, 0.30, 3, 6, -0.1, 0.18, -0.2),
+    capsuleGeo(0.028, 0.30, 3, 6, 0.1, 0.18, -0.2),
+    capsuleGeo(0.04, 0.06, 3, 6, 0, 0.50, -0.32),
   ]);
   const headProto = mergeGeos([
-    boxGeo(0.11, 0.32, 0.12, 0, 0.16, 0.02, 0.18),
-    boxGeo(0.16, 0.14, 0.26, 0, 0.34, 0.12),
-    boxGeo(0.04, 0.11, 0.06, -0.09, 0.44, 0.04, 0, 0, 0.35),
-    boxGeo(0.04, 0.11, 0.06, 0.09, 0.44, 0.04, 0, 0, -0.35),
-    cylGeo(0.012, 0.016, 0.18, 5, -0.05, 0.49, 0.06, -0.2, 0, 0.28),
-    cylGeo(0.012, 0.016, 0.18, 5, 0.05, 0.49, 0.06, -0.2, 0, -0.28),
+    capsuleGeo(0.056, 0.22, 3, 8, 0, 0.16, 0.02, 0.18),
+    rboxGeo(0.16, 0.14, 0.26, 0.045, 0, 0.34, 0.12),
+    capsuleGeo(0.024, 0.08, 2, 6, -0.09, 0.44, 0.04, 0, 0, 0.35),
+    capsuleGeo(0.024, 0.08, 2, 6, 0.09, 0.44, 0.04, 0, 0, -0.35),
+    cylGeo(0.012, 0.016, 0.18, 6, -0.05, 0.49, 0.06, -0.2, 0, 0.28),
+    cylGeo(0.012, 0.016, 0.18, 6, 0.05, 0.49, 0.06, -0.2, 0, -0.28),
   ]);
 
   const deerSpecs = [[-0.95, 1.35, 0.42], [0.55, 1.55, -0.52], [-1.75, 0.45, 1.05], [1.65, 0.72, -1.15], [0.05, 0.45, 0.08]];
@@ -390,8 +379,8 @@ function buildNara(THREE, kit) {
   }
 
   const focus = {
-    default: { pos: [-1.4, 3.3, 8.6], target: [0.0, 1.05, 0.25], mood: { sky: 0xf4faf3, darkSky: 0x121d24, lightDir: [0.6, 0.85, 0.55] } },
-    j7: { pos: [-1.4, 3.3, 8.6], target: [0.0, 1.05, 0.25], mood: { sky: 0xf4faf3, darkSky: 0x121d24, lightDir: [0.6, 0.85, 0.55] } },
+    default: { pos: [-1.4, 3.3, 8.6], target: [0.0, 1.05, 0.25], mood: { kind: 'day', fog: 0xf4d6b4, darkFog: 0x1a1a2e, lightDir: [0.68, 0.56, 0.52] } },
+    j7: { pos: [-1.4, 3.3, 8.6], target: [0.0, 1.05, 0.25], mood: { kind: 'day', fog: 0xf4d6b4, darkFog: 0x1a1a2e, lightDir: [0.68, 0.56, 0.52] } },
   };
 
   const trailAnchors = {
@@ -628,8 +617,8 @@ function buildFlight(THREE, kit, reverse = false) {
     pos: [0.0, 2.35, 9.65],
     target: [0.0, 0.35, 0.0],
     mood: reverse
-      ? { night: true, sky: 0x161c38, darkSky: 0x0e1428, lightDir: [-0.6, 0.5, 0.6] }
-      : { sky: 0xedf2fc, darkSky: 0x0f162c, lightDir: [0.6, 0.6, 0.6] },
+      ? { kind: 'night', night: true, fog: 0x201936, darkFog: 0x141a2e, lightDir: [-0.6, 0.5, 0.6] }
+      : { kind: 'sunset', fog: 0xeca978, darkFog: 0x141a2e, lightDir: [0.6, 0.55, 0.6] },
   };
   const focus = { default: camFocus, [dayKey]: camFocus };
 
@@ -669,43 +658,43 @@ function buildFlight(THREE, kit, reverse = false) {
 
 // ── 4. Shinkansen N700 Gliding Past Mount Fuji (seat E preview)
 function buildShinkansen(THREE, kit) {
-  const { PALETTE, HoloMaterial, InkMaterial, GlowMaterial, makeMerged, makeBaseDisc, boxGeo, cylGeo } = kit;
+  const { PALETTE, HoloMaterial, InkMaterial, GlowMaterial, makeMerged, makeBaseDisc, boxGeo, rboxGeo, cylGeo, sphereGeo } = kit;
   const group = new THREE.Group();
   group.add(makeBaseDisc(4.85, PALETTE.tokyo).group);
 
-  const matteMat = HoloMaterial({ base: 0xf8f8fb, accent: 0xedf2fc, iridescence: 0.14, inkRim: 0.6 });
-  const blueMat = HoloMaterial({ base: PALETTE.tokyo, accent: PALETTE.mint, iridescence: 0.72, glow: 0.22, inkRim: 0.4 });
-  const fujiBodyMat = HoloMaterial({ base: 0xc2cff4, accent: PALETTE.lilac, iridescence: 0.45, inkRim: 0.4 });
-  const fujiSnowMat = HoloMaterial({ base: 0xffffff, accent: PALETTE.sakura, iridescence: 0.55, glow: 0.16, inkRim: 0.3 });
-  const inkMat = InkMaterial({ color: PALETTE.ink, darkColor: 0x223059 });
+  const matteMat = HoloMaterial({ base: PALETTE.gofun, accent: 0xf4e4d6, iridescence: 0.08, inkRim: 0.32 });
+  const blueMat = HoloMaterial({ base: PALETTE.tokyo, accent: PALETTE.yamabuki, iridescence: 0.36, glow: 0.14, inkRim: 0.24 });
+  const fujiBodyMat = HoloMaterial({ base: 0x6f5585, accent: PALETTE.sakura, iridescence: 0.22, inkRim: 0.22 });
+  const fujiSnowMat = HoloMaterial({ base: 0xfffdf8, accent: PALETTE.yamabuki, iridescence: 0.28, glow: 0.14, inkRim: 0.16 });
+  const inkMat = InkMaterial({ color: 0x2b2338, darkColor: 0x201a30 });
   const petalMat = GlowMaterial({ color: PALETTE.sakura, opacity: 0.92 });
 
-  group.add(makeMerged([cylGeo(0.92, 2.55, 1.85, 24, 0, 0.925, -1.65)], fujiBodyMat, { threshold: 34 }).mesh);
-  group.add(makeMerged([cylGeo(0.32, 0.92, 0.8, 24, 0, 2.25, -1.65)], fujiSnowMat, { threshold: 34 }).mesh);
+  group.add(makeMerged([cylGeo(0.90, 2.58, 1.85, 36, 0, 0.925, -1.65)], fujiBodyMat, { edges: false }).mesh);
+  group.add(makeMerged([cylGeo(0.30, 0.90, 0.80, 36, 0, 2.25, -1.65)], fujiSnowMat, { edges: false }).mesh);
 
   group.add(makeMerged([
-    boxGeo(8.2, 0.24, 0.72, 0, 0.46, 1.45),
-    ...[-3.2, -1.6, 0, 1.6, 3.2].map((x) => boxGeo(0.24, 0.44, 0.44, x, 0.22, 1.45)),
-  ], inkMat, { threshold: 25 }).mesh);
+    rboxGeo(8.2, 0.24, 0.72, 0.04, 0, 0.46, 1.45),
+    ...[-3.2, -1.6, 0, 1.6, 3.2].map((x) => rboxGeo(0.24, 0.44, 0.44, 0.03, x, 0.22, 1.45)),
+  ], inkMat, { edges: false }).mesh);
 
   const trainGroup = new THREE.Group();
   trainGroup.add(makeMerged([
-    boxGeo(3.6, 0.42, 0.44, -0.3, 0.82, 1.45),
-    cylGeo(0.06, 0.24, 0.95, 10, 1.92, 0.76, 1.45, 0, 0, -Math.PI / 2),
-  ], matteMat, { threshold: 24 }).mesh);
+    rboxGeo(3.6, 0.44, 0.46, 0.09, -0.3, 0.82, 1.45),
+    cylGeo(0.05, 0.23, 0.98, 16, 1.92, 0.76, 1.45, 0, 0, -Math.PI / 2),
+  ], matteMat, { edges: false }).mesh);
   trainGroup.add(makeMerged([
-    boxGeo(4.15, 0.09, 0.46, -0.05, 0.74, 1.45),
-    boxGeo(0.5, 0.12, 0.46, 1.55, 0.92, 1.45, 0, 0, -0.25),
+    boxGeo(4.15, 0.09, 0.47, -0.05, 0.74, 1.45),
+    boxGeo(0.5, 0.12, 0.47, 1.55, 0.92, 1.45, 0, 0, -0.25),
   ], blueMat, { edges: false }).mesh);
   group.add(trainGroup);
 
-  const petals = new THREE.InstancedMesh(boxGeo(0.08, 0.014, 0.048, 0, 0, 0), petalMat, 18);
+  const petals = new THREE.InstancedMesh(sphereGeo(0.036, 6, 4, 0, 0, 0), petalMat, 18);
   group.add(petals);
   const dummy = new THREE.Object3D();
 
   const focus = {
-    default: { pos: [0.0, 2.85, 9.6], target: [0.0, 1.35, -0.1], mood: { sky: 0xf2f7fe, lightDir: [0.6, 0.8, 0.6] } },
-    shinkansen: { pos: [0.0, 2.85, 9.6], target: [0.0, 1.35, -0.1], mood: { sky: 0xf2f7fe, lightDir: [0.6, 0.8, 0.6] } },
+    default: { pos: [0.0, 2.85, 9.6], target: [0.0, 1.35, -0.1], mood: { kind: 'sunset', fog: 0xf0b882, darkFog: 0x1b1832, lightDir: [0.70, 0.50, 0.56] } },
+    shinkansen: { pos: [0.0, 2.85, 9.6], target: [0.0, 1.35, -0.1], mood: { kind: 'sunset', fog: 0xf0b882, darkFog: 0x1b1832, lightDir: [0.70, 0.50, 0.56] } },
   };
 
   const trailAnchors = {
