@@ -1,26 +1,31 @@
 @font-face{font-family:Inter;src:url("../fonts/inter-latin-wght-normal.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
-/* Platform / colour. Track paints are for graphics; use their ink partners for type. */
+/* Pigments stay invariant; ink partners adapt for text, even when tracks cross coloured paper. */
 :root {
   color-scheme: light;
-  --platform: #f7f7f5; --paper: #fff; --mist: #eff2f4; --inset: #e6eaed;
-  --ink-primary: #18243a; --ink-secondary: #3e4c60; --ink-muted: #526074;
-  --rule: #d3dae0; --rule-strong: #99a6b3; --focus: #0059a2;
-  --line-tokyo: #0072bc; --line-osaka: #e8442e; --line-kyoto: #7a3fa0; --line-munich: #5b6270; --osaka-solid: #c8321e;
-  --tokyo-ink: #005d9c; --osaka-ink: #b02c1a; --kyoto-ink: #703990; --munich-ink: #485463;
-  --prussian: #1d2a4d; --sakura: #ff8fb1; --lilac: #b9a6ff; --mint: #9ff3e0; --peach: #ffd28f;
-  --holo: linear-gradient(112deg,var(--sakura),var(--lilac) 35%,var(--mint) 72%,var(--peach));
+  --yamabuki: #f6c555; --kaki: #ed8a3d; --akane: #b7282e; --edo-murasaki: #5b3a6e; --kon: #1c2340;
+  --sakura: #f4c1cc; --kinari: #fbf4e8; --gofun: #fffdf8; --sumi: #1c1c24; --matcha: #8c9a3a;
+  --yuyake: linear-gradient(165deg,var(--yamabuki),var(--kaki) 27%,var(--akane) 52%,var(--edo-murasaki) 77%,var(--kon));
+  --page-sky: linear-gradient(177deg,#fcf0dc,#fae0cf 36%,#f3d9d9 69%,#e0d2e7);
+  --hero-sky: var(--yuyake); --hero-ink: var(--gofun); --hero-sub: #ffecd7; --hero-shadow: #292036;
+  --platform: #fae9d8; --paper: var(--kinari); --face: var(--gofun); --mist: #f5e8d8; --inset: #edddce;
+  --ink-primary: var(--sumi); --ink-secondary: #4a3c40; --ink-muted: #645154;
+  --rule: #decaba; --rule-strong: #ad8e80; --focus: #83232c;
+  --line-tokyo: #0072bc; --line-osaka: #c8321e; --line-kyoto: #7a3fa0; --line-munich: #5b6270; --osaka-solid: #a52c1a;
+  --tokyo-ink: #075784; --osaka-ink: #a52c1a; --kyoto-ink: #633581; --munich-ink: #464d59;
+  --prussian: #1d2a4d; --lilac: #c7a6ce; --mint: #b6d5bd; --peach: #f4ca98;
+  --holo: linear-gradient(105deg,var(--yamabuki),var(--kaki) 36%,var(--sakura) 68%,var(--lilac));
   --me: #d6336c; --her: #0f9488; --me-glyph: '●'; --her-glyph: '◆';
   --on-me: #fff; --on-her: #0c1920;
-  --me-ink: #a12051; --her-ink: #00675f; --positive: #146343; --amber: #75500f;
-  --action: #005b9d; --on-action: #fff; --action-wash: #e6f0fa;
-  --holiday-wash: #fff0cf; --holiday-ink: #714c06;
-  --flap-well: #152034; --flap-label: #cfdae9; --flap-top: #34445e; --flap-bottom: #1c283d; --flap-type: #fff; --flap-seam: #101a2b;
-  --shadow-low: 0 1px 3px #1626430a,0 3px 12px -8px #16264325;
-  --shadow-card: 0 2px 3px -2px #1626431c,0 12px 32px -22px #16264342;
-  --shadow-float: 0 4px 12px -6px #16264326,0 20px 56px -28px #16264380;
-  --hc-bg: #fff; --hc-inset: #f0f0f0; --hc-type: #070d18; --hc-rule: #3c4653;
-  --hc-action: #003868; --hc-on-action: #fff; --hc-wash: #fff;
-  --glass: color-mix(in srgb,var(--paper) 94%,transparent);
+  --me-ink: #971b4b; --her-ink: #005e53; --positive: #305736; --amber: #704412;
+  --action: #a32931; --on-action: var(--gofun); --action-wash: #f7ded4;
+  --holiday-wash: #fae5bd; --holiday-ink: #69430f;
+  --flap-well: #292334; --flap-label: #f4dfcb; --flap-top: #473547; --flap-bottom: #33293e; --flap-type: var(--gofun); --flap-seam: #221a2b;
+  --shadow-low: 0 1px 2px #4e253214,0 6px 16px -10px #5a313333;
+  --shadow-card: 0 1px 2px #59373d16,0 12px 30px -20px #59313f66;
+  --shadow-float: 0 3px 12px -5px #40203335,0 19px 48px -23px #48243573;
+  --glass: rgba(253,242,226,.94);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23754e47' filter='url(%23n)' d='M0 0h104v104H0z' opacity='.045'/%3E%3C/svg%3E");
+  --wave-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='23' fill='none' stroke='%23fff8e9' stroke-opacity='.18'%3E%3Cpath d='M0 23a23 23 0 0 1 46 0M5 23a18 18 0 0 1 36 0M10 23a13 13 0 0 1 26 0M15 23a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
 
   --font-ui: Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
   --font-ja: "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
@@ -41,40 +46,47 @@
   --ink: var(--ink-primary); --ink2: var(--ink-secondary); --ink3: var(--ink-muted);
   --line: var(--rule); --line2: var(--rule-strong); --bd: var(--rule);
   --c-tokyo: var(--line-tokyo); --c-osaka: var(--line-osaka); --c-kyoto: var(--line-kyoto); --c-munich: var(--line-munich);
-  --shu: var(--action); --shu2: var(--tokyo-ink); --shu-soft: var(--action-wash);
+  --shu: var(--action); --shu2: var(--action); --shu-soft: var(--action-wash);
   --ai: var(--kyoto-ink); --ai2: var(--kyoto-ink); --ai-soft: color-mix(in srgb,var(--kyoto-ink) 8%,var(--paper));
   --ok: var(--positive); --gold: var(--amber); --sh1: var(--shadow-low); --sh2: var(--shadow-card); --sh3: var(--shadow-float);
   --sans: var(--font-ui); --jp: var(--font-ja); --r: var(--radius-lg); --ease: var(--ease-out);
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --platform: #101822; --paper: #192330; --mist: #202d3b; --inset: #293748;
-  --ink-primary: #f3f6f9; --ink-secondary: #d2dce7; --ink-muted: #afbecd;
-  --rule: #39495b; --rule-strong: #708298; --focus: #9ad5ff;
-  --line-tokyo: #6bbcff; --line-osaka: #ff8a72; --line-kyoto: #c59ae5; --line-munich: #aab8c7; --osaka-solid: #ffa390;
-  --tokyo-ink: #91cfff; --osaka-ink: #ffa390; --kyoto-ink: #d8b7ed; --munich-ink: #c3ccda;
-  --me-ink: #ff99b8; --her-ink: #82e6d9; --positive: #90e2b9; --amber: #f6cf84;
-  --action: #92cdff; --on-action: #0d2339; --action-wash: #20394c;
-  --holiday-wash: #433823; --holiday-ink: #ffe0a6;
-  --flap-well: #111a29; --flap-label: #ccd9e9; --flap-top: #354862; --flap-bottom: #28384e; --flap-seam: #162032;
-  --shadow-low: none; --shadow-card: 0 6px 20px -14px #000b; --shadow-float: 0 10px 32px -16px #000d;
-  --hc-bg: #000; --hc-inset: #101010; --hc-type: #fff; --hc-rule: #c0c6ce;
-  --hc-action: #e0f2ff; --hc-on-action: #000; --hc-wash: #121b22;
+  --page-sky: linear-gradient(165deg,#2a1f3d,#352438 32%,#252035 64%,#141a2e);
+  --hero-sky: linear-gradient(162deg,#b37b44,#9a5146 25%,#653953 50%,#493457 73%,#171c34);
+  --platform: #2a1f3d; --paper: #231d30; --face: #2b2336; --mist: #34293c; --inset: #403144;
+  --ink-primary: #fff5e7; --ink-secondary: #ecdbcf; --ink-muted: #d7bec1;
+  --rule: #50404f; --rule-strong: #8d727e; --focus: #ffce90;
+  --tokyo-ink: #a2d8fa; --osaka-ink: #ffad95; --osaka-solid: var(--osaka-ink); --kyoto-ink: #e0b7f4; --munich-ink: #d4ced7;
+  --me-ink: #ffabc7; --her-ink: #9de4d9; --positive: #b7dcac; --amber: #ffd38d;
+  --action: #ffbc83; --on-action: #311d28; --action-wash: #4a2d38;
+  --holiday-wash: #443244; --holiday-ink: #ffdb9a;
+  --glass: rgba(43,32,49,.94);
+  --shadow-low: 0 1px 5px #100c184d; --shadow-card: 0 6px 20px -12px #100c18b3; --shadow-float: 0 12px 32px -14px #0e0b17cc;
 }
-/* Both user and OS Sunlight use solid surfaces, stronger rules and unambiguous type. */
+/* Explicit preference wins over the OS. Sunlight uses the same lit paper even in yoru. */
 :root[data-contrast=more] {
-  --platform: var(--hc-bg); --paper: var(--hc-bg); --mist: var(--hc-inset); --inset: var(--hc-inset);
-  --ink-primary: var(--hc-type); --ink-secondary: var(--hc-type); --ink-muted: var(--hc-type);
-  --rule: var(--hc-rule); --rule-strong: var(--hc-rule); --glass: var(--hc-bg);
-  --action: var(--hc-action); --on-action: var(--hc-on-action); --action-wash: var(--hc-wash);
-  --shadow-low: none; --shadow-card: none; --shadow-float: none;
+    color-scheme: light;
+    --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
+    --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
+    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun);
+    --rule: #847169; --rule-strong: #63504e; --focus: #562135;
+    --action: #711c29; --on-action: var(--gofun); --action-wash: #f5e1d9;
+    --tokyo-ink: #06446a; --osaka-ink: #862417; --osaka-solid: var(--osaka-ink); --kyoto-ink: #512964; --munich-ink: #373947;
+    --me-ink: #7d143d; --her-ink: #004e46; --positive: #25492d; --amber: #54330c; --holiday-ink: #513208; --holiday-wash: #faedce;
+    --shadow-low: none; --shadow-card: none; --shadow-float: none;
 }
 @media (prefers-contrast: more) {
   :root:not([data-contrast=normal]) {
-    --platform: var(--hc-bg); --paper: var(--hc-bg); --mist: var(--hc-inset); --inset: var(--hc-inset);
-    --ink-primary: var(--hc-type); --ink-secondary: var(--hc-type); --ink-muted: var(--hc-type);
-    --rule: var(--hc-rule); --rule-strong: var(--hc-rule); --glass: var(--hc-bg);
-    --action: var(--hc-action); --on-action: var(--hc-on-action); --action-wash: var(--hc-wash);
+    color-scheme: light;
+    --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
+    --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
+    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun);
+    --rule: #847169; --rule-strong: #63504e; --focus: #562135;
+    --action: #711c29; --on-action: var(--gofun); --action-wash: #f5e1d9;
+    --tokyo-ink: #06446a; --osaka-ink: #862417; --osaka-solid: var(--osaka-ink); --kyoto-ink: #512964; --munich-ink: #373947;
+    --me-ink: #7d143d; --her-ink: #004e46; --positive: #25492d; --amber: #54330c; --holiday-ink: #513208; --holiday-wash: #faedce;
     --shadow-low: none; --shadow-card: none; --shadow-float: none;
   }
 }
