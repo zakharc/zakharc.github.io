@@ -53,8 +53,17 @@ bus.on(EV.MARK_CHANGE, ({ key, remote }) => {
   queueMicrotask(() => { dirtyQ = false; const ks = dirty; dirty = new Set(); ks.forEach(k => day.paint(k)); paintBadge(); });
 });
 
+/* Browser chrome colour: the warm header in light, the yoru night in dark. Both metas get the in-app theme's colour so the
+   toggle wins over the OS scheme (each meta keeps its media query for the first paint). Lane B may provide --theme-color. */
+const THEME_COLOR = { light: '#fdf2e2', dark: '#1c1a2e' };
+function paintThemeColor() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim() || THEME_COLOR[t];
+  ['#meta-theme', '#meta-theme-dark'].forEach(s => { const m = $(s); if (m && m.content !== c) m.content = c; });
+}
+bus.on(EV.THEME_CHANGE, paintThemeColor);
 function applyTheme(t) {
-  document.documentElement.dataset.theme = t; $('#meta-theme').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.documentElement.dataset.theme = t; paintThemeColor();
   const b = $('#btn-theme'); b.innerHTML = ic(t === 'dark' ? 'sun' : 'moon'); b.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
   bus.emit(EV.THEME_CHANGE, { theme: t, contrast: document.documentElement.dataset.contrast || (matchMedia('(prefers-contrast: more)').matches ? 'more' : 'normal') });
 }
