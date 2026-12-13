@@ -533,6 +533,46 @@ main{padding-bottom:calc(var(--next-space,0px) + var(--tabbar) + var(--sab) + 32
 @media (max-width:359px){.search-filters{gap:4px}.search-filters button{padding-inline:7px}.hdr-act .ib,.hdr-act .who{width:44px;flex:none}.sheet-pager .btn{padding-inline:8px}}
 .eki-launch{margin:0 0 16px}.card-foot{flex-wrap:wrap}.card-foot [data-stamp],.sh-acts [data-stamp]{touch-action:pan-y pinch-zoom;-webkit-touch-callout:none}.sh-acts [data-stamp]{min-width:120px}
 
+/* A fixed sheet of sky avoids mobile Safari's background-attachment scroll jump.
+   The grain is part of the background paint, never a layer above text or controls. */
+body{isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--grain),var(--page-sky)}
+.hdr,.wf-scrubber{background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.seal{background:var(--akane)}
+.tabs a[aria-current=page]{color:var(--action);background:var(--action-wash)}
+@media (max-width:899px){.tabs{background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.tabs a[aria-current=page]{border-radius:11px}}
+
+/* The landscape bleeds into a dark ink margin; text does not depend on poster colours. */
+.cover-top{position:relative;isolation:isolate;overflow:hidden;grid-template-columns:1fr;min-height:clamp(168px,20vw,220px);padding:clamp(21px,3vw,40px);border-color:transparent;background:var(--hero-sky) border-box;box-shadow:var(--shadow-card)}
+.cover-top #hero-art-slot{position:absolute;inset:0 0 0 auto;z-index:-2;width:56%;height:100%;max-height:none;aspect-ratio:auto;border:0;border-radius:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36%);mask-image:linear-gradient(90deg,transparent,#000 36%)}
+.cover-top::before,.sign-head::before,.vh::after{content:"";position:absolute;pointer-events:none}
+.cover-top::before{inset:0;z-index:-1;background:linear-gradient(87deg,#281d34f5 4%,#392238ea 31%,#382337c9 48%,transparent 78%)}
+.cover-copy{position:relative;width:59%;color:var(--hero-ink)}
+.cover-copy h1{font-size:clamp(33px,4.7vw,60px);text-wrap:balance}.cover-copy .instrument-label,.cover-route,.cover-date{color:var(--hero-sub)}
+.cover-copy .instrument-label{font-size:var(--type-floor);letter-spacing:.11em}.cover-copy .cover-date{margin-top:9px}
+.cover-top #hero-art-slot svg>rect[x="8"]{display:none}
+@media(max-width:599px){.cover-top{padding:21px 16px}.cover-copy{width:63%}.cover-top::before{background:linear-gradient(83deg,#281d34f5,#392238e6 45%,#382337bd 60%,transparent 87%)}.cover-top #hero-art-slot{width:51%}}
+
+/* Header and trail are one print. Only the practical copy below sits on paper. */
+.sign{padding:0;box-shadow:var(--shadow-card)}
+.day-print{border-radius:21px 21px 0 0;background:var(--hero-sky)}
+.sign-head{position:relative;isolation:isolate;padding:15px 18px 17px;border-radius:inherit;color:var(--hero-ink);background:linear-gradient(110deg,#352238f5,#502b44df 54%,#392742b3)}
+.sign-head::before{inset:0 0 auto auto;width:28%;height:100%;z-index:-1;border-radius:inherit;background-image:var(--wave-print);-webkit-mask-image:linear-gradient(90deg,transparent,#000);mask-image:linear-gradient(90deg,transparent,#000)}
+.sign-head .eyebrow,.sign-head .eyebrow b,.sign-head .nb{color:var(--hero-sub)}
+.sign-head .nb:focus-visible{outline-color:var(--gofun)}
+.sign-head .dh-title{max-width:28ch;margin-top:3px;color:var(--hero-ink);text-wrap:balance}
+.day-print .trail-window{margin:0}.day-print #day-3d-slot{border-radius:0;background:transparent}.day-print #day-3d-slot>svg>rect[x="8"]{display:none}
+.sign-body{padding:4px 18px 17px}.sign-body .tonight{padding-top:12px}.sign-body .tag.hol{background:var(--holiday-wash);color:var(--holiday-ink)}
+.day-print .trail-window.is-compact #day-3d-slot{border-radius:10px 0 0 10px}
+.tl-i .ticket,.tl-i.is-past :is(.ticket,.card){background:var(--paper)}.tl-i .card{background:var(--face)}
+.strip-shinkansen::before,.next-card::before{background:var(--hero-sky)}.next-card{border:1px solid var(--rule-strong);background:var(--face);overflow:hidden}.next-card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px}
+.cover-now b,.next-label b,.next-label strong,.timeline-now span,.decision-entry,.search-box .i,.search-filters button[aria-pressed=true],.display-actions [aria-pressed=true],.dl-kicker,.dl-slip-id{color:var(--action)}
+.wf-atlas,.wf-board,.panel,.info-list,.sbook-stats{box-shadow:var(--shadow-card)}.wf-atlas{box-shadow:none;background:var(--face)}
+.vh{position:relative;margin:clamp(22px,4vw,48px) 0 20px;padding:0 0 17px}.vh .eyebrow{color:var(--action)}.vh::after{inset:auto auto 0 0;width:52px;height:3px;border-radius:3px;background:var(--hero-sky)}
+.sheet{border:1px solid var(--rule)}.sh-grab{background:linear-gradient(110deg,var(--mist),var(--action-wash),var(--mist))}.sh-scroll{padding-top:12px}.tool-search{background:var(--page-sky)}.tool-results{border-radius:var(--radius-md)}.result-group,.decision-group article{padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--paper)}
+.tool-drawer .utility-top,.dl-intro{padding-bottom:14px;border-bottom:1px solid var(--line)}.dl-slip{background:var(--face)}.dl-slip::before{width:55px;height:3px;background:var(--hero-sky)}
+dialog::backdrop{background:rgba(38,23,39,.4)}
+
 /* Full-bleed journey films; isolated ink/scrim colours stay readable on every backdrop. */
 .jp-cinema[open]{position:fixed;inset:0;box-sizing:border-box;margin:0;padding:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--bg);border:0;border-radius:0}
 .cin-kicker{margin:0;color:var(--tokyo-ink);font:670 var(--type-meta)/1.3 var(--sans);text-transform:uppercase;letter-spacing:.09em}
