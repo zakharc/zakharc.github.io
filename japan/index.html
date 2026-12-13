@@ -6,7 +6,8 @@
 <meta name="build" content="20261213-074911">
 <title>tabiji · Japan 2027 — roameo</title>
 <meta name="description" content="Our Japan journey for two, 29 Apr – 13 May 2027: Tokyo · Osaka · Kyoto · Tokyo. Route, stays, stamps and a little omikuji.">
-<meta name="theme-color" content="#f7f7f5" id="meta-theme">
+<meta name="theme-color" content="#f7d9c0" media="(prefers-color-scheme: light)" id="meta-theme">
+<meta name="theme-color" content="#1c1a2e" media="(prefers-color-scheme: dark)" id="meta-theme-dark">
 <meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,7 +30,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="../fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>(function(){var t;try{t=JSON.parse(localStorage.getItem('jp27-theme'))}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;try{var c=JSON.parse(localStorage.getItem('jp27-contrast'));if(c==='normal'||c==='more')document.documentElement.dataset.contrast=c}catch(e){}})();</script>
+<script>(function(){var t;try{t=JSON.parse(localStorage.getItem('jp27-theme'))}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;var m=t==='dark'?'#1c1a2e':'#f7d9c0';[].forEach.call(document.querySelectorAll('meta[name=theme-color]'),function(e){e.content=m});try{var c=JSON.parse(localStorage.getItem('jp27-contrast'));if(c==='normal'||c==='more')document.documentElement.dataset.contrast=c}catch(e){}})();</script>
 <link rel="stylesheet" href="tokens.css?v=a877e4b79a9e">
 <link rel="stylesheet" href="ui.css?v=ee92a60f0b07">
 <link rel="stylesheet" href="holo.css?v=c22fb43631d8">
