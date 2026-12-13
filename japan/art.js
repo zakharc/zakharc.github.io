@@ -31,23 +31,25 @@ function palette(theme) {
   const dark = theme === 'dark';
   return {
     dark,
-    ink: dark ? '#dce6ff' : '#1d2a4d',
-    inkDeep: '#1d2a4d',
-    paper: dark ? '#11182c' : '#f7f7f5',
-    skyA: dark ? '#151d36' : '#f7f7f5',
-    skyB: dark ? '#242b52' : '#eef1fa',
-    skyC: dark ? '#382a54' : '#ffe9f0',
-    sunA: dark ? '#ff8fb1' : '#ffd28f',
-    sunB: dark ? '#b9a6ff' : '#ff8fb1',
-    holoA: '#ff8fb1',
-    holoB: '#b9a6ff',
-    holoC: '#9ff3e0',
-    holoD: '#ffd28f',
-    waterA: dark ? '#1d2a4d' : '#9ff3e0',
-    waterB: dark ? '#2c3d70' : '#b9a6ff',
-    cloudFill: dark ? '#202b4d' : '#ffffff',
-    cloudOp: dark ? '0.68' : '0.86',
-    cardFrame: dark ? 'rgba(220,230,255,0.22)' : 'rgba(29,42,77,0.16)',
+    ink: dark ? '#f0e4f6' : '#1c1c24',
+    inkDeep: '#1c1c24',
+    paper: dark ? '#231d30' : '#fbf4e8',
+    skyA: dark ? '#141a2e' : '#5b3a6e',
+    skyB: dark ? '#2a1f3d' : '#c44b48',
+    skyC: dark ? '#3c294c' : '#ed8a3d',
+    skyD: dark ? '#251e38' : '#f6c555',
+    sunA: dark ? '#f6c555' : '#fff0b8',
+    sunB: dark ? '#ed8a3d' : '#f6c555',
+    holoA: '#f6c555',
+    holoB: '#ed8a3d',
+    holoC: '#f4c1cc',
+    holoD: '#b9a6ff',
+    waterA: dark ? '#1c2340' : '#5b3a6e',
+    waterB: dark ? '#2a1f3d' : '#b74d58',
+    waterC: dark ? '#3e2d56' : '#ed8a3d',
+    cloudFill: dark ? '#2f2446' : '#fbf4e8',
+    cloudOp: dark ? '0.55' : '0.76',
+    cardFrame: dark ? 'rgba(246,197,85,0.22)' : 'rgba(28,28,36,0.16)',
   };
 }
 
@@ -398,12 +400,13 @@ export function poster(sceneId = 'tokyo', { theme = 'light' } = {}) {
   const safeScene = SCENES.includes(sceneId) ? sceneId : 'tokyo';
   const p = palette(theme);
   const id = `jp-${safeScene}-${p.dark ? 'd' : 'l'}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="${escXml(safeScene)} holographic woodblock scene" preserveAspectRatio="xMidYMid slice">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="${escXml(safeScene)} yuyake woodblock scene" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="${id}-sky" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${p.skyA}"/>
-      <stop offset="58%" stop-color="${p.skyB}"/>
-      <stop offset="100%" stop-color="${p.skyC}"/>
+      <stop offset="34%" stop-color="${p.skyB}"/>
+      <stop offset="68%" stop-color="${p.skyC}"/>
+      <stop offset="100%" stop-color="${p.skyD}"/>
     </linearGradient>
     <linearGradient id="${id}-holo" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="${p.holoA}"/>
@@ -411,23 +414,23 @@ export function poster(sceneId = 'tokyo', { theme = 'light' } = {}) {
       <stop offset="72%" stop-color="${p.holoC}"/>
       <stop offset="100%" stop-color="${p.holoD}"/>
     </linearGradient>
-    <linearGradient id="${id}-sun" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="${id}-sun" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${p.sunA}"/>
       <stop offset="100%" stop-color="${p.sunB}"/>
     </linearGradient>
     <linearGradient id="${id}-accent" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ff8fb1"/>
-      <stop offset="55%" stop-color="#ffd28f"/>
-      <stop offset="100%" stop-color="#b9a6ff"/>
+      <stop offset="0%" stop-color="#ed8a3d"/>
+      <stop offset="55%" stop-color="#d44b3e"/>
+      <stop offset="100%" stop-color="#7c4268"/>
     </linearGradient>
     <linearGradient id="${id}-water" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="${p.waterA}"/>
       <stop offset="52%" stop-color="${p.waterB}"/>
-      <stop offset="100%" stop-color="${p.holoC}"/>
+      <stop offset="100%" stop-color="${p.waterC}"/>
     </linearGradient>
     <linearGradient id="${id}-fuji" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${p.dark ? '#4d5d9c' : '#b9a6ff'}"/>
-      <stop offset="100%" stop-color="${p.dark ? '#1d2a4d' : '#7b8cc2'}"/>
+      <stop offset="0%" stop-color="${p.dark ? '#4c3b6e' : '#7b5485'}"/>
+      <stop offset="100%" stop-color="${p.dark ? '#1c2340' : '#4a3560'}"/>
     </linearGradient>
   </defs>
   <rect width="640" height="400" fill="url(#${id}-sky)"/>
@@ -504,63 +507,66 @@ export function coupleSvg({ selected = null, theme = 'light' } = {}) {
   const hiHer = selected === 'her';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Mykola and Киця figurines">
   <defs>
+    <linearGradient id="jp-cp-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${p.skyA}"/>
+      <stop offset="40%" stop-color="${p.skyB}"/>
+      <stop offset="76%" stop-color="${p.skyC}"/>
+      <stop offset="100%" stop-color="${p.skyD}"/>
+    </linearGradient>
     <linearGradient id="jp-cp-holo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff8fb1"/>
-      <stop offset="38%" stop-color="#b9a6ff"/>
-      <stop offset="72%" stop-color="#9ff3e0"/>
-      <stop offset="100%" stop-color="#ffd28f"/>
+      <stop offset="0%" stop-color="#f6c555"/>
+      <stop offset="45%" stop-color="#ed8a3d"/>
+      <stop offset="100%" stop-color="#f4c1cc"/>
     </linearGradient>
   </defs>
-  <rect width="360" height="220" fill="${p.paper}"/>
-  <ellipse cx="180" cy="184" rx="134" ry="22" fill="url(#jp-cp-holo)" opacity="0.45" stroke="${ink}" stroke-width="2"/>
-  <ellipse cx="180" cy="180" rx="122" ry="16" fill="${p.paper}" stroke="${ink}" stroke-width="1.6"/>
+  <rect width="360" height="220" fill="url(#jp-cp-sky)"/>
+  <ellipse cx="180" cy="184" rx="134" ry="22" fill="url(#jp-cp-holo)" opacity="0.55" stroke="${ink}" stroke-width="1.6"/>
+  <ellipse cx="180" cy="180" rx="122" ry="16" fill="${p.paper}" stroke="${ink}" stroke-width="1.2"/>
   <!-- Mykola (left) -->
-  <g transform="translate(${hiMe ? '118,22) scale(1.08' : '116,32) scale(0.96'})" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-    ${hiMe ? '<circle cx="0" cy="64" r="56" fill="#d6336c" opacity="0.14" stroke="none"/>' : ''}
-    <!-- trousers & shoes -->
-    <rect x="-15" y="102" width="11" height="36" rx="5" fill="#2f3650"/>
-    <rect x="4" y="102" width="11" height="36" rx="5" fill="#2f3650"/>
-    <ellipse cx="-10" cy="140" rx="9" ry="5" fill="#262a3a"/>
-    <ellipse cx="10" cy="140" rx="9" ry="5" fill="#262a3a"/>
-    <!-- slate-blue top & cream scarf -->
-    <rect x="-22" y="58" width="44" height="48" rx="14" fill="#4a5370"/>
-    <path d="M-22 66 Q-34 86 -26 102" fill="none" stroke="#4a5370" stroke-width="10"/>
-    <path d="M22 66 Q34 ${hiMe ? '46 40 36' : '86 28 100'}" fill="none" stroke="#4a5370" stroke-width="10"/>
-    <ellipse cx="0" cy="59" rx="16" ry="6" fill="#e9dcc8"/>
-    <!-- head & brown quiff -->
-    <circle cx="0" cy="30" r="24" fill="#f4dcc8"/>
-    <path d="M-24 24 C-22 2 22 0 24 22 C16 14 2 12 -10 16 C-18 18 -22 22 -24 24 Z" fill="#8a6744"/>
-    <path d="M-6 8 Q8 -2 20 10 Q10 14 -6 12 Z" fill="#8a6744"/>
-    <circle cx="-8" cy="31" r="2.6" fill="#3b4f39" stroke="none"/>
-    <circle cx="8" cy="31" r="2.6" fill="#3b4f39" stroke="none"/>
-    <ellipse cx="-14" cy="37" rx="4" ry="2.2" fill="#eea4a4" stroke="none" opacity="0.7"/>
-    <ellipse cx="14" cy="37" rx="4" ry="2.2" fill="#eea4a4" stroke="none" opacity="0.7"/>
-    <path d="M-5 40 Q0 45 5 40" fill="none" stroke="#9a6358" stroke-width="2"/>
+  <g transform="translate(${hiMe ? '118,22) scale(1.08' : '116,32) scale(0.96'})" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    ${hiMe ? '<circle cx="0" cy="64" r="56" fill="#d6336c" opacity="0.16" stroke="none"/>' : ''}
+    <rect x="-14" y="102" width="10" height="36" rx="5" fill="#282e45"/>
+    <rect x="4" y="102" width="10" height="36" rx="5" fill="#282e45"/>
+    <ellipse cx="-9" cy="140" rx="8.5" ry="4.8" fill="#252838"/>
+    <ellipse cx="9" cy="140" rx="8.5" ry="4.8" fill="#252838"/>
+    <rect x="-21" y="58" width="42" height="48" rx="15" fill="#3b486b"/>
+    <path d="M-21 66 Q-33 86 -25 102" fill="none" stroke="#3b486b" stroke-width="10"/>
+    <path d="M21 66 Q33 ${hiMe ? '46 39 36' : '86 27 100'}" fill="none" stroke="#3b486b" stroke-width="10"/>
+    <ellipse cx="0" cy="59" rx="16" ry="6" fill="#f4ead8"/>
+    <circle cx="0" cy="30" r="24" fill="#f7dfcc"/>
+    <path d="M-24 25 C-22 2 22 0 24 23 C17 15 4 13 -9 17 C-17 19 -22 23 -24 25 Z" fill="#7b583a"/>
+    <path d="M-12 10 Q4 -2 18 11 Q8 16 -12 13 Z" fill="#8f6948"/>
+    <circle cx="-8" cy="31" r="2.8" fill="#2f4734" stroke="none"/>
+    <circle cx="8" cy="31" r="2.8" fill="#2f4734" stroke="none"/>
+    <circle cx="-9" cy="30" r="1" fill="#ffffff" stroke="none"/>
+    <circle cx="7" cy="30" r="1" fill="#ffffff" stroke="none"/>
+    <ellipse cx="-14" cy="37" rx="4" ry="2.2" fill="#f4a0a6" stroke="none" opacity="0.78"/>
+    <ellipse cx="14" cy="37" rx="4" ry="2.2" fill="#f4a0a6" stroke="none" opacity="0.78"/>
+    <path d="M-4.5 40 Q0 44.5 4.5 40" fill="none" stroke="#a4665c" stroke-width="1.9"/>
   </g>
   <!-- Киця (right) -->
-  <g transform="translate(${hiHer ? '242,22) scale(1.08' : '244,32) scale(0.96'})" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-    ${hiHer ? '<circle cx="0" cy="64" r="56" fill="#0f9488" opacity="0.14" stroke="none"/>' : ''}
-    <!-- flowing dark back hair -->
-    <path d="M-26 30 Q-30 78 -22 104 H22 Q30 78 26 30 Z" fill="#2b1f1d"/>
-    <!-- legs & rosewood shoes -->
-    <rect x="-12" y="108" width="9" height="30" rx="4" fill="#f4dcc8"/>
-    <rect x="3" y="108" width="9" height="30" rx="4" fill="#f4dcc8"/>
-    <ellipse cx="-8" cy="140" rx="8" ry="4.6" fill="#7a4b55"/>
-    <ellipse cx="8" cy="140" rx="8" ry="4.6" fill="#7a4b55"/>
-    <!-- rose dress, white collar & gold belt -->
-    <path d="M-18 60 H18 L28 112 H-28 Z" fill="#d8a7a7"/>
-    <rect x="-19" y="80" width="38" height="6" rx="3" fill="#d59a17"/>
-    <ellipse cx="0" cy="60" rx="13" ry="5" fill="#fafbff"/>
-    <path d="M-18 68 Q-30 ${hiHer ? '48 -36 38' : '86 -24 100'}" fill="none" stroke="#d8a7a7" stroke-width="9"/>
-    <path d="M18 68 Q30 86 24 100" fill="none" stroke="#d8a7a7" stroke-width="9"/>
-    <!-- head & side-parted dark fringe -->
-    <circle cx="0" cy="31" r="23" fill="#f4dcc8"/>
-    <path d="M-24 28 C-24 4 24 4 24 28 C14 14 -6 14 -24 28 Z" fill="#2b1f1d"/>
-    <circle cx="-8" cy="32" r="2.7" fill="#4e3524" stroke="none"/>
-    <circle cx="8" cy="32" r="2.7" fill="#4e3524" stroke="none"/>
-    <ellipse cx="-14" cy="38" rx="4.4" ry="2.4" fill="#eea4a4" stroke="none" opacity="0.8"/>
-    <ellipse cx="14" cy="38" rx="4.4" ry="2.4" fill="#eea4a4" stroke="none" opacity="0.8"/>
-    <path d="M-5 41 Q0 46 5 41" fill="none" stroke="#c9646f" stroke-width="2"/>
+  <g transform="translate(${hiHer ? '242,22) scale(1.08' : '244,32) scale(0.96'})" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    ${hiHer ? '<circle cx="0" cy="64" r="56" fill="#0f9488" opacity="0.16" stroke="none"/>' : ''}
+    <!-- smooth espresso bob -->
+    <path d="M-26 28 C-28 52 -24 66 -14 68 H14 C24 66 28 52 26 28 C24 4 -24 4 -26 28 Z" fill="#2c201e"/>
+    <rect x="-11" y="108" width="8.5" height="30" rx="4.2" fill="#f7dfcc"/>
+    <rect x="2.5" y="108" width="8.5" height="30" rx="4.2" fill="#f7dfcc"/>
+    <ellipse cx="-7.5" cy="140" rx="7.8" ry="4.5" fill="#7a4854"/>
+    <ellipse cx="7.5" cy="140" rx="7.8" ry="4.5" fill="#7a4854"/>
+    <path d="M-17 60 H17 C24 84 28 104 28 112 H-28 C-28 104 -24 84 -17 60 Z" fill="#dc9ca0"/>
+    <rect x="-18" y="80" width="36" height="5.5" rx="2.8" fill="#e3a826"/>
+    <ellipse cx="0" cy="60" rx="13" ry="5" fill="#fffdf8"/>
+    <path d="M-17 68 Q-29 ${hiHer ? '48 -35 38' : '86 -23 100'}" fill="none" stroke="#dc9ca0" stroke-width="9"/>
+    <path d="M17 68 Q29 86 23 100" fill="none" stroke="#dc9ca0" stroke-width="9"/>
+    <circle cx="0" cy="31" r="23" fill="#f7dfcc"/>
+    <path d="M-24 27 C-24 4 24 4 24 27 C14 14 -6 14 -24 27 Z" fill="#2c201e"/>
+    <circle cx="-8" cy="32" r="2.9" fill="#3c261c" stroke="none"/>
+    <circle cx="8" cy="32" r="2.9" fill="#3c261c" stroke="none"/>
+    <circle cx="-9" cy="31" r="1" fill="#ffffff" stroke="none"/>
+    <circle cx="7" cy="31" r="1" fill="#ffffff" stroke="none"/>
+    <ellipse cx="-14" cy="38" rx="4.2" ry="2.2" fill="#f4a0a6" stroke="none" opacity="0.82"/>
+    <ellipse cx="14" cy="38" rx="4.2" ry="2.2" fill="#f4a0a6" stroke="none" opacity="0.82"/>
+    <path d="M-4.5 41 Q0 45.5 4.5 41" fill="none" stroke="#c9646f" stroke-width="1.9"/>
   </g>
 </svg>`;
 }
