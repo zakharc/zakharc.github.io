@@ -562,6 +562,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .sign-head .nb:focus-visible{outline-color:var(--gofun)}
 .sign-head .dh-title{max-width:28ch;margin-top:3px;color:var(--hero-ink);text-wrap:balance}
 .day-print .trail-window{margin:0}.day-print #day-3d-slot{border-radius:0;background:transparent}.day-print #day-3d-slot>svg>rect[x="8"]{display:none}
+#day-3d-slot>.c3d-slot{border:0;border-radius:inherit;background:transparent;box-shadow:none}
 .sign-body{padding:4px 18px 17px}.sign-body .tonight{padding-top:12px}.sign-body .tag.hol{background:var(--holiday-wash);color:var(--holiday-ink)}
 .day-print .trail-window.is-compact #day-3d-slot{border-radius:10px 0 0 10px}
 .tl-i .ticket,.tl-i.is-past :is(.ticket,.card){background:var(--paper)}.tl-i .card{background:var(--face)}

@@ -113,6 +113,10 @@ button.pl-chip{min-height:var(--tap,44px);padding:0 14px;cursor:pointer;backgrou
 .film-lower::before{background:linear-gradient(transparent,rgba(49,31,53,.54) calc(var(--film-edge)*.52),rgba(40,25,46,.93) var(--film-edge),#211b32 99%)}
 .film-mast,.film-skip{color:var(--gofun);background:#2b2034eb;border-color:#f4c1cc80}.film-slug,.film-foot p{color:#ffe7c7}.film-copy h1,.film-lead,.film-captions p{color:var(--gofun)}.film-copy h1 em{color:var(--sakura)}
 .film-primary{color:#321e32;background:var(--kinari);border-color:var(--gofun)}.film-clock{background:#835966}.film-clock i{background:var(--yamabuki)}
+/* The phone turntable is shorter than its portrait stage: feather its top edge,
+   not the figurines or the independent passenger controls. */
+@media (max-width:599px){.cin-cast .cin-model{-webkit-mask-image:linear-gradient(transparent,#000 13%);mask-image:linear-gradient(transparent,#000 13%)}}
+.cin-cast::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(170deg,transparent 11%,#f7b9761a 52%,transparent 73%)}
 .player-desk{background:var(--paper);box-shadow:0 -1px 0 var(--rule)}.player-desk .cin-kicker,.rv-bar .cin-kicker,.rv-minor button,.rv-3d{color:var(--action)}
 @media screen{
   .rv-dialog[open]{background-image:var(--grain),var(--page-sky);background-size:auto,100% 100dvh;background-repeat:repeat,repeat-y}
