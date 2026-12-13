@@ -27,8 +27,8 @@
   --shadow-low: 0 1px 2px #4e253214,0 6px 16px -10px #5a313333;
   --shadow-card: 0 1px 2px #59373d16,0 12px 30px -20px #59313f66;
   --shadow-float: 0 3px 12px -5px #40203335,0 19px 48px -23px #48243573;
-  --glass: #fae9d8; --glass-glint: #fffaf0a3;
-  --glass-paint: linear-gradient(175deg,var(--glass-glint),transparent 85%),var(--glass);
+  --theme-color: #fdf3e7; --glass: #fae9d8;
+  --glass-paint: linear-gradient(180deg,var(--theme-color) 2px,transparent 90%),var(--glass);
   --glass-filter: saturate(155%) blur(26px);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23754e47' filter='url(%23n)' d='M0 0h104v104H0z' opacity='.045'/%3E%3C/svg%3E");
   --wave-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='23' fill='none' stroke='%23fff8e9' stroke-opacity='.18'%3E%3Cpath d='M0 23a23 23 0 0 1 46 0M5 23a18 18 0 0 1 36 0M10 23a13 13 0 0 1 26 0M15 23a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
@@ -68,7 +68,7 @@
   --me-ink: #ffabc7; --her-ink: #9de4d9; --positive: #b7dcac; --amber: #ffd38d;
   --action: #ffbc83; --on-action: #311d28; --action-wash: #4a2d38;
   --holiday-wash: #443244; --holiday-ink: #ffdb9a;
-  --glass: #292133; --glass-glint: #60445330;
+  --theme-color: #2b2032; --glass: #292133;
   --cover-sky: var(--hero-sky); --cover-ink: var(--hero-ink); --cover-meta: var(--hero-sub);
   --cover-veil: linear-gradient(87deg,#291d33f2 4%,#452439e6 31%,#492439b8 48%,transparent 76%);
   --cover-veil-phone: linear-gradient(83deg,#291d33f2,#452439e6 42%,#492439b8 57%,transparent 79%);
@@ -81,7 +81,7 @@
     --identity-field: var(--gofun); --identity-glyph: var(--sumi);
     --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
     --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
-    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun); --glass-glint: transparent;
+    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --theme-color: var(--gofun); --glass: var(--theme-color);
     --rule: #847169; --rule-strong: #63504e; --focus: #562135;
     --action: #711c29; --on-action: var(--gofun); --action-wash: #f5e1d9;
     --tokyo-ink: #06446a; --osaka-ink: #862417; --osaka-solid: var(--osaka-ink); --kyoto-ink: #512964; --munich-ink: #373947;
@@ -94,7 +94,7 @@
     --identity-field: var(--gofun); --identity-glyph: var(--sumi);
     --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
     --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
-    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun); --glass-glint: transparent;
+    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --theme-color: var(--gofun); --glass: var(--theme-color);
     --rule: #847169; --rule-strong: #63504e; --focus: #562135;
     --action: #711c29; --on-action: var(--gofun); --action-wash: #f5e1d9;
     --tokyo-ink: #06446a; --osaka-ink: #862417; --osaka-solid: var(--osaka-ink); --kyoto-ink: #512964; --munich-ink: #373947;
