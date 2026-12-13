@@ -136,11 +136,11 @@ h2 { font-size:clamp(44px,6.2vw,72px);line-height:1.05;font-weight:650;letter-sp
   .card:hover .arrow { transform:none }
 }
 /* Japan is the next departure; the archived Korea card keeps its own colours. */
-.jp{--paper:#fbf4e8;--ink:#1c1c24;--sub:#514148;--blue:#a32931;--on-blue:#fffdf8;--rule:#d8bfae;--jp-sky:linear-gradient(156deg,#f6c555,#ed8a3d 30%,#b7282e 54%,#5b3a6e 77%,#1c2340);border-top:1px solid var(--rule);box-shadow:0 12px 35px -22px #54303970}
-.jp-top{background:linear-gradient(95deg,#302137f2,#392438bf 41%,transparent 75%),var(--jp-sky);color:#fffdf8}
-.jp .label{color:#ffeacb}.jp .signal{box-shadow:none;background:#f6c555;border-color:#ffecd0}.jp-art{color:#302137}.jp #foil stop:first-child{stop-color:#f3c8b3}.jp #foil stop:nth-child(2){stop-color:#bc8ba1}.jp #foil stop:last-child{stop-color:#735478}.jp #sun stop:first-child{stop-color:#fff2c7}.jp #sun stop:last-child{stop-color:#f6c555}
+.jp{--paper:#fbf4e8;--ink:#1c1c24;--sub:#514148;--blue:#a32931;--on-blue:#fffdf8;--rule:#d8bfae;--jp-sky:linear-gradient(116deg,#f6c555 4%,#ed8a3d 39%,#b7282e 63%,#5b3a6e 83%,#1c2340);--jp-veil:linear-gradient(90deg,#f8cc68f5,#f5b566ed 33%,#f3a761e6 52%,#f3ad6cc9 60%,transparent 77%);--jp-title:#271a24;--jp-label:#352234;border-top:1px solid var(--rule);box-shadow:0 12px 35px -22px #54303970}
+.jp-top{background:var(--jp-veil),var(--jp-sky);color:var(--jp-title)}
+.jp .label{color:var(--jp-label)}.jp .signal{box-shadow:none;background:currentColor;border-color:currentColor}.jp-art{color:#302137}.jp #foil stop:first-child{stop-color:#f3c8b3}.jp #foil stop:nth-child(2){stop-color:#bc8ba1}.jp #foil stop:last-child{stop-color:#735478}.jp #sun stop:first-child{stop-color:#fff2c7}.jp #sun stop:last-child{stop-color:#f6c555}
 .jp .countdown{background:#292334;border-color:#594252}.jp .digit{background:linear-gradient(#493748 50%,#33283c 50%)}.jp .unit,.jp .clock-note{color:#f3dcc9}.jp .countdown::before{background:var(--jp-sky)}
-@media(prefers-color-scheme:dark){.jp{--paper:#231d30;--ink:#fff5e7;--sub:#e7d4cb;--rule:#584450;--blue:#ffbc83;--on-blue:#311d28;--jp-sky:linear-gradient(155deg,#b37b44,#9a5146 25%,#653953 50%,#493457 73%,#171c34)}}
+@media(prefers-color-scheme:dark){.jp{--paper:#231d30;--ink:#fff5e7;--sub:#e7d4cb;--rule:#584450;--blue:#ffbc83;--on-blue:#311d28;--jp-title:#fffdf8;--jp-label:#ffeacb;--jp-veil:linear-gradient(95deg,#302137f2,#392438bf 41%,transparent 75%);--jp-sky:linear-gradient(155deg,#b37b44,#9a5146 25%,#653953 50%,#493457 73%,#171c34)}}
 @media(prefers-contrast:more){.jp{--paper:#fffdf8;--ink:#201921;--sub:#32252c;--rule:#63504e;--blue:#711c29;--on-blue:#fffdf8}.jp .notice{color:#513208;background:#faedce}}
 </style>
 </head>

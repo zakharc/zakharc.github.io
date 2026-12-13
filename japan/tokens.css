@@ -5,10 +5,14 @@
   --yamabuki: #f6c555; --kaki: #ed8a3d; --akane: #b7282e; --edo-murasaki: #5b3a6e; --kon: #1c2340;
   --sakura: #f4c1cc; --kinari: #fbf4e8; --gofun: #fffdf8; --sumi: #1c1c24; --matcha: #8c9a3a;
   --yuyake: linear-gradient(165deg,var(--yamabuki),var(--kaki) 27%,var(--akane) 52%,var(--edo-murasaki) 77%,var(--kon));
-  --page-sky: linear-gradient(177deg,#fcf0dc,#fae0cf 36%,#f3d9d9 69%,#e0d2e7);
+  --page-sky: linear-gradient(171deg,#f9dfbb,#f6cbb2 32%,#f2c1cf 62%,#d4c0e1);
+  --cover-sky: linear-gradient(116deg,var(--yamabuki) 4%,var(--kaki) 39%,var(--akane) 63%,var(--edo-murasaki) 83%,var(--kon));
+  --cover-veil: linear-gradient(90deg,#f8cc68f5,#f5b566ed 33%,#f3a761e6 52%,#f3ad6cc9 60%,transparent 77%);
+  --cover-veil-phone: var(--cover-veil); --cover-ink: #271a24; --cover-meta: #352234;
+  --section-rule: linear-gradient(90deg,var(--kaki),var(--akane)); --timeline-rule: linear-gradient(var(--akane),var(--edo-murasaki));
   --hero-sky: var(--yuyake); --hero-ink: var(--gofun); --hero-sub: #ffecd7; --hero-shadow: #292036;
   --platform: #fae9d8; --paper: var(--kinari); --face: var(--gofun); --mist: #f5e8d8; --inset: #edddce;
-  --ink-primary: var(--sumi); --ink-secondary: #4a3c40; --ink-muted: #645154;
+  --ink-primary: var(--sumi); --ink-secondary: #4a3c40; --ink-muted: #59484e;
   --rule: #decaba; --rule-strong: #ad8e80; --focus: #83232c;
   --line-tokyo: #0072bc; --line-osaka: #c8321e; --line-kyoto: #7a3fa0; --line-munich: #5b6270; --osaka-solid: #a52c1a;
   --tokyo-ink: #075784; --osaka-ink: #a52c1a; --kyoto-ink: #633581; --munich-ink: #464d59;
@@ -23,7 +27,9 @@
   --shadow-low: 0 1px 2px #4e253214,0 6px 16px -10px #5a313333;
   --shadow-card: 0 1px 2px #59373d16,0 12px 30px -20px #59313f66;
   --shadow-float: 0 3px 12px -5px #40203335,0 19px 48px -23px #48243573;
-  --glass: rgba(253,242,226,.98);
+  --glass: #fae9d8; --glass-glint: #fffaf0a3;
+  --glass-paint: linear-gradient(175deg,var(--glass-glint),transparent 85%),var(--glass);
+  --glass-filter: saturate(155%) blur(26px);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23754e47' filter='url(%23n)' d='M0 0h104v104H0z' opacity='.045'/%3E%3C/svg%3E");
   --wave-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='23' fill='none' stroke='%23fff8e9' stroke-opacity='.18'%3E%3Cpath d='M0 23a23 23 0 0 1 46 0M5 23a18 18 0 0 1 36 0M10 23a13 13 0 0 1 26 0M15 23a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
 
@@ -62,7 +68,11 @@
   --me-ink: #ffabc7; --her-ink: #9de4d9; --positive: #b7dcac; --amber: #ffd38d;
   --action: #ffbc83; --on-action: #311d28; --action-wash: #4a2d38;
   --holiday-wash: #443244; --holiday-ink: #ffdb9a;
-  --glass: rgba(43,32,49,.98);
+  --glass: #292133; --glass-glint: #60445330;
+  --cover-sky: var(--hero-sky); --cover-ink: var(--hero-ink); --cover-meta: var(--hero-sub);
+  --cover-veil: linear-gradient(87deg,#291d33f2 4%,#452439e6 31%,#492439b8 48%,transparent 76%);
+  --cover-veil-phone: linear-gradient(83deg,#291d33f2,#452439e6 42%,#492439b8 57%,transparent 79%);
+  --timeline-rule: linear-gradient(#e58580,#b396c6);
   --shadow-low: 0 1px 5px #100c184d; --shadow-card: 0 6px 20px -12px #100c18b3; --shadow-float: 0 12px 32px -14px #0e0b17cc;
 }
 /* Explicit preference wins over the OS. Sunlight uses the same lit paper even in yoru. */
@@ -71,7 +81,7 @@
     --identity-field: var(--gofun); --identity-glyph: var(--sumi);
     --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
     --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
-    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun);
+    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun); --glass-glint: transparent;
     --rule: #847169; --rule-strong: #63504e; --focus: #562135;
     --action: #711c29; --on-action: var(--gofun); --action-wash: #f5e1d9;
     --tokyo-ink: #06446a; --osaka-ink: #862417; --osaka-solid: var(--osaka-ink); --kyoto-ink: #512964; --munich-ink: #373947;
@@ -84,7 +94,7 @@
     --identity-field: var(--gofun); --identity-glyph: var(--sumi);
     --page-sky: linear-gradient(165deg,#fffaf1,#f7eddf 65%,#f0e6eb); --hero-sky: var(--yuyake); --grain: none;
     --platform: #fff6ea; --paper: var(--gofun); --face: var(--gofun); --mist: #f7eee2; --inset: #ece0d3;
-    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun);
+    --ink-primary: #201921; --ink-secondary: #32252c; --ink-muted: #44323c; --glass: var(--gofun); --glass-glint: transparent;
     --rule: #847169; --rule-strong: #63504e; --focus: #562135;
     --action: #711c29; --on-action: var(--gofun); --action-wash: #f5e1d9;
     --tokyo-ink: #06446a; --osaka-ink: #862417; --osaka-solid: var(--osaka-ink); --kyoto-ink: #512964; --munich-ink: #373947;
